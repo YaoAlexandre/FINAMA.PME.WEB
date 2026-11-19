@@ -1,0 +1,132 @@
+@*
+    Reçu d'une vente passée (fiche client, fin de journée) : imprimer, télécharger ou envoyer sur WhatsApp.
+    Le PDF vient de l'API (api/commerce/pos/ventes/{id}/recu), sans limite d'ancienneté.
+    PDF et lien sont préparés à l'ouverture du menu : au clic, WhatsApp ou le partage s'ouvrent sans attente
+    (sinon le navigateur bloque la fenêtre, comme à la caisse).
+*@
+@implements IAsyncDisposable
+@inject ApiClient Api
+@inject ILocalStorage Stockage
+@inject IJSRuntime JS
+@inject NotificationService Notif
+
+<div class="d-inline-flex flex-wrap align-items-center gap-1 no-print" @onclick:stopPropagation="true">
+    @if (!_ouvert)
+    {
+        <button type="button" class="btn btn-sm btn-outline-success" @onclick="OuvrirAsync" title="Réimprimer ou envoyer le reçu du ticket @NumeroTicket">
+            <i class="bi bi-receipt me-1"></i>Reçu
+        </button>
+    }
+    else if (_chargement)
+    {
+        <span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Préparation du reçu…</span>
+    }
+    else if (_pdf is null)
+    {
+        <span class="small text-danger"><i class="bi bi-exclamation-circle me-1"></i>@_erreur</span>
+        <button type="button" class="btn btn-sm btn-link p-0" @onclick="OuvrirAsync">Réessayer</button>
+    }
+    else
+    {
+        <button type="button" class="btn btn-sm btn-success" @onclick="ImprimerAsync"><i class="bi bi-printer me-1"></i>Imprimer</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="TelechargerAsync"><i class="bi bi-download me-1"></i>PDF</button>
+        <button type="button" class="btn btn-sm btn-outline-success" @onclick="EnvoyerAsync"><i class="bi bi-whatsapp me-1"></i>WhatsApp</button>
+        <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-1" @onclick="() => _ouvert = false" title="Fermer"><i class="bi bi-x-lg"></i></button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid VenteId { get; set; }
+    [Parameter, EditorRequired] public string NumeroTicket { get; set; } = "";
+    [Parameter] public DateTime DateVente { get; set; }
+    [Parameter] public decimal Total { get; set; }
+    /// <summary>Téléphone du client : ouvre directement sa conversation WhatsApp (sinon choix du contact).</summary>
+    [Parameter] public string? Telephone { get; set; }
+
+    private IJSObjectReference? _module;
+    private bool _ouvert, _chargement;
+    private string? _pdf, _lien, _erreur, _entreprise;
+
+    private string NomFichier => $"Recu_{NumeroTicket}.pdf";
+
+    private sealed record LienRecu(string Url);
+
+    private async Task OuvrirAsync()
+    {
+        _ouvert = true;
+        if (_pdf is not null) return;
+
+        _chargement = true;
+        _erreur = null;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", ModulesJs.Partage);
+            _entreprise ??= await Stockage.LireAsync(ClesStockage.Entreprise);
+
+            var pdf = await Api.GetOctetsAsync($"api/commerce/pos/ventes/{VenteId}/recu", "Le reçu n'a pas pu être chargé.");
+            if (pdf is not { Succes: true, Donnees: { Length: > 0 } octets }) { _erreur = pdf.Message; return; }
+            _pdf = Convert.ToBase64String(octets);
+
+            var lien = await Api.PostAsync<LienRecu>($"api/commerce/pos/ventes/{VenteId}/lien-recu", null);
+            _lien = lien is { Succes: true, Donnees.Url: { } url } ? url : null;   // sans lien : le message part quand même
+        }
+        catch (Exception)
+        {
+            _erreur = "Le reçu n'a pas pu être préparé.";
+        }
+        finally
+        {
+            _chargement = false;
+        }
+    }
+
+    private async Task ImprimerAsync()
+    {
+        try { await _module!.InvokeVoidAsync("imprimerPdf", _pdf); }
+        catch { Notif.Erreur("L'impression n'a pas pu être lancée. Téléchargez le PDF pour l'imprimer.", "Reçu"); }
+    }
+
+    private async Task TelechargerAsync()
+    {
+        try { await _module!.InvokeVoidAsync("telechargerPdf", _pdf, NomFichier); }
+        catch { Notif.Erreur("Le téléchargement n'a pas pu démarrer.", "Reçu"); }
+    }
+
+    /// <summary>
+    /// Téléphone / tablette : menu de partage avec le FICHIER PDF. Ordinateur : conversation WhatsApp du client
+    /// avec le résumé du ticket et le lien du PDF (valable 30 jours).
+    /// </summary>
+    private async Task EnvoyerAsync()
+    {
+        try
+        {
+            var resultat = await _module!.InvokeAsync<string>("partagerPdf", _pdf, NomFichier, Message(lien: null));
+            if (resultat is "partage" or "annule") return;
+
+            var numero = new string((Telephone ?? "").Where(char.IsDigit).ToArray());
+            if (numero.Length == 8) numero = "228" + numero;   // numéro local togolais → indicatif +228
+            await _module.InvokeVoidAsync("ouvrir", $"https://wa.me/{numero}?text={Uri.EscapeDataString(Message(_lien))}");
+        }
+        catch (Exception)
+        {
+            Notif.Erreur("Le reçu n'a pas pu être envoyé. Réessayez.", "Reçu");
+        }
+    }
+
+    private string Message(string? lien)
+    {
+        var texte = new System.Text.StringBuilder();
+        if (!string.IsNullOrWhiteSpace(_entreprise)) texte.AppendLine(_entreprise);
+        texte.AppendLine($"Reçu du ticket {NumeroTicket}" + (DateVente != default ? $" du {DateVente.ToLocalTime():dd/MM/yyyy HH:mm}" : ""));
+        if (Total > 0) texte.AppendLine($"TOTAL : {Total:N0} FCFA");
+        if (!string.IsNullOrEmpty(lien)) texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");
+        texte.Append("Merci de votre visite !");
+        return texte.ToString();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (_module is not null) await _module.DisposeAsync(); }
+        catch { /* runtime arrêté */ }
+    }
+}

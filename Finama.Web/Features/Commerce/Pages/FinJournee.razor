@@ -218,6 +218,12 @@ else if (_journal is { } j)
                                                             <span class="text-muted">Rendu @Fcfa(t.RenduMonnaie)</span>
                                                         }
                                                     </div>
+                                                    @if (!t.EstAnnule)
+                                                    {
+                                                        <div class="mt-2">
+                                                            <BoutonRecu VenteId="t.Id" NumeroTicket="@t.Numero" DateVente="t.DateVente" Total="t.TotalTTC" />
+                                                        </div>
+                                                    }
                                                 </td>
                                             </tr>
                                         }

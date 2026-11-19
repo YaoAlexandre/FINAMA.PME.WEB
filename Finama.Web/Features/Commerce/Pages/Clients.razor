@@ -110,9 +110,15 @@
                         <ul class="list-group list-group-flush mb-3">
                             @foreach (var a in _detail.DerniersAchats)
                             {
-                                <li class="list-group-item d-flex justify-content-between px-0 small">
-                                    <span class="font-monospace">@a.NumeroTicket <span class="text-muted">@a.DateVente.ToLocalTime().ToString("dd/MM/yy")</span></span>
-                                    <strong>@a.TotalTTC.ToString("N0")</strong>
+                                <li class="list-group-item px-0 small d-grid gap-1" @key="a.VenteId">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="font-monospace">@a.NumeroTicket <span class="text-muted">@a.DateVente.ToLocalTime().ToString("dd/MM/yy")</span></span>
+                                        <strong>@a.TotalTTC.ToString("N0")</strong>
+                                    </div>
+                                    <div>
+                                        <BoutonRecu VenteId="a.VenteId" NumeroTicket="@a.NumeroTicket" DateVente="a.DateVente" Total="a.TotalTTC"
+                                                    Telephone="@_detail.Client.Telephone" />
+                                    </div>
                                 </li>
                             }
                         </ul>
