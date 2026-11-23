@@ -1,0 +1,211 @@
+@page "/comptabilite/lettrage"
+@using System.Globalization
+@inject ApiClient Api
+@inject IExercicesService ExercicesApi
+@inject NotificationService Notif
+
+<PageTitle>Lettrage et balance âgée — Finama</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-link-45deg me-2 text-primary"></i>Lettrage et impayés</h1>
+        <p class="text-muted small mb-0">Rapprochez factures et règlements, puis suivez ce que vos clients vous doivent et ce que vous devez.</p>
+    </div>
+    <select class="form-select form-select-sm" style="width:auto" @bind="_exerciceId" @bind:after="ChargerTout">
+        @foreach (var e in _exercices) { <option value="@e.Id">Exercice @e.Annee</option> }
+    </select>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item"><button class="nav-link @(_onglet == 0 ? "active" : "")" @onclick="() => _onglet = 0">Lettrage</button></li>
+    <li class="nav-item"><button class="nav-link @(_onglet == 1 ? "active" : "")" @onclick="() => ChargerBalance(false)">Balance âgée clients</button></li>
+    <li class="nav-item"><button class="nav-link @(_onglet == 2 ? "active" : "")" @onclick="() => ChargerBalance(true)">Balance âgée fournisseurs</button></li>
+</ul>
+
+@if (_onglet == 0)
+{
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent fw-semibold small">Comptes de tiers</div>
+                <div class="list-group list-group-flush" style="max-height: 60vh; overflow:auto">
+                    @if (_comptes is null) { <div class="p-3 text-muted small">Chargement...</div> }
+                    else if (_comptes.Count == 0) { <div class="p-3 text-muted small">Aucun mouvement sur des comptes de tiers dans cet exercice.</div> }
+                    else
+                    {
+                        @foreach (var c in _comptes)
+                        {
+                            <button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(c.CompteId == _compteId ? "active" : "")"
+                                    @onclick="() => ChoisirCompte(c.CompteId)">
+                                <span class="small"><b>@c.Numero</b> @c.Libelle</span>
+                                @if (c.NbNonLettrees > 0) { <span class="badge bg-warning text-dark">@c.NbNonLettrees</span> }
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            @if (_compteId == Guid.Empty)
+            {
+                <div class="card border-0 shadow-sm p-5 text-center text-muted small">Choisissez un compte à gauche.</div>
+            }
+            else
+            {
+                var selection = _lignes.Where(l => _coches.Contains(l.LigneId)).ToList();
+                var solde = selection.Sum(l => l.Debit - l.Credit);
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center">
+                        <div class="form-check form-switch mb-0 small">
+                            <input class="form-check-input" type="checkbox" id="lettrees" @bind="_inclureLettrees" @bind:after="ChargerLignes" />
+                            <label class="form-check-label" for="lettrees">Afficher les lignes lettrées</label>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="Automatique" disabled="@_enCours"><i class="bi bi-magic me-1"></i>Lettrage automatique</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead class="table-light"><tr><th></th><th>Date</th><th>Pièce</th><th>Libellé</th><th class="text-end">Débit</th><th class="text-end">Crédit</th><th>Lettre</th></tr></thead>
+                            <tbody>
+                                @foreach (var l in _lignes)
+                                {
+                                    <tr class="@(l.Lettrage is not null ? "text-muted" : "")">
+                                        <td>@if (l.Lettrage is null) { <input type="checkbox" class="form-check-input" checked="@_coches.Contains(l.LigneId)" @onchange="() => Basculer(l.LigneId)" /> }</td>
+                                        <td class="text-nowrap">@l.Date.ToString("dd/MM/yy")</td>
+                                        <td class="text-nowrap">@l.Reference</td>
+                                        <td>@l.Libelle@if (l.Tiers is not null) { <span class="text-muted"> · @l.Tiers</span> }</td>
+                                        <td class="text-end">@M(l.Debit)</td>
+                                        <td class="text-end">@M(l.Credit)</td>
+                                        <td>@if (l.Lettrage is not null) { <button class="btn btn-link btn-sm p-0" title="Délettrer" @onclick="() => Delettrer(l.Lettrage)">@l.Lettrage</button> }</td>
+                                    </tr>
+                                }
+                                @if (_lignes.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Tout est lettré sur ce compte.</td></tr> }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex flex-wrap align-items-center gap-2 small">
+                        <span>@selection.Count ligne(s) cochée(s) · écart <b class="@(solde == 0 ? "text-success" : "text-danger")">@M(solde)</b></span>
+                        <button class="btn btn-sm btn-primary ms-auto" disabled="@(selection.Count < 2 || solde != 0 || _enCours)" @onclick="Lettrer">Lettrer la sélection</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+        <div><label class="form-label small fw-bold mb-1">Situation au</label>
+            <input type="date" class="form-control form-control-sm" @bind="_dateBalance" @bind:after="() => ChargerBalance(_onglet == 2)" /></div>
+        <BoutonExportExcel Url="@($"api/exports/balance-agee?exerciceId={_exerciceId}&type={(_onglet == 2 ? "fournisseurs" : "clients")}&date={_dateBalance:yyyy-MM-dd}")"
+                           NomFichier="@($"BalanceAgee_{(_onglet == 2 ? "fournisseurs" : "clients")}.xlsx")" Libelle="Exporter" Classe="btn-outline-success btn-sm ms-auto" />
+    </div>
+    @if (_balance is null) { <div class="card border-0 shadow-sm p-5 text-center"><div class="spinner-border text-primary mx-auto"></div></div> }
+    else if (_balance.Lignes.Count == 0)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center text-muted">Rien en attente : tous les montants sont réglés et lettrés.</div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="table-light"><tr><th>@(_onglet == 2 ? "Fournisseur" : "Client")</th><th class="text-end">Non échu</th><th class="text-end">1-30 j</th><th class="text-end">31-60 j</th><th class="text-end">61-90 j</th><th class="text-end">+ 90 j</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in _balance.Lignes)
+                        {
+                            <tr><td><div class="fw-semibold">@l.Tiers</div><div class="text-muted" style="font-size:.75rem">@l.Compte</div></td>
+                                <td class="text-end">@M(l.NonEchu)</td><td class="text-end">@M(l.De1a30)</td><td class="text-end text-warning-emphasis">@M(l.De31a60)</td>
+                                <td class="text-end text-danger">@M(l.De61a90)</td><td class="text-end text-danger fw-semibold">@M(l.Plus90)</td><td class="text-end fw-bold">@M(l.Total)</td></tr>
+                        }
+                        <tr class="table-light fw-bold"><td>Total</td><td class="text-end">@M(_balance.Total.NonEchu)</td><td class="text-end">@M(_balance.Total.De1a30)</td>
+                            <td class="text-end">@M(_balance.Total.De31a60)</td><td class="text-end">@M(_balance.Total.De61a90)</td><td class="text-end">@M(_balance.Total.Plus90)</td><td class="text-end">@M(_balance.Total.Total)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="small text-muted mt-2">Calcul sur les lignes non lettrées : les règlements soldent d'abord les factures les plus anciennes. Ancienneté comptée depuis l'échéance de la facture (sa date à défaut).</p>
+    }
+}
+
+@code {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private List<ExerciceDto> _exercices = new();
+    private Guid _exerciceId;
+    private int _onglet;
+    private bool _enCours;
+
+    private List<CompteLettrableDto>? _comptes;
+    private Guid _compteId;
+    private List<LigneLettrageDto> _lignes = new();
+    private bool _inclureLettrees;
+    private readonly HashSet<Guid> _coches = new();
+
+    private BalanceAgeeDto? _balance;
+    private DateTime _dateBalance = DateTime.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _exercices = (await ExercicesApi.GetExercicesAsync()).OrderByDescending(e => e.Annee).ToList();
+        _exerciceId = (await ExercicesApi.GetExerciceCourantAsync())?.Id ?? _exercices.FirstOrDefault()?.Id ?? Guid.Empty;
+        await ChargerTout();
+    }
+
+    private async Task ChargerTout()
+    {
+        var r = await Api.GetAsync<List<CompteLettrableDto>>($"api/lettrage/comptes?exerciceId={_exerciceId}");
+        _comptes = r.Donnees ?? new();
+        if (!r.Succes) Notif.Erreur(r.Message);
+        if (_compteId != Guid.Empty) await ChargerLignes();
+        if (_onglet > 0) await ChargerBalance(_onglet == 2);
+    }
+
+    private async Task ChoisirCompte(Guid id) { _compteId = id; _coches.Clear(); await ChargerLignes(); }
+
+    private async Task ChargerLignes()
+    {
+        var r = await Api.GetAsync<List<LigneLettrageDto>>($"api/lettrage/lignes?exerciceId={_exerciceId}&compteId={_compteId}&inclureLettrees={_inclureLettrees}");
+        _lignes = r.Donnees ?? new();
+        _coches.RemoveWhere(id => !_lignes.Any(l => l.LigneId == id && l.Lettrage is null));
+    }
+
+    private void Basculer(Guid id) { if (!_coches.Remove(id)) _coches.Add(id); }
+
+    private async Task Lettrer()
+    {
+        _enCours = true;
+        try
+        {
+            var r = await Api.PostAsync<ResultatLettrageDto>("api/lettrage", new LettrerRequest(_coches.ToList()));
+            if (r.Succes) { Notif.Succes(r.Donnees?.Message ?? r.Message); _coches.Clear(); await ChargerTout(); } else Notif.Erreur(r.Message);
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Delettrer(string code)
+    {
+        var r = await Api.DeleteAsync($"api/lettrage?compteId={_compteId}&code={Uri.EscapeDataString(code)}", succes: "Lettrage supprimé.");
+        if (r.Succes) { Notif.Succes(r.Message); await ChargerTout(); } else Notif.Erreur(r.Message);
+    }
+
+    private async Task Automatique()
+    {
+        _enCours = true;
+        try
+        {
+            var r = await Api.PostAsync<ResultatLettrageDto>($"api/lettrage/automatique?exerciceId={_exerciceId}&compteId={_compteId}", null);
+            if (r.Succes) Notif.Succes(r.Donnees?.Message ?? r.Message); else Notif.Erreur(r.Message);
+            await ChargerTout();
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task ChargerBalance(bool fournisseurs)
+    {
+        _onglet = fournisseurs ? 2 : 1;
+        _balance = null;
+        var r = await Api.GetAsync<BalanceAgeeDto>($"api/lettrage/balance-agee?exerciceId={_exerciceId}&type={(fournisseurs ? "fournisseurs" : "clients")}&date={_dateBalance:yyyy-MM-dd}");
+        if (r.Succes) _balance = r.Donnees; else Notif.Erreur(r.Message);
+    }
+
+    private static string M(decimal v) => v == 0 ? "—" : v.ToString("N0", Fr);
+}

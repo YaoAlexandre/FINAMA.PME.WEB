@@ -46,6 +46,22 @@ else
     var erreurs = _etats.Controles.Count(c => c.Niveau == "erreur");
     var attentions = _etats.Controles.Count(c => c.Niveau == "attention");
 
+    @* ── En-tête de la liasse : identification ── *@
+    @if (_etats.Identification is { } fiche)
+    {
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 small">
+                <i class="bi bi-person-vcard text-primary"></i>
+                <b>@fiche.RaisonSociale</b>
+                @if (!string.IsNullOrEmpty(fiche.Identification.FormeJuridique)) { <span class="text-muted">· @fiche.Identification.FormeJuridique</span> }
+                @if (!string.IsNullOrEmpty(fiche.NumeroFiscal)) { <span class="text-muted">· NIF @fiche.NumeroFiscal</span> }
+                @if (!string.IsNullOrEmpty(fiche.Identification.Rccm)) { <span class="text-muted">· RCCM @fiche.Identification.Rccm</span> }
+                <span class="badge bg-secondary-subtle text-secondary">@(fiche.Identification.Systeme == 1 ? "Système minimal (SMT)" : "Système normal")</span>
+                <a href="/comptabilite/identification" class="ms-auto">@(fiche.Manquants.Count > 0 ? $"Compléter la fiche ({fiche.Manquants.Count} rubrique(s) vide(s))" : "Fiche d'identification")</a>
+            </div>
+        </div>
+    }
+
     @* ── Synthèse ── *@
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3">
@@ -93,7 +109,7 @@ else
     }
 
     <ul class="nav nav-pills mb-3 gap-1 flex-nowrap overflow-auto pb-1 onglets-etats">
-        @foreach (var (o, libelle) in Onglets)
+        @foreach (var (o, libelle) in OngletsVisibles)
         {
             <li class="nav-item flex-shrink-0">
                 <button class="nav-link @(_onglet == o ? "active" : "")" @onclick="() => _onglet = o">
@@ -199,6 +215,43 @@ else
                 @TableauEtat(_etats.FluxTresorerie, "Méthode indirecte à partir de la capacité d'autofinancement globale (CAFG). Encaissements en positif, décaissements en négatif.")
                 break;
 
+            case Onglet.BilanSmt when _etats.Smt is not null:
+                @TableauEtat(_etats.Smt.Bilan, "Système minimal de trésorerie : présentation simplifiée des mêmes chiffres que le bilan normal.")
+                break;
+
+            case Onglet.ResultatSmt when _etats.Smt is not null:
+                @TableauEtat(_etats.Smt.Resultat, "Recettes et dépenses de l'exercice, regroupées par nature (système minimal de trésorerie).")
+                break;
+
+            case Onglet.Notes:
+                @if (_etats.Notes is not { Count: > 0 })
+                {
+                    <p class="text-muted small p-3 mb-0">Aucune note : pas encore de mouvement sur les comptes concernés.</p>
+                }
+                else
+                {
+                    @foreach (var n in _etats.Notes)
+                    {
+                        <div class="px-3 pt-3 fw-bold">Note @n.Numero — @n.Titre</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0 etat-table">
+                                <thead class="table-light"><tr>@for (var c = 0; c < n.Colonnes.Count; c++) { var col = n.Colonnes[c]; <th class="@(c > 0 ? "text-end" : "")">@col</th> }</tr></thead>
+                                <tbody>
+                                    @foreach (var l in n.Lignes)
+                                    {
+                                        <tr class="@(l.EstTotal ? "etat-total" : "")">
+                                            <td>@l.Libelle</td>
+                                            @foreach (var v in l.Valeurs) { <td class="text-end @(v < 0 ? "text-danger" : "")">@M(v)</td> }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (n.Commentaire is not null) { <p class="small text-muted px-3 mb-2">@n.Commentaire</p> }
+                    }
+                }
+                break;
+
             case Onglet.Controles:
                 <div class="list-group list-group-flush">
                     @foreach (var c in _etats.Controles.OrderBy(c => OrdreNiveau(c.Niveau)))
@@ -243,16 +296,28 @@ else
 </style>
 
 @code {
-    private enum Onglet { Actif, Passif, Resultat, Flux, Controles }
+    private enum Onglet { Actif, Passif, Resultat, Flux, BilanSmt, ResultatSmt, Notes, Controles }
 
-    private static readonly (Onglet, string)[] Onglets =
-    [
-        (Onglet.Actif, "Bilan actif"),
-        (Onglet.Passif, "Bilan passif"),
-        (Onglet.Resultat, "Compte de résultat"),
-        (Onglet.Flux, "Flux de trésorerie"),
-        (Onglet.Controles, "Contrôles"),
-    ];
+    private bool EstSmt => _etats?.Identification?.Identification.Systeme == 1 && _etats.Smt is not null;
+
+    /// <summary>Une entreprise au système minimal (SMT) voit d'abord ses états simplifiés ; le système normal reste consultable.</summary>
+    private IEnumerable<(Onglet, string)> OngletsVisibles
+    {
+        get
+        {
+            if (EstSmt)
+            {
+                yield return (Onglet.BilanSmt, "Bilan SMT");
+                yield return (Onglet.ResultatSmt, "Recettes et dépenses");
+            }
+            yield return (Onglet.Actif, "Bilan actif");
+            yield return (Onglet.Passif, "Bilan passif");
+            yield return (Onglet.Resultat, "Compte de résultat");
+            yield return (Onglet.Flux, "Flux de trésorerie");
+            yield return (Onglet.Notes, "Notes annexes");
+            yield return (Onglet.Controles, "Contrôles");
+        }
+    }
 
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -283,7 +348,11 @@ else
     {
         if (_exerciceId == Guid.Empty) { _chargement = false; return; }
         _chargement = true;
-        try { _etats = await EtatsApi.ObtenirEtatsFinanciersAsync(_exerciceId); }
+        try
+        {
+            _etats = await EtatsApi.ObtenirEtatsFinanciersAsync(_exerciceId);
+            if (EstSmt && _onglet == Onglet.Actif) _onglet = Onglet.BilanSmt;
+        }
         catch (Exception)
         {
             _etats = null;
