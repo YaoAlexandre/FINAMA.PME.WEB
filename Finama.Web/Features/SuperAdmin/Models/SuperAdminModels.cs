@@ -113,3 +113,11 @@ public record DemandeAccesResponseDto(
 public record ProspectARelancerDto(
     Guid TenantId, string Entreprise, string Contact, string Email, string? Telephone,
     DateTime DateInscription, DateTime? AbonnementExpireAt, int NbRelances, DateTime? DerniereRelance);
+
+/// <summary>Activité d'une entreprise cliente. Statut : Actif, ASurveiller, Inactif, JamaisConnecte.</summary>
+public record ActiviteClientDto(
+    Guid TenantId, string Entreprise, string Contact, string Email, string? Telephone,
+    string Plan, DateTime? AbonnementExpireAt, DateTime DateInscription,
+    DateTime? DerniereConnexion, DateTime? DerniereActivite, int? JoursSansActivite,
+    int Ventes30j, decimal ChiffreAffaires30j, int Ecritures30j,
+    string Statut, int NbRelances, DateTime? DerniereRelance);

@@ -337,6 +337,7 @@
             d.Add(new("ADMIN", "Gestion des PME", "/superadmin/tenants", "bi-building-gear", "pme entreprises tenants abonnements"));
             d.Add(new("ADMIN", "Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check", "demandes accès inscription essai"));
             d.Add(new("ADMIN", "Paiements", "/superadmin/paiements", "bi-cash-coin", "paiements abonnements encaissements chiffre affaires"));
+            d.Add(new("ADMIN", "Activité des clients", "/superadmin/activite", "bi-activity", "activité clients inactifs relance usage"));
         }
 
         _destinations = d;
@@ -438,6 +439,7 @@
                 admin.Add(new("Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check"));
                 admin.Add(new("Gestion des PME", "/superadmin/tenants", "bi-building-gear"));
                 admin.Add(new("Paiements", "/superadmin/paiements", "bi-cash-coin"));
+                admin.Add(new("Activité des clients", "/superadmin/activite", "bi-activity"));
             }
             cartes.Add(new("ADMIN", "Administration", "Utilisateurs, profils, entreprise et paramètres",
                 "bi-gear", "bg-warning bg-opacity-10 text-warning", "btn-warning", admin, new()));

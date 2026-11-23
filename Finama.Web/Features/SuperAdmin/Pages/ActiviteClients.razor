@@ -1,0 +1,214 @@
+@page "/superadmin/activite"
+@using Finama.Web.Shared
+@using System.Globalization
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Activité des clients | Administration Finama</PageTitle>
+
+<div class="container-fluid py-3 px-2 px-md-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1 fw-bold text-dark">Activité des clients</h3>
+            <p class="text-muted small mb-0">Repérez les clients qui n'utilisent plus Finama avant qu'ils ne partent, et relancez-les.</p>
+        </div>
+        <button class="btn btn-outline-primary btn-sm px-3 align-self-sm-center" @onclick="Charger" disabled="@chargement">
+            <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
+        </button>
+    </div>
+
+    @if (clients is null)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+            <p class="text-muted mb-0">Analyse de l'activité...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3 mb-3">
+            @foreach (var s in Statuts)
+            {
+                var nb = clients.Count(c => c.Statut == s.Code);
+                <div class="col-6 col-lg-3">
+                    <button type="button" class="card border-0 shadow-sm p-3 h-100 w-100 text-start @(filtre == s.Code ? "border border-2 border-" + s.Couleur : "")"
+                            @onclick="() => filtre = filtre == s.Code ? null : s.Code">
+                        <span class="text-muted small"><i class="bi @s.Icone me-1 text-@s.Couleur"></i>@s.Libelle</span>
+                        <h3 class="fw-bold m-0 mt-1 text-@s.Couleur">@nb</h3>
+                        <span class="small text-muted">@s.Aide</span>
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <input class="form-control form-control-sm" style="max-width: 280px;" placeholder="Rechercher une entreprise..."
+                   @bind="recherche" @bind:event="oninput" />
+            @if (filtre is not null)
+            {
+                <button class="btn btn-sm btn-outline-secondary" @onclick="() => filtre = null">
+                    <i class="bi bi-x me-1"></i>@Statuts.First(s => s.Code == filtre).Libelle
+                </button>
+            }
+            <span class="small text-muted ms-auto">@Affiches.Count() entreprise(s)</span>
+        </div>
+
+        @if (!Affiches.Any())
+        {
+            <div class="card border-0 shadow-sm p-5 text-center">
+                <i class="bi bi-emoji-smile fs-1 text-muted mb-2"></i>
+                <h5 class="fw-normal">Aucune entreprise dans cette catégorie</h5>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var c in Affiches)
+                {
+                    var s = Statuts.First(x => x.Code == c.Statut);
+                    var recente = c.DerniereRelance is { } dr && DateTime.UtcNow - dr < TimeSpan.FromHours(24);
+                    <div class="card border-0 shadow-sm p-3">
+                        <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="fw-bold text-dark">@c.Entreprise</span>
+                                    <span class="badge bg-@s.Couleur-subtle text-@s.Couleur border border-@s.Couleur-subtle">@s.Badge</span>
+                                    <span class="badge bg-light text-dark fw-normal">@c.Plan</span>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    @(string.IsNullOrEmpty(c.Contact) ? "" : c.Contact + " · ")
+                                    <i class="bi bi-envelope me-1"></i>@c.Email
+                                    @if (!string.IsNullOrEmpty(c.Telephone))
+                                    {
+                                        <span class="ms-2"><i class="bi bi-telephone me-1"></i>@c.Telephone</span>
+                                    }
+                                </div>
+                                <div class="small mt-2 d-flex flex-wrap gap-3">
+                                    <span title="Dernière connexion, vente ou écriture">
+                                        <i class="bi bi-clock-history me-1 text-muted"></i>
+                                        @(c.JoursSansActivite is null ? "Aucune activité" : $"Dernière activité : {Depuis(c.JoursSansActivite.Value)}")
+                                    </span>
+                                    <span><i class="bi bi-receipt me-1 text-muted"></i>@c.Ventes30j vente(s) en 30 j
+                                        @if (c.ChiffreAffaires30j > 0) { <span class="text-muted">(@Fcfa(c.ChiffreAffaires30j))</span> }
+                                    </span>
+                                    <span><i class="bi bi-journal-text me-1 text-muted"></i>@c.Ecritures30j écriture(s) en 30 j</span>
+                                    <span class="text-muted">Abonnement : @Echeance(c.AbonnementExpireAt)</span>
+                                </div>
+                                @if (c.NbRelances > 0)
+                                {
+                                    <div class="small text-muted mt-1"><i class="bi bi-send me-1"></i>@c.NbRelances relance(s), dernière le @c.DerniereRelance!.Value.ToLocalTime().ToString("dd/MM à HH:mm")</div>
+                                }
+                            </div>
+                            <div class="d-flex align-items-start gap-2">
+                                @if (c.Statut == "JamaisConnecte")
+                                {
+                                    <a class="btn btn-sm btn-outline-warning" href="/superadmin/demandes-acces">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i>Relancer (identifiants)
+                                    </a>
+                                }
+                                else if (c.Statut != "Actif")
+                                {
+                                    <button class="btn btn-sm btn-warning px-3" disabled="@(recente || _enCours == c.TenantId)"
+                                            title="@(recente ? "Déjà relancé il y a moins de 24 h" : "")"
+                                            @onclick="() => DemanderRelance(c)">
+                                        @if (_enCours == c.TenantId) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                        else { <i class="bi bi-send me-1"></i> }
+                                        Relancer par e-mail
+                                    </button>
+                                }
+                                @if (WhatsApp(c.Telephone) is { } wa)
+                                {
+                                    <a class="btn btn-sm btn-outline-success" href="@wa" target="_blank" rel="noopener" title="Écrire sur WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private record StatutInfo(string Code, string Libelle, string Badge, string Couleur, string Icone, string Aide);
+
+    private static readonly List<StatutInfo> Statuts = new()
+    {
+        new("Inactif", "Inactifs", "Inactif", "danger", "bi-moon", "plus de 14 jours sans activité"),
+        new("ASurveiller", "À surveiller", "À surveiller", "warning", "bi-exclamation-triangle", "8 à 14 jours sans activité"),
+        new("Actif", "Actifs", "Actif", "success", "bi-lightning-charge", "actifs ces 7 derniers jours"),
+        new("JamaisConnecte", "Jamais connectés", "Jamais connecté", "secondary", "bi-person-dash", "inscrits sans aucune connexion"),
+    };
+
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private ConfirmDialog _confirm = default!;
+    private List<ActiviteClientDto>? clients;
+    private string? filtre;
+    private string recherche = "";
+    private bool chargement;
+    private Guid? _enCours;
+
+    private IEnumerable<ActiviteClientDto> Affiches => (clients ?? new())
+        .Where(c => filtre is null || c.Statut == filtre)
+        .Where(c => string.IsNullOrWhiteSpace(recherche)
+                    || c.Entreprise.Contains(recherche, StringComparison.OrdinalIgnoreCase)
+                    || c.Email.Contains(recherche, StringComparison.OrdinalIgnoreCase));
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger()
+    {
+        chargement = true;
+        try { clients = await TenantService.ObtenirActiviteClientsAsync(); }
+        catch (Exception)
+        {
+            clients ??= new();
+            Notif.Erreur("Impossible de charger l'activité des clients. Vérifiez votre connexion puis actualisez.");
+        }
+        finally { chargement = false; }
+    }
+
+    private Task DemanderRelance(ActiviteClientDto c) => _confirm.ExecuterAsync(
+        $"Un e-mail « On ne vous voit plus sur Finama » sera envoyé à l'administrateur de {c.Entreprise} ({c.Email}), avec un lien pour revenir et une offre d'aide.",
+        $"Relancer « {c.Entreprise} » ?", "Envoyer la relance", ConfirmationType.Question,
+        () => Relancer(c));
+
+    private async Task Relancer(ActiviteClientDto c)
+    {
+        _enCours = c.TenantId;
+        try
+        {
+            var r = await TenantService.RelancerInactifAsync(c.TenantId);
+            if (r.Succes) Notif.Succes(r.Message, "Terminé"); else Notif.Erreur(r.Message);
+            await Charger();
+        }
+        catch (Exception ex) { Notif.Erreur($"Erreur de communication : {ex.Message}"); }
+        finally { _enCours = null; }
+    }
+
+    private static string Depuis(int jours) => jours switch
+    {
+        0 => "aujourd'hui",
+        1 => "hier",
+        _ => $"il y a {jours} jours"
+    };
+
+    private static string Echeance(DateTime? fin) => fin is null ? "sans échéance"
+        : fin.Value < DateTime.UtcNow ? $"expiré le {fin.Value.ToLocalTime():dd/MM/yyyy}"
+        : $"jusqu'au {fin.Value.ToLocalTime():dd/MM/yyyy}";
+
+    private static string Fcfa(decimal m) => $"{m.ToString("N0", Fr)} FCFA";
+
+    /// <summary>Lien wa.me à partir d'un numéro (indicatif +228 ajouté si le numéro fait 8 chiffres).</summary>
+    private static string? WhatsApp(string? tel)
+    {
+        var chiffres = new string((tel ?? "").Where(char.IsDigit).ToArray());
+        if (chiffres.Length == 8) chiffres = "228" + chiffres;
+        return chiffres.Length >= 10 ? $"https://wa.me/{chiffres}" : null;
+    }
+}

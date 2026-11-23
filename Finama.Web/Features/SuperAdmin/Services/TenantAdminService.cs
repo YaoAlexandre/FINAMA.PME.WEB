@@ -30,6 +30,10 @@ public interface ITenantAdminService
     Task<List<PaiementAbonnementDto>> ObtenirPaiementsAsync(DateTime? duUtc, DateTime? auUtc, Guid? tenantId = null);
     Task<ResumePaiementsDto?> ObtenirResumePaiementsAsync();
     Task<ResultatApi> AnnulerPaiementAsync(Guid paiementId);
+
+    // Activité des clients
+    Task<List<ActiviteClientDto>> ObtenirActiviteClientsAsync();
+    Task<ResultatApi> RelancerInactifAsync(Guid tenantId);
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -103,6 +107,12 @@ public class TenantAdminService : ITenantAdminService
 
     public async Task<ResultatApi> AnnulerPaiementAsync(Guid paiementId)
         => await LireAsync(await _http.DeleteAsync($"{Base}/paiements/{paiementId}"), "Paiement annulé.");
+
+    public async Task<List<ActiviteClientDto>> ObtenirActiviteClientsAsync()
+        => await _http.GetFromJsonAsync<List<ActiviteClientDto>>($"{Base}/activite-clients") ?? new();
+
+    public async Task<ResultatApi> RelancerInactifAsync(Guid tenantId)
+        => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/relancer-inactif", null), "Relance envoyée.");
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)
