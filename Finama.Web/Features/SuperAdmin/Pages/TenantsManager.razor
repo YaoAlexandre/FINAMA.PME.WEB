@@ -18,6 +18,9 @@
             <a class="btn btn-outline-secondary btn-sm px-3" href="/superadmin/demandes-acces">
                 <i class="bi bi-inbox me-1"></i> Demandes d'accès
             </a>
+            <a class="btn btn-outline-success btn-sm px-3" href="/superadmin/paiements">
+                <i class="bi bi-cash-coin me-1"></i> Paiements
+            </a>
             <button class="btn btn-outline-primary btn-sm px-3" @onclick="ChargerDonnees" disabled="@chargement">
                 <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
             </button>
@@ -179,6 +182,46 @@
                         <span class="input-group-text">jours</span>
                     </div>
 
+                    <div class="border rounded p-3 mb-3">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="paiementRecu" @bind="paiementRecu" />
+                            <label class="form-check-label small fw-medium" for="paiementRecu">Paiement reçu (enregistrer et envoyer un reçu)</label>
+                        </div>
+                        @if (paiementRecu)
+                        {
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <label class="form-label small mb-1">Montant</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" min="0" step="500" class="form-control" @bind="montantPaiement" @bind:event="oninput" placeholder="Ex : 15000" />
+                                        <span class="input-group-text">FCFA</span>
+                                    </div>
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label small mb-1">Mode</label>
+                                    <select class="form-select form-select-sm" @bind="modePaiement">
+                                        @foreach (var m in ModesPaiement.Liste)
+                                        {
+                                            <option value="@m.Valeur">@m.Libelle</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small mb-1">Référence de la transaction <span class="text-muted">(facultatif)</span></label>
+                                    <input class="form-control form-control-sm" @bind="referencePaiement" maxlength="100" placeholder="Ex : ID Flooz / T-Money" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small mb-1">Note <span class="text-muted">(facultatif)</span></label>
+                                    <input class="form-control form-control-sm" @bind="notePaiement" maxlength="500" />
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-muted small">Sans paiement : prolongation offerte (geste commercial, test…).</div>
+                        }
+                    </div>
+
                     <div class="rounded bg-light p-3 small">
                         Échéance actuelle : <strong>@(tenantAbo.AbonnementExpireAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "aucune")</strong><br />
                         Nouvelle échéance : <strong class="text-success">@NouvelleEcheance.ToLocalTime().ToString("dd/MM/yyyy")</strong>
@@ -187,7 +230,7 @@
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button class="btn btn-light" @onclick="() => tenantAbo = null" disabled="@abonnementBusy">Annuler</button>
-                    <button class="btn btn-primary" @onclick="EnregistrerAbonnement" disabled="@(abonnementBusy || dureeJours <= 0)">
+                    <button class="btn btn-primary" @onclick="EnregistrerAbonnement" disabled="@(abonnementBusy || dureeJours <= 0 || (paiementRecu && !(montantPaiement > 0)))">
                         @if (abonnementBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Activer l'abonnement
                     </button>
@@ -413,6 +456,11 @@
     private int planChoisi = PlansAbonnement.Liste[0].Valeur;
     private int dureeJours = 30;
     private bool abonnementBusy;
+    private bool paiementRecu = true;
+    private decimal? montantPaiement;
+    private int modePaiement;
+    private string? referencePaiement;
+    private string? notePaiement;
 
     // ─── Support ───
     private TenantAdminDto? tenantSupport;
@@ -680,6 +728,11 @@
     {
         tenantAbo = t;
         dureeJours = 30;
+        paiementRecu = true;
+        montantPaiement = null;
+        modePaiement = ModesPaiement.Liste[0].Valeur;
+        referencePaiement = null;
+        notePaiement = null;
         planChoisi = PlansAbonnement.Liste.FirstOrDefault(p => p.Libelle.Equals(t.Plan, StringComparison.OrdinalIgnoreCase))?.Valeur
                      ?? PlansAbonnement.Liste[0].Valeur;
     }
@@ -691,7 +744,15 @@
         try
         {
             var ok = await Executer(() => TenantService.ActiverAbonnementAsync(
-                tenantAbo.Id, new ActiverAbonnementRequest { Plan = planChoisi, DureeJours = dureeJours }));
+                tenantAbo.Id, new ActiverAbonnementRequest
+                {
+                    Plan = planChoisi,
+                    DureeJours = dureeJours,
+                    Montant = paiementRecu ? montantPaiement : null,
+                    Mode = paiementRecu ? modePaiement : null,
+                    Reference = paiementRecu ? referencePaiement : null,
+                    Note = paiementRecu ? notePaiement : null
+                }));
             if (ok) { tenantAbo = null; await ChargerDonnees(); }
         }
         finally { abonnementBusy = false; }

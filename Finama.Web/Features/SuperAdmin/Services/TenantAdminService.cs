@@ -25,6 +25,11 @@ public interface ITenantAdminService
     // Relance des inscrits qui ne se sont jamais connectés
     Task<List<ProspectARelancerDto>> ObtenirProspectsARelancerAsync();
     Task<ResultatApi> RelancerProspectAsync(Guid tenantId);
+
+    // Paiements d'abonnement
+    Task<List<PaiementAbonnementDto>> ObtenirPaiementsAsync(DateTime? duUtc, DateTime? auUtc, Guid? tenantId = null);
+    Task<ResumePaiementsDto?> ObtenirResumePaiementsAsync();
+    Task<ResultatApi> AnnulerPaiementAsync(Guid paiementId);
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -82,6 +87,22 @@ public class TenantAdminService : ITenantAdminService
 
     public async Task<ResultatApi> RelancerProspectAsync(Guid tenantId)
         => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/relancer", null), "Relance envoyée.");
+
+    public async Task<List<PaiementAbonnementDto>> ObtenirPaiementsAsync(DateTime? duUtc, DateTime? auUtc, Guid? tenantId = null)
+    {
+        var filtres = new List<string>();
+        if (duUtc.HasValue) filtres.Add($"du={Uri.EscapeDataString(duUtc.Value.ToString("o"))}");
+        if (auUtc.HasValue) filtres.Add($"au={Uri.EscapeDataString(auUtc.Value.ToString("o"))}");
+        if (tenantId.HasValue) filtres.Add($"tenantId={tenantId.Value}");
+        var url = $"{Base}/paiements" + (filtres.Count > 0 ? "?" + string.Join("&", filtres) : "");
+        return await _http.GetFromJsonAsync<List<PaiementAbonnementDto>>(url) ?? new();
+    }
+
+    public async Task<ResumePaiementsDto?> ObtenirResumePaiementsAsync()
+        => await _http.GetFromJsonAsync<ResumePaiementsDto>($"{Base}/paiements/resume");
+
+    public async Task<ResultatApi> AnnulerPaiementAsync(Guid paiementId)
+        => await LireAsync(await _http.DeleteAsync($"{Base}/paiements/{paiementId}"), "Paiement annulé.");
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)

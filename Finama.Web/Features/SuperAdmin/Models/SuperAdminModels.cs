@@ -38,7 +38,40 @@ public class ActiverAbonnementRequest
 {
     public int Plan { get; set; }
     public int DureeJours { get; set; }
+
+    // Paiement reçu (facultatif) : si Montant > 0, l'API l'enregistre et envoie un reçu au client.
+    public decimal? Montant { get; set; }
+    public int? Mode { get; set; }
+    public string? Reference { get; set; }
+    public string? Note { get; set; }
 }
+
+public record ModePaiementOption(int Valeur, string Libelle);
+
+public static class ModesPaiement
+{
+    // Aligné sur l'enum ModePaiementAbonnement de l'API.
+    public static readonly List<ModePaiementOption> Liste = new()
+    {
+        new(0, "Mobile Money"),
+        new(1, "Espèces"),
+        new(2, "Virement"),
+        new(3, "Carte"),
+        new(9, "Autre")
+    };
+}
+
+public record PaiementAbonnementDto(
+    Guid Id, Guid TenantId, string Entreprise, decimal Montant, string Devise, string Mode,
+    string? Reference, string? Note, string Plan, int DureeJours, DateTime DatePaiement,
+    DateTime PeriodeDebut, DateTime PeriodeFin, string? EnregistrePar);
+
+public record MontantMensuelDto(int Annee, int Mois, decimal Montant, int NbPaiements);
+
+public record ResumePaiementsDto(
+    decimal CeMois, int NbPaiementsCeMois, decimal MoisPrecedent, decimal DouzeDerniersMois,
+    int ClientsPayants, int EssaisEnCours, int ExpirentSous30Jours, int Expires,
+    List<MontantMensuelDto> ParMois);
 
 public record ResultatApi(bool Succes, string Message);
 
