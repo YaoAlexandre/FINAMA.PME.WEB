@@ -34,6 +34,9 @@ public interface ITenantAdminService
     // Activité des clients
     Task<List<ActiviteClientDto>> ObtenirActiviteClientsAsync();
     Task<ResultatApi> RelancerInactifAsync(Guid tenantId);
+
+    // Tableau de bord SaaS
+    Task<TableauDeBordSaasDto?> ObtenirTableauDeBordAsync();
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -113,6 +116,9 @@ public class TenantAdminService : ITenantAdminService
 
     public async Task<ResultatApi> RelancerInactifAsync(Guid tenantId)
         => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/relancer-inactif", null), "Relance envoyée.");
+
+    public async Task<TableauDeBordSaasDto?> ObtenirTableauDeBordAsync()
+        => await _http.GetFromJsonAsync<TableauDeBordSaasDto>($"{Base}/tableau-de-bord");
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)

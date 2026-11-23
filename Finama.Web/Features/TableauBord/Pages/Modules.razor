@@ -334,6 +334,7 @@
 
         if (_estSuperAdmin)
         {
+            d.Add(new("ADMIN", "Tableau de bord SaaS", "/superadmin/tableau-de-bord", "bi-speedometer2", "tableau bord saas statistiques inscriptions conversion revenu"));
             d.Add(new("ADMIN", "Gestion des PME", "/superadmin/tenants", "bi-building-gear", "pme entreprises tenants abonnements"));
             d.Add(new("ADMIN", "Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check", "demandes accès inscription essai"));
             d.Add(new("ADMIN", "Paiements", "/superadmin/paiements", "bi-cash-coin", "paiements abonnements encaissements chiffre affaires"));
@@ -436,6 +437,7 @@
                 admin.Add(new("Classes OHADA", "/configuration/classes-comptables", "bi-gear-wide-connected"));
             if (_estSuperAdmin)
             {
+                admin.Add(new("Tableau de bord SaaS", "/superadmin/tableau-de-bord", "bi-speedometer2"));
                 admin.Add(new("Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check"));
                 admin.Add(new("Gestion des PME", "/superadmin/tenants", "bi-building-gear"));
                 admin.Add(new("Paiements", "/superadmin/paiements", "bi-cash-coin"));

@@ -16,6 +16,12 @@ public interface IAuthService
     Task<bool> EstConnecteAsync();
     /// <summary>Soumet une demande d'accès. Renvoie null si elle est acceptée, sinon le message d'erreur.</summary>
     Task<string?> SoumettreDemandeAccesAsync(DemandeAccesModel model);
+
+    /// <summary>Mot de passe oublié, étape 1. Renvoie null si la demande est partie, sinon le message d'erreur.</summary>
+    Task<string?> DemanderCodeReinitialisationAsync(string email);
+
+    /// <summary>Mot de passe oublié, étape 2. Renvoie null en cas de succès, sinon le message d'erreur.</summary>
+    Task<string?> ReinitialiserMotDePasseAsync(string email, string code, string nouveauMotDePasse);
 }
 
 public sealed class AuthService : IAuthService
@@ -157,6 +163,38 @@ public sealed class AuthService : IAuthService
         await _stockage.EcrireAsync(ClesStockage.Entreprise, r.NomEntreprise);
         await _stockage.EcrireAsync(ClesStockage.Devise, r.DeviseSymbole);
         _authProvider.NotifyUserAuthentication(r.AccessToken);
+    }
+
+    public Task<string?> DemanderCodeReinitialisationAsync(string email)
+        => EnvoyerPublicAsync("api/auth/mot-de-passe-oublie", new { Email = email });
+
+    public Task<string?> ReinitialiserMotDePasseAsync(string email, string code, string nouveauMotDePasse)
+        => EnvoyerPublicAsync("api/auth/reinitialiser-mot-de-passe",
+            new { Email = email, Code = code, NouveauMotDePasse = nouveauMotDePasse });
+
+    /// <summary>POST anonyme : null si succès, sinon le message d'erreur renvoyé par l'API.</summary>
+    private async Task<string?> EnvoyerPublicAsync(string url, object corps)
+    {
+        try
+        {
+            var response = await _http.PostAsJsonAsync(url, corps);
+            if (response.IsSuccessStatusCode) return null;
+            if ((int)response.StatusCode == 429)
+                return "Trop de tentatives. Patientez quelques minutes puis réessayez.";
+            try
+            {
+                var erreur = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+                foreach (var cle in new[] { "message", "Message" })
+                    if (erreur.TryGetProperty(cle, out var m) && m.GetString() is { Length: > 0 } texte)
+                        return texte;
+            }
+            catch (System.Text.Json.JsonException) { }
+            return "L'opération a échoué. Réessayez.";
+        }
+        catch (HttpRequestException)
+        {
+            return "Service indisponible. Vérifiez votre connexion et réessayez.";
+        }
     }
 
     public async Task<string?> SoumettreDemandeAccesAsync(DemandeAccesModel model)
