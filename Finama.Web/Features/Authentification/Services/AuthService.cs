@@ -14,7 +14,8 @@ public interface IAuthService
     Task<string?> GetEntrepriseNomAsync();
     Task<string?> GetDeviseSymboleAsync();
     Task<bool> EstConnecteAsync();
-    Task<bool> RegisterAsync(RegisterModel model);
+    /// <summary>Soumet une demande d'accès. Renvoie null si elle est acceptée, sinon le message d'erreur.</summary>
+    Task<string?> SoumettreDemandeAccesAsync(DemandeAccesModel model);
 }
 
 public sealed class AuthService : IAuthService
@@ -158,18 +159,30 @@ public sealed class AuthService : IAuthService
         _authProvider.NotifyUserAuthentication(r.AccessToken);
     }
 
-    public async Task<bool> RegisterAsync(RegisterModel model)
+    public async Task<string?> SoumettreDemandeAccesAsync(DemandeAccesModel model)
     {
         try
         {
-            await _appareil.GarantirAsync();
-            var response = await _http.PostAsJsonAsync("api/auth/register", model);
-            return response.IsSuccessStatusCode;
+            var response = await _http.PostAsJsonAsync("api/demandesacces/soumettre", model);
+            if (response.IsSuccessStatusCode) return null;
+
+            if ((int)response.StatusCode == 429)
+                return "Trop de demandes envoyées. Réessayez dans quelques minutes.";
+
+            try
+            {
+                var erreur = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+                if (erreur.TryGetProperty("message", out var m) && m.GetString() is { Length: > 0 } texte)
+                    return texte;
+            }
+            catch (System.Text.Json.JsonException) { }
+
+            return "La demande n'a pas pu être envoyée. Vérifiez vos informations.";
         }
-        catch (Exception ex)
+        catch (HttpRequestException ex)
         {
-            Console.WriteLine($"Erreur d'inscription : {ex.Message}");
-            return false;
+            Console.WriteLine($"Demande d'accès : {ex.Message}");
+            return "Service indisponible. Vérifiez votre connexion et réessayez.";
         }
     }
 

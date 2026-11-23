@@ -42,9 +42,81 @@
                     Traitées <span class="opacity-75 ms-1">@(demandes.Count - NbEnAttente)</span>
                 </button>
             </li>
+            <li class="nav-item">
+                <button class="nav-link @(onglet == Onglet.ARelancer ? "active" : "")" @onclick="OuvrirRelances">
+                    À relancer @if (prospects?.Count > 0) { <span class="badge bg-warning text-dark ms-1">@prospects.Count</span> }
+                </button>
+            </li>
         </ul>
 
-        @if (!Affichees.Any())
+        @if (onglet == Onglet.ARelancer)
+        {
+            <p class="text-muted small">
+                Entreprises inscrites dont personne ne s'est encore connecté. La relance envoie un e-mail d'encouragement
+                avec de nouveaux identifiants (le mot de passe temporaire est renouvelé). Une relance au plus toutes les 24 h.
+            </p>
+
+            @if (prospects is null)
+            {
+                <div class="card border-0 shadow-sm p-5 text-center">
+                    <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+                    <p class="text-muted mb-0">Chargement...</p>
+                </div>
+            }
+            else if (prospects.Count == 0)
+            {
+                <div class="card border-0 shadow-sm p-5 text-center">
+                    <i class="bi bi-emoji-smile fs-1 text-muted mb-2"></i>
+                    <h5 class="fw-normal">Personne à relancer</h5>
+                    <p class="text-muted small mb-0">Tous les inscrits se sont déjà connectés au moins une fois.</p>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var p in prospects)
+                    {
+                        var recente = p.DerniereRelance is { } dr && DateTime.UtcNow - dr < TimeSpan.FromHours(24);
+                        <div class="card border-0 shadow-sm p-3">
+                            <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+                                <div>
+                                    <div class="fw-bold text-dark">@p.Entreprise</div>
+                                    <div class="small">@(string.IsNullOrEmpty(p.Contact) ? "—" : p.Contact)</div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-envelope me-1"></i>@p.Email
+                                        @if (!string.IsNullOrEmpty(p.Telephone))
+                                        {
+                                            <span class="ms-2"><i class="bi bi-telephone me-1"></i>@p.Telephone</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Inscrit le @p.DateInscription.ToLocalTime().ToString("dd/MM/yyyy")
+                                        (il y a @JoursDepuis(p.DateInscription))
+                                        · @(p.NbRelances == 0 ? "jamais relancé" : $"{p.NbRelances} relance(s), dernière le {p.DerniereRelance!.Value.ToLocalTime():dd/MM à HH:mm}")
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-start">
+                                    <button class="btn btn-sm btn-warning px-3" disabled="@(recente || _relanceEnCours == p.TenantId)"
+                                            title="@(recente ? "Déjà relancé il y a moins de 24 h" : "")"
+                                            @onclick="() => DemanderRelance(p)">
+                                        @if (_relanceEnCours == p.TenantId)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1"></span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-send me-1"></i>
+                                        }
+                                        Relancer par e-mail
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else if (!Affichees.Any())
         {
             <div class="card border-0 shadow-sm p-5 text-center">
                 <i class="bi bi-inbox fs-1 text-muted mb-2"></i>
@@ -132,7 +204,52 @@
 <ConfirmDialog @ref="_confirm" />
 
 @code {
-    private enum Onglet { EnAttente, Traitees }
+    private enum Onglet { EnAttente, Traitees, ARelancer }
+    private List<ProspectARelancerDto>? prospects;
+    private Guid? _relanceEnCours;
+
+    private async Task OuvrirRelances()
+    {
+        onglet = Onglet.ARelancer;
+        await ChargerProspects();
+    }
+
+    private async Task ChargerProspects()
+    {
+        try { prospects = await TenantService.ObtenirProspectsARelancerAsync(); }
+        catch (Exception)
+        {
+            prospects ??= new();
+            Notifier("Impossible de charger les inscrits à relancer.", "danger");
+        }
+    }
+
+    private static string JoursDepuis(DateTime dateUtc)
+    {
+        var jours = (int)(DateTime.UtcNow - dateUtc).TotalDays;
+        return jours <= 0 ? "moins d'un jour" : jours == 1 ? "1 jour" : $"{jours} jours";
+    }
+
+    private Task DemanderRelance(ProspectARelancerDto p) => _confirm.ExecuterAsync(
+        $"Un e-mail de relance sera envoyé à {p.Email} avec un nouveau mot de passe temporaire (l'ancien ne fonctionnera plus).",
+        $"Relancer « {p.Entreprise} » ?", "Envoyer la relance", ConfirmationType.Question,
+        () => Relancer(p));
+
+    private async Task Relancer(ProspectARelancerDto p)
+    {
+        _relanceEnCours = p.TenantId;
+        try
+        {
+            var r = await TenantService.RelancerProspectAsync(p.TenantId);
+            Notifier(r.Message, r.Succes ? "success" : "danger");
+            await ChargerProspects();
+        }
+        catch (Exception ex)
+        {
+            Notifier($"Erreur de communication : {ex.Message}", "danger");
+        }
+        finally { _relanceEnCours = null; }
+    }
     private ConfirmDialog _confirm = default!;
 
     // Statut : 0 = en attente, 1 = approuvée, 2 = rejetée
@@ -157,6 +274,7 @@
         // Ouvre directement l'onglet des demandes traitées s'il n'y a rien à traiter
         await ChargerDemandes();
         if (NbEnAttente == 0 && demandes?.Count > 0) onglet = Onglet.Traitees;
+        await ChargerProspects(); // pour le compteur de l'onglet « À relancer »
     }
 
     private async Task ChargerDemandes()

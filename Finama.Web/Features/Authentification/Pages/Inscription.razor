@@ -3,7 +3,6 @@
 @layout EmptyLayout
 @inject IAuthService AuthApi
 @inject IEntrepriseService EntrepriseApi
-@inject NavigationManager Nav
 
 <div class="auth-container">
     <div class="auth-bg-overlay"></div>
@@ -12,62 +11,86 @@
     <PresentationFonctionnalites />
 
     <div class="auth-card" style="max-width: 500px;">
-        @* Largeur optimisée *@
         <div class="auth-header">
             <img class="auth-brand" src="images/logo-full-light.svg" alt="Finama" />
             <h1 class="auth-title">Créer un compte</h1>
             <p class="page-subtitle">Rejoignez Finama en quelques clics</p>
         </div>
 
-        <EditForm Model="_regModel" OnValidSubmit="GererInscription">
-            <DataAnnotationsValidator />
-
-            <div class="registration-grid">
-                <div class="form-group full-width">
-                    <label>Nom de l'entreprise</label>
-                    <InputText @bind-Value="_regModel.NomEntreprise" class="form-control" placeholder="Ex: Ma Société" />
-                </div>
-
-                <div class="form-group">
-                    <label>Prénom Admin</label>
-                    <InputText @bind-Value="_regModel.PrenomAdministrateur" class="form-control" />
-                </div>
-                <div class="form-group">
-                    <label>Nom Admin</label>
-                    <InputText @bind-Value="_regModel.NomAdministrateur" class="form-control" />
-                </div>
-
-                <div class="form-group full-width">
-                    <label>Pays de résidence</label>
-                    <InputSelect @bind-Value="_regModel.PaysId" class="form-control">
-                        <option value="@Guid.Empty">-- Sélectionner votre pays --</option>
-                        @foreach (var pays in _listePays)
-                        {
-                            <option value="@pays.Id">@pays.Nom</option>
-                        }
-                    </InputSelect>
-                </div>
-
-                <div class="form-group full-width">
-                    <label>Email professionnel</label>
-                    <InputText @bind-Value="_regModel.Email" class="form-control" placeholder="nom@exemple.com" />
-                </div>
-
-                <div class="form-group full-width">
-                    <label>Mot de passe</label>
-                    <InputText @bind-Value="_regModel.MotDePasse" type="password" class="form-control" />
-                </div>
+        @if (_envoyee)
+        {
+            <div class="demande-envoyee">
+                <div class="demande-icone"><i class="bi bi-check2-circle"></i></div>
+                <h2>Inscription enregistrée !</h2>
+                <p>
+                    Merci @_modele.PrenomContact. Nous avons bien reçu votre inscription pour <b>@_modele.NomEntreprise</b>.
+                    Un e-mail de confirmation vient de vous être envoyé à <b>@_modele.Email</b>.
+                </p>
+                <p>Votre compte est en cours d'activation : vous recevrez très vite vos identifiants de connexion par e-mail.</p>
             </div>
+        }
+        else
+        {
+            <EditForm Model="_modele" OnValidSubmit="EnvoyerDemande">
+                <DataAnnotationsValidator />
 
-            @if (!string.IsNullOrEmpty(_errorMessage))
-            {
-                <div class="alert-error" style="margin-top: 15px;">⚠️ @_errorMessage</div>
-            }
+                <div class="registration-grid">
+                    <div class="form-group full-width">
+                        <label>Nom de l'entreprise</label>
+                        <InputText @bind-Value="_modele.NomEntreprise" class="form-control" placeholder="Ex : Ma Société" />
+                        <ValidationMessage For="() => _modele.NomEntreprise" />
+                    </div>
 
-            <button type="submit" class="btn-auth" disabled="@_isSubmitting" style="margin-top: 25px;">
-                @(_isSubmitting ? "Initialisation..." : "S'inscrire")
-            </button>
-        </EditForm>
+                    <div class="form-group">
+                        <label>Prénom</label>
+                        <InputText @bind-Value="_modele.PrenomContact" class="form-control" />
+                        <ValidationMessage For="() => _modele.PrenomContact" />
+                    </div>
+                    <div class="form-group">
+                        <label>Nom</label>
+                        <InputText @bind-Value="_modele.NomContact" class="form-control" />
+                        <ValidationMessage For="() => _modele.NomContact" />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Pays</label>
+                        <InputSelect @bind-Value="_modele.PaysId" class="form-control">
+                            <option value="@Guid.Empty">-- Sélectionner votre pays --</option>
+                            @foreach (var pays in _listePays)
+                            {
+                                <option value="@pays.Id">@pays.Nom</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-group">
+                        <label>E-mail professionnel</label>
+                        <InputText @bind-Value="_modele.Email" type="email" class="form-control" placeholder="nom@exemple.com" />
+                        <ValidationMessage For="() => _modele.Email" />
+                    </div>
+                    <div class="form-group">
+                        <label>Téléphone (WhatsApp)</label>
+                        <InputText @bind-Value="_modele.Telephone" type="tel" class="form-control" placeholder="+228 90 00 00 00" />
+                        <ValidationMessage For="() => _modele.Telephone" />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Votre activité <span style="font-weight: 400; opacity: .7;">(facultatif)</span></label>
+                        <InputTextArea @bind-Value="_modele.Message" class="form-control" rows="2"
+                                       placeholder="Ex : boutique de pagnes, 2 magasins" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(_erreur))
+                {
+                    <div class="alert-error" style="margin-top: 15px;">⚠️ @_erreur</div>
+                }
+
+                <button type="submit" class="btn-auth" disabled="@_envoiEnCours" style="margin-top: 25px;">
+                    @(_envoiEnCours ? "Inscription en cours..." : "S'inscrire")
+                </button>
+            </EditForm>
+        }
 
         <div class="auth-footer">
             <p>Déjà un compte ? <a href="/connexion" class="auth-link">Retourner à la connexion</a></p>
@@ -77,42 +100,35 @@
 </div>
 
 @code {
-    private RegisterModel _regModel = new();
+    private readonly DemandeAccesModel _modele = new();
     private List<PaysDto> _listePays = new();
-    private bool _isSubmitting = false;
-    private string? _errorMessage;
+    private bool _envoiEnCours;
+    private bool _envoyee;
+    private string? _erreur;
 
     protected override async Task OnInitializedAsync()
     {
-        // Chargement des pays via l'API (api/Pays)
         _listePays = await EntrepriseApi.GetPaysAsync();
     }
 
-    private async Task GererInscription()
+    private async Task EnvoyerDemande()
     {
-        _isSubmitting = true;
-        _errorMessage = null;
+        if (_modele.PaysId == Guid.Empty)
+        {
+            _erreur = "Sélectionnez votre pays.";
+            return;
+        }
 
+        _envoiEnCours = true;
+        _erreur = null;
         try
         {
-            var success = await AuthApi.RegisterAsync(_regModel);
-            if (success)
-            {
-                Nav.NavigateTo("/connexion?status=success");
-            }
-            else
-            {
-                _errorMessage = "Erreur lors de l'inscription. Vérifiez vos informations.";
-            }
-        }
-        catch (Exception ex)
-        {
-            _errorMessage = "Service indisponible.";
-            Console.WriteLine(ex.Message);
+            _erreur = await AuthApi.SoumettreDemandeAccesAsync(_modele);
+            _envoyee = _erreur is null;
         }
         finally
         {
-            _isSubmitting = false;
+            _envoiEnCours = false;
         }
     }
 }

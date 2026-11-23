@@ -724,6 +724,37 @@ body {
     border: 1px solid rgba(220, 38, 38, 0.2);
 }
 
+/* Confirmation d'une demande d'accès envoyée */
+.demande-envoyee {
+    text-align: center;
+    padding: 10px 0 5px;
+}
+
+    .demande-envoyee .demande-icone {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        color: #0f766e;
+        background: rgba(15, 118, 110, 0.12);
+    }
+
+    .demande-envoyee h2 {
+        font-size: 20px;
+        margin-bottom: 8px;
+        color: #0a1628; /* même couleur que .auth-title : le h2 global est clair */
+    }
+
+    .demande-envoyee p {
+        color: var(--texte-secondaire, #6b7280);
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
 /* Responsive pour mobile */
 @media (max-width: 600px) {
     .registration-grid {

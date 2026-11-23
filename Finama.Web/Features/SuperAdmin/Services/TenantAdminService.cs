@@ -21,6 +21,10 @@ public interface ITenantAdminService
     Task<List<DemandeAccesResponseDto>> ObtenirDemandesAsync();
     Task<ResultatApi> ApprouverDemandeAsync(Guid demandeId);
     Task<ResultatApi> RefuserDemandeAsync(Guid demandeId);
+
+    // Relance des inscrits qui ne se sont jamais connectés
+    Task<List<ProspectARelancerDto>> ObtenirProspectsARelancerAsync();
+    Task<ResultatApi> RelancerProspectAsync(Guid tenantId);
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -72,6 +76,12 @@ public class TenantAdminService : ITenantAdminService
     public async Task<ResultatApi> RefuserDemandeAsync(Guid demandeId)
         => await LireAsync(await _http.PostAsync($"{Base}/demandes-acces/{demandeId}/refuser", null),
             "Demande refusée.");
+
+    public async Task<List<ProspectARelancerDto>> ObtenirProspectsARelancerAsync()
+        => await _http.GetFromJsonAsync<List<ProspectARelancerDto>>($"{Base}/prospects-a-relancer") ?? new();
+
+    public async Task<ResultatApi> RelancerProspectAsync(Guid tenantId)
+        => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/relancer", null), "Relance envoyée.");
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)
