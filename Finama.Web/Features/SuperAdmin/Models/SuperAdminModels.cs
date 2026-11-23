@@ -106,7 +106,9 @@ public record DemandeAccesResponseDto(
     Guid PaysId,
     string Message,
     int Statut, // 0 = EnAttente, 1 = Approuve, 2 = Rejete
-    DateTime DateDemande
+    DateTime DateDemande,
+    DateTime? DateTraitement = null,
+    string? MotifRefus = null
 );
 
 /// <summary>Entreprise inscrite dont aucun utilisateur ne s'est jamais connecté.</summary>
@@ -136,3 +138,18 @@ public record TableauDeBordSaasDto(
     int Actifs7Jours, int ASurveiller, int Inactifs, int JamaisConnectes,
     List<InscriptionsSemaineDto> InscriptionsParSemaine,
     List<EcheanceDto> Echeances30Jours);
+
+// ===== Journal, suppression d'entreprise, refus motivé, message aux clients =====
+
+public record JournalAdminDto(Guid Id, DateTime DateAction, string? Par, string Action, Guid? TenantId, string? Cible, string? Details);
+
+public record SupprimerTenantRequest(string ConfirmationNom);
+
+public record RefuserDemandeRequest(string? Motif, bool EnvoyerEmail);
+
+/// <summary>Cible : « tous », « essai », « payants » ou « expires ».</summary>
+public record MessageClientsRequest(string Sujet, string Message, string Cible, bool TestSeulement);
+
+public record DestinatairesMessageDto(int Entreprises, int Destinataires);
+
+public record ResultatMessageDto(int Envoyes, int Echecs, List<string> EchecsEmails);

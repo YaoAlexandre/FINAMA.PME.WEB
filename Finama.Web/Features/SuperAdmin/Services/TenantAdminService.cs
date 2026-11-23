@@ -20,7 +20,8 @@ public interface ITenantAdminService
     // Demandes d'accès
     Task<List<DemandeAccesResponseDto>> ObtenirDemandesAsync();
     Task<ResultatApi> ApprouverDemandeAsync(Guid demandeId);
-    Task<ResultatApi> RefuserDemandeAsync(Guid demandeId);
+    Task<ResultatApi> RefuserDemandeAsync(Guid demandeId, string? motif = null, bool envoyerEmail = false);
+    Task<ResultatApi> SupprimerTenantAsync(Guid tenantId, string confirmationNom);
 
     // Relance des inscrits qui ne se sont jamais connectés
     Task<List<ProspectARelancerDto>> ObtenirProspectsARelancerAsync();
@@ -37,6 +38,13 @@ public interface ITenantAdminService
 
     // Tableau de bord SaaS
     Task<TableauDeBordSaasDto?> ObtenirTableauDeBordAsync();
+
+    // Message à tous les clients
+    Task<DestinatairesMessageDto?> CompterDestinatairesAsync(string cible);
+    Task<(ResultatMessageDto? Resultat, string? Erreur)> EnvoyerMessageClientsAsync(MessageClientsRequest request);
+
+    // Journal des actions
+    Task<List<JournalAdminDto>> ObtenirJournalAsync(DateTime? duUtc, DateTime? auUtc, string? recherche);
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -85,9 +93,18 @@ public class TenantAdminService : ITenantAdminService
         => await LireAsync(await _http.PostAsync($"{Base}/demandes-acces/{demandeId}/approuver", null),
             "Demande approuvée.");
 
-    public async Task<ResultatApi> RefuserDemandeAsync(Guid demandeId)
-        => await LireAsync(await _http.PostAsync($"{Base}/demandes-acces/{demandeId}/refuser", null),
-            "Demande refusée.");
+    public async Task<ResultatApi> RefuserDemandeAsync(Guid demandeId, string? motif = null, bool envoyerEmail = false)
+        => await LireAsync(await _http.PostAsJsonAsync($"{Base}/demandes-acces/{demandeId}/refuser",
+            new RefuserDemandeRequest(motif, envoyerEmail)), "Demande refusée.");
+
+    public async Task<ResultatApi> SupprimerTenantAsync(Guid tenantId, string confirmationNom)
+    {
+        using var requete = new HttpRequestMessage(HttpMethod.Delete, $"{Base}/tenants/{tenantId}")
+        {
+            Content = JsonContent.Create(new SupprimerTenantRequest(confirmationNom))
+        };
+        return await LireAsync(await _http.SendAsync(requete), "Entreprise supprimée.");
+    }
 
     public async Task<List<ProspectARelancerDto>> ObtenirProspectsARelancerAsync()
         => await _http.GetFromJsonAsync<List<ProspectARelancerDto>>($"{Base}/prospects-a-relancer") ?? new();
@@ -119,6 +136,27 @@ public class TenantAdminService : ITenantAdminService
 
     public async Task<TableauDeBordSaasDto?> ObtenirTableauDeBordAsync()
         => await _http.GetFromJsonAsync<TableauDeBordSaasDto>($"{Base}/tableau-de-bord");
+
+    public async Task<DestinatairesMessageDto?> CompterDestinatairesAsync(string cible)
+        => await _http.GetFromJsonAsync<DestinatairesMessageDto>($"{Base}/messages/destinataires?cible={Uri.EscapeDataString(cible)}");
+
+    public async Task<(ResultatMessageDto? Resultat, string? Erreur)> EnvoyerMessageClientsAsync(MessageClientsRequest request)
+    {
+        var reponse = await _http.PostAsJsonAsync($"{Base}/messages", request);
+        if (reponse.IsSuccessStatusCode)
+            return (await reponse.Content.ReadFromJsonAsync<ResultatMessageDto>(), null);
+        return (null, (await LireAsync(reponse, "")).Message);
+    }
+
+    public async Task<List<JournalAdminDto>> ObtenirJournalAsync(DateTime? duUtc, DateTime? auUtc, string? recherche)
+    {
+        var filtres = new List<string>();
+        if (duUtc.HasValue) filtres.Add($"du={Uri.EscapeDataString(duUtc.Value.ToString("o"))}");
+        if (auUtc.HasValue) filtres.Add($"au={Uri.EscapeDataString(auUtc.Value.ToString("o"))}");
+        if (!string.IsNullOrWhiteSpace(recherche)) filtres.Add($"recherche={Uri.EscapeDataString(recherche.Trim())}");
+        var url = $"{Base}/journal" + (filtres.Count > 0 ? "?" + string.Join("&", filtres) : "");
+        return await _http.GetFromJsonAsync<List<JournalAdminDto>>(url) ?? new();
+    }
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)

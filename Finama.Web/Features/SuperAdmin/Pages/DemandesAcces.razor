@@ -201,6 +201,52 @@
     }
 </div>
 
+@* ===== Fenêtre : refus motivé ===== *@
+@if (demandeARefuser is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold">Refuser la demande</h5>
+                        <span class="small text-muted">@demandeARefuser.NomEntreprise · @demandeARefuser.Email</span>
+                    </div>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => demandeARefuser = null" disabled="@refusBusy"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small fw-bold">Motif du refus <span class="fw-normal text-muted">(facultatif)</span></label>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @foreach (var m in MotifsFrequents)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @onclick="() => motifRefus = m">@m</button>
+                        }
+                    </div>
+                    <textarea class="form-control" rows="3" maxlength="500" @bind="motifRefus" @bind:event="oninput"
+                              placeholder="Ex. : Nous n'avons pas pu joindre votre entreprise pour vérifier la demande."></textarea>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="envoyerRefus" @bind="envoyerMailRefus" />
+                        <label class="form-check-label" for="envoyerRefus">Prévenir le prospect par e-mail</label>
+                    </div>
+                    <div class="form-text">
+                        @(envoyerMailRefus
+                            ? (string.IsNullOrWhiteSpace(motifRefus) ? "Un e-mail poli lui annonce le refus, sans motif." : "Le motif sera écrit dans l'e-mail.")
+                            : "Aucun e-mail : le motif reste visible seulement ici.")
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => demandeARefuser = null" disabled="@refusBusy">Annuler</button>
+                    <button class="btn btn-danger" @onclick="ConfirmerRefus" disabled="@refusBusy">
+                        @if (refusBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                        Refuser la demande
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 <ConfirmDialog @ref="_confirm" />
 
 @code {
@@ -298,19 +344,54 @@
                   <i class="bi bi-x-lg me-1"></i>Refuser
               </button>
           </div>
-        : @<span class="badge border px-2 py-1 @(d.Statut == 1 ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle")">
-              <i class="bi @(d.Statut == 1 ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>@(d.Statut == 1 ? "Approuvée" : "Refusée")
-          </span>;
+        : @<div>
+              <span class="badge border px-2 py-1 @(d.Statut == 1 ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle")">
+                  <i class="bi @(d.Statut == 1 ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>@(d.Statut == 1 ? "Approuvée" : "Refusée")
+                  @if (d.DateTraitement is { } dt) { <span class="fw-normal ms-1">le @dt.ToLocalTime().ToString("dd/MM/yy")</span> }
+              </span>
+              @if (d.Statut == 2 && !string.IsNullOrWhiteSpace(d.MotifRefus))
+              {
+                  <div class="small text-muted mt-1 text-truncate ms-auto" style="max-width: 240px;" title="@d.MotifRefus">Motif : @d.MotifRefus</div>
+              }
+          </div>;
 
     private Task DemanderApprobation(DemandeAccesResponseDto d) => _confirm.ExecuterAsync(
         $"« {d.NomEntreprise} » sera créée avec son plan comptable et un essai gratuit. Les identifiants temporaires seront envoyés à {d.Email}.",
         "Approuver cette demande ?", "Approuver et créer", ConfirmationType.Question,
         () => Traiter(() => TenantService.ApprouverDemandeAsync(d.Id)));
 
-    private Task DemanderRefus(DemandeAccesResponseDto d) => _confirm.ExecuterAsync(
-        $"La demande de « {d.NomEntreprise} » sera marquée comme refusée. Aucun compte ne sera créé.",
-        "Refuser cette demande ?", "Refuser", ConfirmationType.Danger,
-        () => Traiter(() => TenantService.RefuserDemandeAsync(d.Id)));
+    // ─── Refus motivé ───
+    private DemandeAccesResponseDto? demandeARefuser;
+    private string? motifRefus;
+    private bool envoyerMailRefus = true;
+    private bool refusBusy;
+
+    private static readonly string[] MotifsFrequents =
+    [
+        "Coordonnées impossibles à vérifier",
+        "Demande en double",
+        "Activité non prise en charge pour le moment",
+        "Pays pas encore ouvert"
+    ];
+
+    private void DemanderRefus(DemandeAccesResponseDto d)
+    {
+        demandeARefuser = d;
+        motifRefus = null;
+        envoyerMailRefus = true;
+    }
+
+    private async Task ConfirmerRefus()
+    {
+        if (demandeARefuser is null) return;
+        refusBusy = true;
+        try
+        {
+            await Traiter(() => TenantService.RefuserDemandeAsync(demandeARefuser.Id, motifRefus, envoyerMailRefus));
+            demandeARefuser = null;
+        }
+        finally { refusBusy = false; }
+    }
 
     private async Task Traiter(Func<Task<ResultatApi>> action)
     {

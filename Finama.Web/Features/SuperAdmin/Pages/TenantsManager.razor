@@ -293,6 +293,42 @@
     </div>
 }
 
+@* ===== Fenêtre : supprimer ===== *@
+@if (tenantSupprimer is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-trash3 me-2"></i>Supprimer l'entreprise</h5>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Réservé aux comptes d'essai, aux doublons et aux tests. Pour <b>@tenantSupprimer.Nom</b> :</p>
+                    <ul class="small mb-3">
+                        <li>ses @tenantSupprimer.NbUtilisateurs utilisateur(s) sont déconnectés et ne pourront plus se connecter ;</li>
+                        <li>l'entreprise disparaît des listes et des statistiques ;</li>
+                        <li>les adresses e-mail sont libérées : la personne pourra se réinscrire.</li>
+                    </ul>
+                    <div class="alert alert-warning small py-2 mb-3">
+                        Un client qui a déjà payé ne peut pas être supprimé : suspendez-le plutôt.
+                    </div>
+                    <label class="form-label small fw-bold">Pour confirmer, tapez le nom de l'entreprise</label>
+                    <input class="form-control" @bind="confirmationNom" @bind:event="oninput" placeholder="@tenantSupprimer.Nom" autocomplete="off" />
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy">Annuler</button>
+                    <button class="btn btn-danger" @onclick="Supprimer" disabled="@(supprimerBusy || !NomConfirme)">
+                        @if (supprimerBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                        Supprimer définitivement
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @* ===== Fenêtre : renommer ===== *@
 @if (tenantRenommer is not null)
 {
@@ -503,6 +539,35 @@
         (4, "Commerce & Ventes", "Caisse, articles, stocks, inventaires, fidélité", "bi-cart3"),
     ];
 
+    // ─── Supprimer ───
+    private TenantAdminDto? tenantSupprimer;
+    private string confirmationNom = "";
+    private bool supprimerBusy;
+
+    private bool NomConfirme => tenantSupprimer is not null
+        && string.Equals(confirmationNom.Trim(), tenantSupprimer.Nom.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void OuvrirSuppression(TenantAdminDto t)
+    {
+        tenantSupprimer = t;
+        confirmationNom = "";
+    }
+
+    private async Task Supprimer()
+    {
+        if (tenantSupprimer is null || !NomConfirme) return;
+        supprimerBusy = true;
+        try
+        {
+            if (await Executer(() => TenantService.SupprimerTenantAsync(tenantSupprimer.Id, confirmationNom.Trim())))
+            {
+                tenantSupprimer = null;
+                await ChargerDonnees();
+            }
+        }
+        finally { supprimerBusy = false; }
+    }
+
     // ─── Renommer ───
     private TenantAdminDto? tenantRenommer;
     private string nouveauNom = "";
@@ -660,6 +725,9 @@
         <button class="btn @(t.EstActif ? "btn-outline-danger" : "btn-outline-success")"
                 title="@(t.EstActif ? "Suspendre l'accès" : "Réactiver l'accès")" @onclick="() => DemanderBascule(t)">
             <i class="bi @(t.EstActif ? "bi-pause-circle" : "bi-play-circle")"></i>
+        </button>
+        <button class="btn btn-outline-danger" title="Supprimer (essai, doublon, test)" @onclick="() => OuvrirSuppression(t)">
+            <i class="bi bi-trash3"></i>
         </button>
     </div>;
 
