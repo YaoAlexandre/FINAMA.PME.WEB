@@ -169,13 +169,9 @@
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-8">
-                            <label class="form-label fw-bold small">Désignation *</label>
-                                                        <div class="input-group">
-                                <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.CodeBarres" placeholder="Facultatif" />
-                                <button class="btn btn-outline-success" type="button" title="Scanner avec la caméra" @onclick="() => _scannerCode.OuvrirAsync()">
-                                    <i class="bi bi-camera"></i>
-                                </button>
-                            </div>
+                            <label class="form-label fw-bold small" for="designationProduit">Désignation *</label>
+                            <input id="designationProduit" type="text" class="form-control" maxlength="200"
+                                   @bind="_nouveauProduit.Libelle" placeholder="Ex. : Pagne Wax 6 yards" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold small">Type</label>
@@ -221,7 +217,12 @@
 
                         <div class="col-md-@(_nouveauProduit.Type == 1 || _nouveauProduit.Type == 3 ? "3" : "6")">
                             <label class="form-label fw-bold small">Code-barres</label>
-                            <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.CodeBarres" placeholder="Facultatif" />
+                            <div class="input-group">
+                                <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.CodeBarres" placeholder="Facultatif" />
+                                <button class="btn btn-outline-success" type="button" title="Scanner avec la caméra" @onclick="() => _scannerCode.OuvrirAsync()">
+                                    <i class="bi bi-camera"></i>
+                                </button>
+                            </div>
                         </div>
 
                         @if (_nouveauProduit.Type == 2)
