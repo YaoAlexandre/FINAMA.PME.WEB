@@ -21,7 +21,7 @@
                            NomFichier="@($"Balance_{_anneeSelectionnee}{SuffixeFichier}.xlsx")" Libelle="Balance Excel"
                            Classe="btn-outline-success shadow-sm px-3" Desactive="@(_loading || _exerciceIdActuel == Guid.Empty)" />
         <BoutonExportExcel Url="@($"api/exports/etats-financiers?exerciceId={_exerciceIdActuel}")"
-                           NomFichier="@($"EtatsFinanciers_{_anneeSelectionnee}.xlsx")" Libelle="Bilan & résultat"
+                           NomFichier="@($"EtatsFinanciers_{_anneeSelectionnee}.xlsx")" Libelle="États financiers"
                            Classe="btn-success shadow-sm px-3" Desactive="@(_loading || _exerciceIdActuel == Guid.Empty)" />
         <button class="btn btn-light border shadow-sm px-3 py-2 d-flex align-items-center gap-2 text-secondary" @onclick="Rafraichir" disabled="@_loading">
             <i class="bi bi-arrow-clockwise @(_loading ? "spin-animation" : "")"></i> Actualiser

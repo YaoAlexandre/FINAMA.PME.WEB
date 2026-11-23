@@ -7,6 +7,7 @@ public interface IEtatsFinanciersService
 {
     Task<BalanceWrapper?> GetBalanceAsync(Guid exerciceId, string? classe = null, DateTime? dateDebut = null, DateTime? dateFin = null);
     Task<GrandLivreDto?> GetGrandLivreAsync(Guid exerciceId, string? compteNumero = null, int page = 1);
+    Task<EtatsFinanciersDto?> ObtenirEtatsFinanciersAsync(Guid exerciceId);
 }
 
 public sealed class EtatsFinanciersService : IEtatsFinanciersService
@@ -49,4 +50,9 @@ public sealed class EtatsFinanciersService : IEtatsFinanciersService
         return await _http.GetFromJsonAsync<GrandLivreDto>(url);
     }
 
+    public async Task<EtatsFinanciersDto?> ObtenirEtatsFinanciersAsync(Guid exerciceId)
+    {
+        await _appareil.GarantirAsync();
+        return await _http.GetFromJsonAsync<EtatsFinanciersDto>($"api/reporting/etats-financiers?exerciceId={exerciceId}");
+    }
 }

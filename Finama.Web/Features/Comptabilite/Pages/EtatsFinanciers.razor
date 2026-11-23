@@ -1,0 +1,346 @@
+@page "/comptabilite/etats-financiers"
+@using System.Globalization
+@inject IEtatsFinanciersService EtatsApi
+@inject IExercicesService ExercicesApi
+@inject NotificationService Notif
+
+<PageTitle>États financiers — Finama</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>États financiers</h1>
+        <p class="text-muted small mb-0">
+            Bilan, compte de résultat et tableau des flux de trésorerie au format SYSCOHADA révisé, avec contrôles de cohérence.
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <select class="form-select form-select-sm" style="width: auto;" @bind="_exerciceId" @bind:after="Charger" disabled="@_chargement">
+            @foreach (var ex in _exercices)
+            {
+                <option value="@ex.Id">Exercice @ex.Annee@(ex.EstCloture ? " (clôturé)" : "")</option>
+            }
+        </select>
+        <BoutonExportExcel Url="@($"api/exports/etats-financiers?exerciceId={_exerciceId}")"
+                           NomFichier="@($"EtatsFinanciers_SYSCOHADA_{_etats?.Exercice.Annee}.xlsx")" Libelle="Exporter"
+                           Classe="btn-success btn-sm px-3" Desactive="@(_chargement || _etats is null)" />
+    </div>
+</div>
+
+@if (_chargement && _etats is null)
+{
+    <div class="card border-0 shadow-sm p-5 text-center">
+        <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+        <p class="text-muted mb-0">Calcul des états financiers...</p>
+    </div>
+}
+else if (_etats is null)
+{
+    <div class="card border-0 shadow-sm p-5 text-center">
+        <i class="bi bi-calendar-x fs-1 text-muted mb-2"></i>
+        <h5 class="fw-normal">@(_exercices.Count == 0 ? "Aucun exercice comptable" : "États indisponibles")</h5>
+        <p class="text-muted small mb-0">@(_exercices.Count == 0 ? "Ouvrez un exercice pour produire vos états financiers." : "Réessayez dans un instant.")</p>
+    </div>
+}
+else
+{
+    var erreurs = _etats.Controles.Count(c => c.Niveau == "erreur");
+    var attentions = _etats.Controles.Count(c => c.Niveau == "attention");
+
+    @* ── Synthèse ── *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small">Total du bilan</span>
+                <span class="fs-5 fw-bold">@M(_etats.TotalActif)</span>
+                @if (_etats.TotalActifN1 is { } t1) { <span class="small text-muted">@_etats.LibelleN1 : @M(t1)</span> }
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small">Chiffre d'affaires</span>
+                <span class="fs-5 fw-bold">@M(Valeur(_etats.CompteResultat, "XB"))</span>
+                @if (ValeurN1(_etats.CompteResultat, "XB") is { } ca1) { <span class="small text-muted">@(_etats.Exercice.Annee - 1) : @M(ca1)</span> }
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small">Résultat net</span>
+                <span class="fs-5 fw-bold @(Valeur(_etats.CompteResultat, "XI") < 0 ? "text-danger" : "text-success")">@M(Valeur(_etats.CompteResultat, "XI"))</span>
+                @if (ValeurN1(_etats.CompteResultat, "XI") is { } r1) { <span class="small text-muted">@(_etats.Exercice.Annee - 1) : @M(r1)</span> }
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small">Trésorerie de fin d'exercice</span>
+                <span class="fs-5 fw-bold @(Valeur(_etats.FluxTresorerie, "ZH") < 0 ? "text-danger" : "")">@M(Valeur(_etats.FluxTresorerie, "ZH"))</span>
+                <span class="small text-muted">variation : @Signe(Valeur(_etats.FluxTresorerie, "ZG"))</span>
+            </div>
+        </div>
+    </div>
+
+    @if (erreurs + attentions > 0)
+    {
+        <button class="alert @(erreurs > 0 ? "alert-danger" : "alert-warning") w-100 text-start d-flex align-items-center gap-2 mb-3" @onclick="() => _onglet = Onglet.Controles">
+            <i class="bi @(erreurs > 0 ? "bi-x-octagon-fill" : "bi-exclamation-triangle-fill")"></i>
+            <span>
+                @if (erreurs > 0) { <b>@erreurs point(s) bloquant(s)</b> }
+                @if (erreurs > 0 && attentions > 0) { <span> et </span> }
+                @if (attentions > 0) { <b>@attentions point(s) à vérifier</b> }
+                avant de remettre ces états.
+            </span>
+            <span class="ms-auto small text-decoration-underline">Voir les contrôles</span>
+        </button>
+    }
+
+    <ul class="nav nav-pills mb-3 gap-1 flex-nowrap overflow-auto pb-1 onglets-etats">
+        @foreach (var (o, libelle) in Onglets)
+        {
+            <li class="nav-item flex-shrink-0">
+                <button class="nav-link @(_onglet == o ? "active" : "")" @onclick="() => _onglet = o">
+                    @libelle
+                    @if (o == Onglet.Controles && erreurs + attentions > 0)
+                    {
+                        <span class="badge @(erreurs > 0 ? "bg-danger" : "bg-warning text-dark") ms-1">@(erreurs + attentions)</span>
+                    }
+                </button>
+            </li>
+        }
+    </ul>
+
+    <div class="card border-0 shadow-sm @(_chargement ? "opacity-50" : "")">
+        @switch (_onglet)
+        {
+            case Onglet.Actif:
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 etat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 48px;">Réf.</th><th>Actif</th>
+                                <th class="text-end d-none d-md-table-cell">Brut</th><th class="text-end d-none d-md-table-cell">Amort. / dépréc.</th>
+                                <th class="text-end">Net @_etats.Exercice.Annee</th>
+                                @if (AvecN1) { <th class="text-end">Net @_etats.LibelleN1</th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in _etats.Actif)
+                            {
+                                <tr class="etat-section"><td colspan="@(AvecN1 ? 6 : 5)">@s.Titre</td></tr>
+                                @foreach (var l in s.Lignes)
+                                {
+                                    <tr class="@(EstVide(l.Brut, l.NetN1) ? "etat-vide" : "")">
+                                        <td class="text-muted small">@l.Ref</td><td>@l.Libelle</td>
+                                        <td class="text-end d-none d-md-table-cell">@M(l.Brut)</td><td class="text-end d-none d-md-table-cell">@M(l.AmortDeprec)</td>
+                                        <td class="text-end fw-semibold">@M(l.Net)</td>
+                                        @if (AvecN1) { <td class="text-end text-muted">@M(l.NetN1)</td> }
+                                    </tr>
+                                }
+                                <tr class="etat-total">
+                                    <td></td><td>Total @s.Titre.ToLower()</td>
+                                    <td class="text-end d-none d-md-table-cell">@M(s.TotalBrut)</td><td class="text-end d-none d-md-table-cell">@M(s.TotalAmortDeprec)</td>
+                                    <td class="text-end">@M(s.TotalNet)</td>
+                                    @if (AvecN1) { <td class="text-end">@M(s.TotalNetN1)</td> }
+                                </tr>
+                            }
+                            <tr class="etat-grand-total">
+                                <td>BZ</td><td>TOTAL GÉNÉRAL ACTIF</td>
+                                <td class="text-end d-none d-md-table-cell">@M(_etats.Actif.Sum(s => s.TotalBrut))</td>
+                                <td class="text-end d-none d-md-table-cell">@M(_etats.Actif.Sum(s => s.TotalAmortDeprec))</td>
+                                <td class="text-end">@M(_etats.TotalActif)</td>
+                                @if (AvecN1) { <td class="text-end">@M(_etats.TotalActifN1)</td> }
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                break;
+
+            case Onglet.Passif:
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 etat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 48px;">Réf.</th><th>Passif</th>
+                                <th class="text-end">Net @_etats.Exercice.Annee</th>
+                                @if (AvecN1) { <th class="text-end">Net @_etats.LibelleN1</th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in _etats.Passif)
+                            {
+                                <tr class="etat-section"><td colspan="@(AvecN1 ? 4 : 3)">@s.Titre</td></tr>
+                                @foreach (var l in s.Lignes)
+                                {
+                                    <tr class="@(EstVide(l.Montant, l.MontantN1) ? "etat-vide" : "")">
+                                        <td class="text-muted small">@l.Ref</td><td>@l.Libelle</td>
+                                        <td class="text-end fw-semibold @(l.Montant < 0 ? "text-danger" : "")">@M(l.Montant)</td>
+                                        @if (AvecN1) { <td class="text-end text-muted">@M(l.MontantN1)</td> }
+                                    </tr>
+                                }
+                                <tr class="etat-total">
+                                    <td></td><td>Total @s.Titre.ToLower()</td>
+                                    <td class="text-end">@M(s.Total)</td>
+                                    @if (AvecN1) { <td class="text-end">@M(s.TotalN1)</td> }
+                                </tr>
+                            }
+                            <tr class="etat-grand-total">
+                                <td>DZ</td><td>TOTAL GÉNÉRAL PASSIF</td>
+                                <td class="text-end">@M(_etats.TotalPassif)</td>
+                                @if (AvecN1) { <td class="text-end">@M(_etats.TotalPassifN1)</td> }
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                break;
+
+            case Onglet.Resultat:
+                @TableauEtat(_etats.CompteResultat, "Produits en positif, charges en négatif.")
+                break;
+
+            case Onglet.Flux:
+                @TableauEtat(_etats.FluxTresorerie, "Méthode indirecte à partir de la capacité d'autofinancement globale (CAFG). Encaissements en positif, décaissements en négatif.")
+                break;
+
+            case Onglet.Controles:
+                <div class="list-group list-group-flush">
+                    @foreach (var c in _etats.Controles.OrderBy(c => OrdreNiveau(c.Niveau)))
+                    {
+                        var (icone, couleur) = StyleNiveau(c.Niveau);
+                        <div class="list-group-item d-flex gap-3 align-items-start py-3">
+                            <i class="bi @icone text-@couleur fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">@c.Libelle</div>
+                                @if (!string.IsNullOrEmpty(c.Detail)) { <div class="small text-muted">@c.Detail</div> }
+                            </div>
+                        </div>
+                    }
+                </div>
+                break;
+        }
+    </div>
+
+    <p class="small text-muted mt-3 mb-0">
+        <i class="bi bi-info-circle me-1"></i>
+        Ces états sont calculés automatiquement à partir de vos écritures validées. Faites-les valider par votre expert-comptable
+        avant le dépôt de la liasse fiscale (DSF).
+    </p>
+}
+
+<style>
+    /* Sélecteurs préfixés : finama-mobile.css impose « nowrap » à toutes les cellules des .table-responsive > .table */
+    .table-responsive > .table.etat-table td, .table-responsive > .table.etat-table th { white-space: nowrap; }
+    .table-responsive > .table.etat-table td:nth-child(2) { white-space: normal; min-width: 150px; }
+    @@media (min-width: 768px) { .table-responsive > .table.etat-table td:nth-child(2) { min-width: 260px; } }
+    @@media (max-width: 575.98px) {
+        .table-responsive > .table.etat-table { font-size: .8rem; }
+        .table-responsive > .table.etat-table td, .table-responsive > .table.etat-table th { padding-left: .3rem; padding-right: .3rem; }
+        .table-responsive > .table.etat-table td:nth-child(2) { min-width: 120px; }
+    }
+    .table-responsive > .table.etat-table .etat-section td { white-space: normal; background: var(--bs-tertiary-bg); font-weight: 700; font-size: .8rem; letter-spacing: .02em; text-transform: uppercase; color: var(--bs-secondary-color); }
+    .etat-total td { font-weight: 700; border-top: 1px solid var(--bs-border-color); }
+    .etat-grand-total td { font-weight: 800; background: var(--bs-primary-bg-subtle); border-top: 2px solid var(--bs-primary); }
+    .etat-vide td { color: var(--bs-secondary-color); }
+    .onglets-etats { scrollbar-width: none; }
+    .onglets-etats::-webkit-scrollbar { display: none; }
+</style>
+
+@code {
+    private enum Onglet { Actif, Passif, Resultat, Flux, Controles }
+
+    private static readonly (Onglet, string)[] Onglets =
+    [
+        (Onglet.Actif, "Bilan actif"),
+        (Onglet.Passif, "Bilan passif"),
+        (Onglet.Resultat, "Compte de résultat"),
+        (Onglet.Flux, "Flux de trésorerie"),
+        (Onglet.Controles, "Contrôles"),
+    ];
+
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+    private List<ExerciceDto> _exercices = new();
+    private Guid _exerciceId;
+    private EtatsFinanciersDto? _etats;
+    private bool _chargement = true;
+    private Onglet _onglet = Onglet.Actif;
+
+    private bool AvecN1 => _etats?.LibelleN1 is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _exercices = (await ExercicesApi.GetExercicesAsync()).OrderByDescending(e => e.Annee).ToList();
+            var courant = await ExercicesApi.GetExerciceCourantAsync();
+            _exerciceId = courant?.Id ?? _exercices.FirstOrDefault()?.Id ?? Guid.Empty;
+        }
+        catch (Exception)
+        {
+            Notif.Erreur("Impossible de charger les exercices comptables.");
+        }
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        if (_exerciceId == Guid.Empty) { _chargement = false; return; }
+        _chargement = true;
+        try { _etats = await EtatsApi.ObtenirEtatsFinanciersAsync(_exerciceId); }
+        catch (Exception)
+        {
+            _etats = null;
+            Notif.Erreur("Impossible de calculer les états financiers. Vérifiez votre connexion puis réessayez.");
+        }
+        finally { _chargement = false; }
+    }
+
+    private RenderFragment TableauEtat(List<LigneEtatDto> lignes, string note) => __builder =>
+    {
+        var avecPrecedent = lignes.Any(l => l.MontantN1 is not null);
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 etat-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 48px;">Réf.</th><th>Libellé</th>
+                        <th class="text-end">@_etats!.Exercice.Annee</th>
+                        @if (avecPrecedent) { <th class="text-end">@(_etats.Exercice.Annee - 1)</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in lignes)
+                    {
+                        if (l.Type == "titre")
+                        {
+                            <tr class="etat-section"><td colspan="@(avecPrecedent ? 4 : 3)">@l.Libelle</td></tr>
+                        }
+                        else
+                        {
+                            <tr class="@(l.Type == "solde" ? "etat-total" : EstVide(l.Montant, l.MontantN1) ? "etat-vide" : "")">
+                                <td class="text-muted small">@l.Ref</td><td>@l.Libelle</td>
+                                <td class="text-end @(l.Montant < 0 ? "text-danger" : "")">@M(l.Montant)</td>
+                                @if (avecPrecedent) { <td class="text-end text-muted">@M(l.MontantN1)</td> }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted px-3 py-2 mb-0">@note</p>
+    };
+
+    private static decimal Valeur(List<LigneEtatDto> l, string r) => l.FirstOrDefault(x => x.Ref == r)?.Montant ?? 0;
+    private static decimal? ValeurN1(List<LigneEtatDto> l, string r) => l.FirstOrDefault(x => x.Ref == r)?.MontantN1;
+
+    private static bool EstVide(decimal? n, decimal? n1) => (n ?? 0) == 0 && (n1 ?? 0) == 0;
+
+    private static string M(decimal? v) => v is null ? "" : v.Value == 0 ? "—" : v.Value.ToString("N0", Fr);
+    private static string Signe(decimal v) => v > 0 ? "+" + v.ToString("N0", Fr) : v.ToString("N0", Fr);
+
+    private static int OrdreNiveau(string n) => n switch { "erreur" => 0, "attention" => 1, "info" => 2, _ => 3 };
+
+    private static (string Icone, string Couleur) StyleNiveau(string n) => n switch
+    {
+        "erreur" => ("bi-x-octagon-fill", "danger"),
+        "attention" => ("bi-exclamation-triangle-fill", "warning"),
+        "info" => ("bi-info-circle-fill", "info"),
+        _ => ("bi-check-circle-fill", "success")
+    };
+}
