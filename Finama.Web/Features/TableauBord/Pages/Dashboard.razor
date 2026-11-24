@@ -256,7 +256,7 @@ else
                                 else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-right"><strong>@FormatMontant(f.TotalTTC)</strong></td>
-                            <td><span class="statut-badge statut-@f.Statut.ToLower()">@f.Statut</span></td>
+                            <td><span class="statut-badge statut-@f.Statut.ToLower()">@LibelleStatut(f.Statut)</span></td>
                         </tr>
                     }
                 </tbody>
@@ -328,6 +328,13 @@ else
             _ouvertureEnCours = false;
         }
     }
+
+    private static string LibelleStatut(string statut) => statut switch
+    {
+        "Brouillon" => "Brouillon", "Emise" => "Émise",
+        "PartiellemntRegle" => "Partiellement réglée", "Regle" => "Réglée",
+        "Annulee" => "Annulée", _ => statut
+    };
 
     private string FormatMontant(decimal montant)
         => $"{montant:N0} {_devise}";

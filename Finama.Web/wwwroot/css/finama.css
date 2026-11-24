@@ -490,7 +490,7 @@ body {
 .statut-regle         { background: var(--vert-clair);   color: var(--vert); }
 .statut-annulee       { background: var(--gris-100);     color: var(--gris-400); }
 .statut-brouillon     { background: #FEF3C7;             color: #92400E; }
-.statut-partiellemntre { background: var(--orange-clair); color: var(--orange); }
+.statut-partiellemntregle { background: var(--orange-clair); color: var(--orange); }
 
 /* ─── Loading ──────────────────────────────────────────────────────────────── */
 .loading-screen {
