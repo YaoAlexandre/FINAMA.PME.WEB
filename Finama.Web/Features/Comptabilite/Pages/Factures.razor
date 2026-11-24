@@ -94,7 +94,7 @@
                                     </td>
                                     <td>
                                         <span class="badge @ObtenirBadgeStatut(f.Statut) text-uppercase px-2 py-1" style="font-size:0.75rem;">
-                                            @f.Statut
+                                            @LibelleStatut(f.Statut)
                                         </span>
                                     </td>
                                     <td class="text-end pe-4">
@@ -146,7 +146,7 @@
                         </div>
                         <div class="col-6 col-md-3">
                             <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Statut Courant</span>
-                            <span class="badge @ObtenirBadgeStatut(_factureDetail.Statut)">@_factureDetail.Statut</span>
+                            <span class="badge @ObtenirBadgeStatut(_factureDetail.Statut)">@LibelleStatut(_factureDetail.Statut)</span>
                         </div>
                     </div>
 
@@ -497,9 +497,21 @@
     {
         "regle" or "payee" or "soldé" => "bg-success-subtle text-success border border-success-subtle",
         "brouillon" => "bg-light text-dark border",
-        "attente" or "envoyee" => "bg-warning-subtle text-warning border border-warning-subtle",
+        "attente" or "envoyee" or "partiellemntregle" => "bg-warning-subtle text-warning border border-warning-subtle",
+        "emise" => "bg-primary-subtle text-primary border border-primary-subtle",
         "annulee" => "bg-secondary-subtle text-secondary border border-secondary-subtle",
         _ => "bg-danger-subtle text-danger border border-danger-subtle"
+    };
+
+    // Libellé lisible du statut renvoyé par l'API (valeur brute de l'énumération)
+    private static string LibelleStatut(string statut) => statut switch
+    {
+        "Brouillon" => "Brouillon",
+        "Emise" => "Émise",
+        "PartiellemntRegle" => "Partiellement réglée",
+        "Regle" => "Réglée",
+        "Annulee" => "Annulée",
+        _ => statut
     };
 
     // Après un règlement : liste rechargée et fiche ouverte mise à jour (statut, reste à payer)
