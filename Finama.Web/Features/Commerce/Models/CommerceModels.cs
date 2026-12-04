@@ -104,6 +104,12 @@ public class CreerVentePosRequest
     public List<LigneVentePosDto> Lignes { get; set; } = new();
     public List<PaiementPosDto> Paiements { get; set; } = new();
     public AutorisationPosDto? Autorisation { get; set; }
+    /// <summary>Information libre imprimée sur le ticket (abonnés payants).</summary>
+    public string? Note { get; set; }
+    /// <summary>Livraison : le montant « payé au livreur » (mode Crédit) est dû par ce livreur.</summary>
+    public Guid? LivreurId { get; set; }
+    public string? LieuLivraison { get; set; }
+    public decimal FraisLivraison { get; set; }
 }
 
 public class LigneVentePosDto
@@ -171,6 +177,7 @@ public class ClientCommerceDto
     public decimal SoldeCredit { get; set; }
     public int PointsFidelite { get; set; }
     public bool EstActif { get; set; } = true;
+    public bool EstLivreur { get; set; }
 }
 
 public class SaveClientCommerceRequest
@@ -182,6 +189,7 @@ public class SaveClientCommerceRequest
     public string? Adresse { get; set; }
     public string? Nif { get; set; }
     public decimal PlafondCredit { get; set; }
+    public bool EstLivreur { get; set; }
 }
 
 public class ClientDetailCommerceDto
@@ -190,6 +198,7 @@ public class ClientDetailCommerceDto
     public decimal TotalAchats { get; set; }
     public List<AchatClientCommerceDto> DerniersAchats { get; set; } = new();
     public List<MouvementFideliteCommerceDto> Fidelite { get; set; } = new();
+    public List<ReglementCreditCommerceDto> Reglements { get; set; } = new();
 }
 
 public class AchatClientCommerceDto
@@ -207,6 +216,40 @@ public class MouvementFideliteCommerceDto
     public int SoldeApres { get; set; }
     public DateTime DateMouvement { get; set; }
     public string? Motif { get; set; }
+}
+
+/// <summary>Encaissement d'une dette (ventes à crédit) : client ou livreur.</summary>
+public class ReglementCreditCommerceDto
+{
+    public Guid Id { get; set; }
+    public decimal Montant { get; set; }
+    public ModePaiementPos Mode { get; set; }
+    public string? Reference { get; set; }
+    public DateTime DateReglement { get; set; }
+    public decimal SoldeApres { get; set; }
+}
+
+public class EncaisserCreditCommerceRequest
+{
+    public decimal Montant { get; set; }
+    public ModePaiementPos Mode { get; set; } = ModePaiementPos.Especes;
+    public string? Reference { get; set; }
+}
+
+/// <summary>Vente confiée à un livreur (fiche du livreur).</summary>
+public class LivraisonCommerceDto
+{
+    public Guid VenteId { get; set; }
+    public string NumeroTicket { get; set; } = "";
+    public DateTime DateVente { get; set; }
+    public int Statut { get; set; }               // 1 = validée, 2 = annulée
+    public string? ClientNom { get; set; }
+    public string? ClientTelephone { get; set; }
+    public string? LieuLivraison { get; set; }
+    public decimal TotalTTC { get; set; }
+    public decimal FraisLivraison { get; set; }
+    /// <summary>Montant que le livreur doit encaisser auprès du client et rapporter.</summary>
+    public decimal MontantLivreur { get; set; }
 }
 
 // ─── CATÉGORIES & ÉDITEURS ────────────────────────────────────────────────

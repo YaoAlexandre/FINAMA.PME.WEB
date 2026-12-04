@@ -5,6 +5,8 @@
 @inject NotificationService Notif
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@inject ModulesService Modules
+@inject ILocalStorage Stockage
 
 <div class="mb-4">
     <h3 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-success me-2"></i>Configuration du commerce</h3>
@@ -129,6 +131,87 @@ else
         </div>
     </div>
 
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>3. Reçu de caisse</h5>
+            <small class="text-muted">Format du papier, taille du texte et informations imprimées sur le ticket.</small>
+        </div>
+        <div class="card-body">
+            @if (!Modules.Actuels.AbonnementPayant)
+            {
+                <VerrouAbonnement Classe="mb-3" Texte="Choisissez la largeur du rouleau, la taille du texte et ajoutez vos propres informations sur le ticket." />
+            }
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">Largeur du rouleau</label>
+                                <select class="form-select" @bind="_recu.LargeurMm">
+                                    <option value="80">80 mm (le plus courant)</option>
+                                    <option value="58">58 mm (petites imprimantes)</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">Taille du texte</label>
+                                <select class="form-select" @bind="_recu.TailleTexte">
+                                    <option value="0">Normale</option>
+                                    <option value="1">Grande</option>
+                                    <option value="2">Très grande</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Informations en haut du ticket</label>
+                                <textarea class="form-control" rows="3" maxlength="300" @bind="_recu.Entete" @bind:event="oninput"
+                                          placeholder="Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234&#10;contact@monentreprise.com"></textarea>
+                                <div class="form-text">Une information par ligne (6 lignes au plus). S'ajoute au nom, à l'adresse et au téléphone de la boutique.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Message en bas du ticket</label>
+                                <textarea class="form-control" rows="2" maxlength="300" @bind="_recu.Pied" @bind:event="oninput"
+                                          placeholder="Merci de votre visite !&#10;Marchandises ni reprises ni échangées"></textarea>
+                                <div class="form-text">Laissez vide pour « Merci de votre visite ! ».</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-client" @bind="_recu.InfosClient" />
+                                    <label class="form-check-label" for="recu-client">Imprimer l'adresse, le téléphone et le NIF du client (fiche client)</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-qr" @bind="_recu.AfficherQr" />
+                                    <label class="form-check-label" for="recu-qr">Imprimer le QR code du ticket</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-facture" @bind="_recu.MentionFacture" />
+                                    <label class="form-check-label" for="recu-facture">Mention « Ce ticket ne tient pas lieu de facture »</label>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="alert alert-light border small mt-3 mb-0">
+                        <i class="bi bi-printer me-1"></i>
+                        À l'impression, réglez l'échelle sur <strong>100 %</strong> (et non « Ajuster à la page ») et les marges sur <strong>Aucune</strong>.
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="small fw-semibold text-muted mb-2 text-center">Aperçu</div>
+                    <div class="apercu-ticket-fond">
+                        <TicketImprimable Recu="RecuExemple" Apercu="true" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        @if (Modules.Actuels.AbonnementPayant)
+        {
+            <div class="card-footer bg-light text-end">
+                <button class="btn btn-success fw-bold px-4" @onclick="SauvegarderRecu" disabled="@_enCoursRecu">
+                    @if (_enCoursRecu) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Enregistrer le reçu
+                </button>
+            </div>
+        }
+    </div>
+
     <div class="alert alert-light border small">
         <i class="bi bi-lightbulb me-1"></i>
         <strong>Étape suivante :</strong> adaptez vos catégories et leurs champs (taille, marque, dosage...) dans
@@ -150,7 +233,72 @@ else
         _profils = await ParametresApi.GetProfilsActiviteAsync();
         _parametres = await ParametresApi.GetParametresAsync() ?? new ParametresCommerceDto();
         if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement");
+        await Modules.ChargerAsync();
+        _recu = ReglagesRecu.Depuis(await ParametresApi.GetParametresRecuAsync() ?? ParametresRecuDto.ParDefaut);
+        _entreprise = await Stockage.LireAsync(ClesStockage.Entreprise) ?? "Mon entreprise";
         _chargement = false;
+    }
+
+    // ── Reçu de caisse ──
+    private ReglagesRecu _recu = ReglagesRecu.Depuis(ParametresRecuDto.ParDefaut);
+    private bool _enCoursRecu;
+    private string _entreprise = "";
+
+    private sealed class ReglagesRecu
+    {
+        public int LargeurMm { get; set; } = 80;
+        public int TailleTexte { get; set; }
+        public string? Entete { get; set; }
+        public string? Pied { get; set; }
+        public bool AfficherQr { get; set; } = true;
+        public bool MentionFacture { get; set; } = true;
+        public bool InfosClient { get; set; } = true;
+
+        public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
+        {
+            LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
+            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient
+        };
+
+        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient);
+    }
+
+    /// <summary>Ticket d'exemple : se met à jour pendant la saisie des réglages.</summary>
+    private RecuCaisse RecuExemple => new()
+    {
+        Ticket = new TicketPosDto
+        {
+            NumeroTicket = "T-2026-000123", DateVente = DateTime.Now,
+            TotalHT = 9800, TotalTVA = 0, TotalTTC = 9800
+        },
+        Entreprise = _entreprise,
+        Magasin = "Boutique principale",
+        MagasinAdresse = "Adresse de la boutique",
+        MagasinTelephone = "00 00 00 00",
+        Caisse = "Caisse 1",
+        ClientNom = "Client exemple",
+        ClientDetails = _recu.InfosClient ? new() { "Adresse du client", "Tél : 00 00 00 00" } : new(),
+        Note = "Livraison au dépôt",
+        Lignes = new() { new("Article A", 1, 4800, 4800, ""), new("Article B", 1, 5000, 5000, "") },
+        Paiements = new() { new("Espèces", 9800, null) },
+        Reglages = _recu.VersDto()
+    };
+
+    private async Task SauvegarderRecu()
+    {
+        _enCoursRecu = true;
+        try
+        {
+            var resultat = await ParametresApi.SauvegarderParametresRecuAsync(_recu.VersDto());
+            if (resultat == null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                return;
+            }
+            _recu = ReglagesRecu.Depuis(resultat);
+            Notif.Succes("Le reçu de caisse a été mis à jour. Il s'applique aux prochains tickets.", "Reçu enregistré");
+        }
+        finally { _enCoursRecu = false; }
     }
 
     private async Task Appliquer(ProfilActiviteDto profil)

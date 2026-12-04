@@ -91,6 +91,7 @@ public partial class Caisse
     {
         _panier.Clear();
         _client = null;
+        ReinitialiserLivraison();
     }
 
     // ── Client ──
@@ -115,7 +116,7 @@ public partial class Caisse
     private void RetirerClient()
     {
         _client = null;
-        _paiements.RemoveAll(p => p.Mode == ModePaiementPos.Credit || p.Mode == ModePaiementPos.Points);
+        _paiements.RemoveAll(p => (p.Mode == ModePaiementPos.Credit && Livreur is null) || p.Mode == ModePaiementPos.Points);
     }
 
     // ── Paiement ──
@@ -138,6 +139,19 @@ public partial class Caisse
     {
         if (_session == null || !PaiementValide) return;
 
+        var livreur = Livreur;
+        if (_livraison && livreur is null)
+        {
+            Notif.Avertir("Choisissez le livreur, ou décochez « Livraison ».", "Livraison");
+            return;
+        }
+        var auLivreur = _paiements.Where(p => p.Mode == ModePaiementPos.Credit).Sum(p => p.Montant);
+        if (livreur is not null && auLivreur > DisponibleLivreur(livreur))
+        {
+            Notif.Avertir($"{livreur.Nom} peut encore prendre {DisponibleLivreur(livreur):N0} FCFA (plafond). Encaissez d'abord ce qu'il doit, ou augmentez son plafond.", "Plafond du livreur");
+            return;
+        }
+
         _enCoursEncaissement = true;
         try
         {
@@ -154,7 +168,11 @@ public partial class Caisse
                     Mode = p.Mode,
                     Montant = p.Montant,
                     Reference = string.IsNullOrWhiteSpace(p.Reference) ? null : p.Reference
-                }).ToList()
+                }).ToList(),
+                Note = Modules.Actuels.AbonnementPayant && !string.IsNullOrWhiteSpace(_noteVente) ? _noteVente.Trim() : null,
+                LivreurId = livreur?.Id,
+                LieuLivraison = livreur is null || string.IsNullOrWhiteSpace(_lieuLivraison) ? null : _lieuLivraison.Trim(),
+                FraisLivraison = livreur is null ? 0 : Math.Max(0, _fraisLivraison ?? 0)
             };
 
             TicketPosDto? ticket = null;
@@ -173,6 +191,11 @@ public partial class Caisse
 
             if (horsLigne)
             {
+                if (livreur is not null)
+                {
+                    Notif.Avertir("Hors connexion, une vente ne peut pas être confiée à un livreur. Réessayez une fois la connexion revenue.", "Hors connexion");
+                    return;
+                }
                 if (paiementsRetenus.Any(p => p.Mode is ModePaiementPos.Credit or ModePaiementPos.Points))
                 {
                     Notif.Avertir("Hors connexion, le crédit client et les points ne sont pas utilisables. Choisissez un autre paiement.", "Hors connexion");
@@ -196,12 +219,20 @@ public partial class Caisse
                 ClientNom = _client?.Nom,
                 ClientTelephone = _client?.Telephone,
                 Lignes = _panier.Select(l => new LigneRecu(l.Designation, l.Quantite, l.PrixUnitaire, l.Total, l.Unite)).ToList(),
-                Paiements = paiementsRetenus.Select(p => new PaiementRecu(LibelleMode(p.Mode), p.Montant, p.Reference)).ToList()
+                Paiements = paiementsRetenus.Select(p => new PaiementRecu(LibellePaiement(p.Mode), p.Montant, p.Reference)).ToList(),
+                ClientDetails = DetailsClient(_client),
+                Note = requete.Note,
+                Livreur = livreur?.Nom,
+                LieuLivraison = requete.LieuLivraison,
+                FraisLivraison = requete.FraisLivraison,
+                Reglages = _reglagesRecu
             };
 
             _panier.Clear();
             _paiements.Clear();
             _client = null;
+            _noteVente = null;
+            ReinitialiserLivraison();
             _afficherPaiement = false;
             if (!horsLigne)
                 _ = PrechargerRecuPdfAsync(ticket!.Id);   // prêt avant le clic : le partage reste instantané sur mobile

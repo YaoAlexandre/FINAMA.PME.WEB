@@ -18,6 +18,25 @@ public record RecuCaisse
     public List<PaiementRecu> Paiements { get; init; } = new();
     public bool Reimpression { get; init; }
     public bool EstHorsLigne { get; init; }
+
+    /// <summary>Adresse, téléphone, NIF du client (si le reçu personnalisé les affiche).</summary>
+    public List<string> ClientDetails { get; init; } = new();
+    /// <summary>Information libre saisie à la vente.</summary>
+    public string? Note { get; init; }
+    /// <summary>Livraison : livreur, lieu et frais (le ticket sert alors de bon de livraison).</summary>
+    public string? Livreur { get; init; }
+    public string? LieuLivraison { get; init; }
+    public decimal FraisLivraison { get; init; }
+    /// <summary>Mise en forme du ticket (réglages par défaut pendant l'essai gratuit).</summary>
+    public ParametresRecuDto Reglages { get; init; } = ParametresRecuDto.ParDefaut;
+}
+
+/// <summary>Personnalisation du reçu de caisse (enregistrable seulement avec l'abonnement).</summary>
+public record ParametresRecuDto(
+    int LargeurMm, int TailleTexte, string? Entete, string? Pied,
+    bool AfficherQr, bool MentionFacture, bool InfosClient)
+{
+    public static readonly ParametresRecuDto ParDefaut = new(80, 0, null, null, true, true, true);
 }
 
 public record LigneRecu(string Designation, decimal Quantite, decimal PrixUnitaire, decimal Total, string Unite);

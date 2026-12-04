@@ -1,6 +1,8 @@
-@* Ticket de caisse 80 mm : invisible à l'écran, seul élément imprimé (styles @media print de la page Caisse). *@
+@* Ticket de caisse : invisible à l'écran, seul élément imprimé (styles @media print de la page Caisse).
+   Largeur (58/80 mm), taille du texte, en-tête et pied libres : réglages du reçu (Paramètres de la caisse). *@
 
-<div id="ticket-impression" class="ticket-impression" aria-hidden="true">
+<div id="ticket-impression" class="ticket-impression @(Apercu ? "ticket-apercu" : "")" aria-hidden="@(!Apercu)"
+     style="--t-largeur: @(Largeur)mm; --t-taille: @(Taille)px;">
     <div class="t-centre">
         @if (!string.IsNullOrEmpty(Recu.Logo))
         {
@@ -10,13 +12,22 @@
         <div>@Recu.Magasin</div>
         @if (!string.IsNullOrWhiteSpace(Recu.MagasinAdresse)) { <div>@Recu.MagasinAdresse</div> }
         @if (!string.IsNullOrWhiteSpace(Recu.MagasinTelephone)) { <div>Tél : @Recu.MagasinTelephone</div> }
+        @foreach (var ligne in Lignes(R.Entete)) { <div>@ligne</div> }
     </div>
 
     <div class="t-sep"></div>
     <div class="t-ligne"><span>Ticket</span><span>@Recu.Ticket.NumeroTicket</span></div>
     <div class="t-ligne"><span>Date</span><span>@Recu.Ticket.DateVente.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
     <div class="t-ligne"><span>Caisse</span><span>@Recu.Caisse</span></div>
-    @if (!string.IsNullOrWhiteSpace(Recu.ClientNom)) { <div class="t-ligne"><span>Client</span><span>@Recu.ClientNom</span></div> }
+    @if (!string.IsNullOrWhiteSpace(Recu.ClientNom))
+    {
+        <div class="t-ligne"><span>Client</span><span>@Recu.ClientNom</span></div>
+        @foreach (var detail in Recu.ClientDetails) { <div class="t-droite">@detail</div> }
+    }
+    @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Livraison</span><span>@Recu.LieuLivraison</span></div> }
+    @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
+    @if (Recu.FraisLivraison > 0) { <div class="t-ligne"><span>Frais de livraison</span><span>@Recu.FraisLivraison.ToString("N0")</span></div> }
+    @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">Note : @Recu.Note</div> }
     @if (Recu.Reimpression) { <div class="t-centre t-gras">*** DUPLICATA ***</div> }
     @if (Recu.EstHorsLigne) { <div class="t-centre t-gras">TICKET PROVISOIRE (hors connexion)</div> }
 
@@ -50,13 +61,30 @@
     }
 
     <div class="t-sep"></div>
-    @if (!string.IsNullOrEmpty(QrSvg))
+    @if (R.AfficherQr && !string.IsNullOrEmpty(QrSvg))
     {
         <div class="t-qr">@((MarkupString)QrSvg)</div>
     }
-    <div class="t-centre">Merci de votre visite !</div>
-    <div class="t-centre t-petit">Ce ticket ne tient pas lieu de facture.<br />Facture disponible sur demande.</div>
+    @{ var pied = Lignes(R.Pied).ToList(); }
+    @if (pied.Count == 0)
+    {
+        <div class="t-centre t-gras">Merci de votre visite !</div>
+    }
+    else
+    {
+        @foreach (var ligne in pied) { <div class="t-centre t-gras">@ligne</div> }
+    }
+    @if (R.MentionFacture)
+    {
+        <div class="t-centre t-petit">Ce ticket ne tient pas lieu de facture.<br />Facture disponible sur demande.</div>
+    }
 </div>
+
+@if (!Apercu)
+{
+    @* Format du papier : suit la largeur choisie (58 ou 80 mm) *@
+    <style>@((MarkupString)$"@media print {{ @page {{ size: {R.LargeurMm}mm auto; margin: {(R.LargeurMm == 58 ? 2 : 3)}mm; }} }}")</style>
+}
 
 @code {
     /// <summary>Vente à imprimer.</summary>
@@ -64,4 +92,18 @@
 
     /// <summary>QR code du ticket (SVG), facultatif.</summary>
     [Parameter] public string? QrSvg { get; set; }
+
+    /// <summary>Affiché à l'écran (page de réglage du reçu) au lieu d'être réservé à l'impression.</summary>
+    [Parameter] public bool Apercu { get; set; }
+
+    private ParametresRecuDto R => Recu.Reglages;
+
+    // Zone imprimable : rouleau moins les marges
+    private int Largeur => R.LargeurMm == 58 ? 54 : 74;
+
+    // Texte plus grand et plus foncé qu'avant (Courier 11 px trop pâle sur imprimante thermique)
+    private double Taille => (R.LargeurMm == 58 ? new[] { 11.5, 13, 14.5 } : new[] { 12.5, 14, 16 })[Math.Clamp(R.TailleTexte, 0, 2)];
+
+    private static IEnumerable<string> Lignes(string? texte) =>
+        (texte ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
 }

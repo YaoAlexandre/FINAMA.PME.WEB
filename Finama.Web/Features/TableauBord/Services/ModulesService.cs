@@ -59,7 +59,9 @@ public class ModulesService
 }
 
 /// <param name="SansEntreprise">Compte plateforme (SuperAdmin hors mode support) : aucune donnée d'entreprise.</param>
-public record ModulesEntreprise(int Modules, bool Comptabilite, bool GestionCommerciale, bool Commerce, bool SansEntreprise = false)
+/// <param name="AbonnementPayant">Faux pendant l'essai gratuit : les fonctions réservées sont verrouillées.</param>
+public record ModulesEntreprise(int Modules, bool Comptabilite, bool GestionCommerciale, bool Commerce, bool SansEntreprise = false,
+    bool AbonnementPayant = true)
 {
     public static readonly ModulesEntreprise Tous = new(7, true, true, true);
 }

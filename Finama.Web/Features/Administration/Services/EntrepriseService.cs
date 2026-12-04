@@ -49,6 +49,11 @@ public sealed class EntrepriseService : IEntrepriseService
             BanqueNom = entreprise.BanqueNom,
             BanqueBIC = entreprise.BanqueBIC,
             TauxTVA = entreprise.TauxTVA,
+            BanqueTitulaire = entreprise.BanqueTitulaire,
+            BanqueSwift = entreprise.BanqueSwift,
+            MobileMoney = entreprise.MobileMoney,
+            DocumentEntete = entreprise.DocumentEntete,
+            DocumentPied = entreprise.DocumentPied,
         });
         if (!r.IsSuccessStatusCode)
             throw new InvalidOperationException(await ApiClient.LireMessageErreurAsync(r, "Les informations n'ont pas pu être enregistrées."));

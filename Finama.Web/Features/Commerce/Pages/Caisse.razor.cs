@@ -120,6 +120,8 @@ public partial class Caisse
         }
         catch { /* JS indisponible : impression désactivée */ }
 
+        await ChargerReglagesRecuAsync();
+
         // Logo à jour depuis l'API (remplace le cache)
         var logo = await Api.GetAsync<LogoReponse>("api/entreprise/logo");
         if (logo.Succes)   // sinon on garde le cache
@@ -140,6 +142,34 @@ public partial class Caisse
     }
 
     private sealed record LogoReponse(string? DataUrl);
+
+    // ── Reçu personnalisé (réglages appliqués seulement avec l'abonnement) ──
+    private ParametresRecuDto _reglagesRecu = ParametresRecuDto.ParDefaut;
+    private string? _noteVente;
+
+    private async Task ChargerReglagesRecuAsync()
+    {
+        try
+        {
+            await Modules.ChargerAsync();
+            if (!Modules.Actuels.AbonnementPayant) { _reglagesRecu = ParametresRecuDto.ParDefaut; return; }
+            _reglagesRecu = await ParametresApi.GetParametresRecuAsync() ?? ParametresRecuDto.ParDefaut;
+        }
+        catch { _reglagesRecu = ParametresRecuDto.ParDefaut; /* ticket par défaut, toujours imprimable */ }
+    }
+
+    /// <summary>Adresse, téléphone et NIF du client, imprimés sous son nom si le reçu le prévoit.</summary>
+    private List<string> DetailsClient(ClientCommerceDto? c)
+    {
+        if (c is null || !Modules.Actuels.AbonnementPayant || !_reglagesRecu.InfosClient) return new();
+        return new[]
+            {
+                c.Adresse,
+                string.IsNullOrWhiteSpace(c.Telephone) ? null : $"Tél : {c.Telephone}",
+                string.IsNullOrWhiteSpace(c.Nif) ? null : $"NIF : {c.Nif}"
+            }
+            .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList();
+    }
 
     private async Task ResoudreMagasinAsync()
     {

@@ -9,6 +9,8 @@ public interface IParametresCommerceService
     Task<ParametresCommerceDto?> SauvegarderParametresAsync(ParametresCommerceDto parametres);
     Task<List<ProfilActiviteDto>> GetProfilsActiviteAsync();
     Task<ParametresCommerceDto?> AppliquerProfilAsync(string code);
+    Task<ParametresRecuDto?> GetParametresRecuAsync();
+    Task<ParametresRecuDto?> SauvegarderParametresRecuAsync(ParametresRecuDto reglages);
 }
 
 public sealed class ParametresCommerceService : CommerceServiceBase, IParametresCommerceService
@@ -34,5 +36,13 @@ public sealed class ParametresCommerceService : CommerceServiceBase, IParametres
 
     public async Task<ParametresCommerceDto?> AppliquerProfilAsync(string code)
         => await LireAsync<ParametresCommerceDto>(await EnvoyerAsync(HttpMethod.Post, "api/commerce/parametres/appliquer-profil", new { code }));
+
+    // ─── REÇU DE CAISSE ──────────────────────────────────────────────────────
+
+    public async Task<ParametresRecuDto?> GetParametresRecuAsync()
+        => await LireAsync<ParametresRecuDto>(await EnvoyerAsync(HttpMethod.Get, "api/commerce/parametres/recu"));
+
+    public async Task<ParametresRecuDto?> SauvegarderParametresRecuAsync(ParametresRecuDto reglages)
+        => await LireAsync<ParametresRecuDto>(await EnvoyerAsync(HttpMethod.Put, "api/commerce/parametres/recu", reglages));
 
 }

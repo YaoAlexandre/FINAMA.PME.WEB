@@ -14,6 +14,11 @@ public class EntrepriseModel
     public string? Telephone { get; set; }
     public string? NumeroFiscal { get; set; }
     public string? BanqueNom { get; set; }
-    public string? BanqueBIC { get; set; }
+    public string? BanqueBIC { get; set; }              // RIB / numéro de compte
+    public string? BanqueTitulaire { get; set; }
+    public string? BanqueSwift { get; set; }
+    public string? MobileMoney { get; set; }            // un numéro par ligne
+    public string? DocumentEntete { get; set; }         // factures et devis (abonnés payants)
+    public string? DocumentPied { get; set; }
 
 }

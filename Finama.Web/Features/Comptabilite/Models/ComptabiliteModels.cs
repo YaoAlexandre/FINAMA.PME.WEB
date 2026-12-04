@@ -15,16 +15,21 @@ public record FactureDto(
     string? TiersEmail, string? TiersNumeroFiscal, string TiersCode,
     List<LigneFactureDto> Lignes,
     decimal TotalHT, decimal TotalTVA, decimal TotalTTC,
-    decimal MontantRegle, decimal Solde, string? Notes);
+    decimal MontantRegle, decimal Solde, string? Notes,
+    Guid TiersId = default, Guid? FactureOrigineId = null, string? FactureOrigineNumero = null,
+    Guid? AvoirId = null, string? AvoirNumero = null,
+    string? RemplaceNumero = null, string? RemplaceeParNumero = null);
 
 public record LigneFactureDto(
     string Description, decimal Quantite, decimal PrixUnitaireHT,
-    decimal TauxTVA, decimal MontantHT, decimal MontantTVA, decimal MontantTTC);
+    decimal TauxTVA, decimal MontantHT, decimal MontantTVA, decimal MontantTTC,
+    Guid? CompteProduitsId = null);
 
 public record CreerFactureRequest(
     int Type, DateTime DateFacture, DateTime? DateEcheance,
     Guid TiersId, Guid ExerciceId, string? Notes,
-    List<CreerLigneFactureRequest> Lignes);
+    List<CreerLigneFactureRequest> Lignes,
+    bool Brouillon = false);
 
 public record CreerLigneFactureRequest(
     string Description, decimal Quantite,

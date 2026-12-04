@@ -15,6 +15,8 @@
 @inject PermissionsWeb Permissions
 @inject NotificationService Notif
 @inject ImagesArticlesService Images
+@inject ModulesService Modules
+@inject IParametresCommerceService ParametresApi
 
 <div class="pos-wrapper d-flex flex-column bg-light">
     <!-- EN-TÊTE -->
@@ -373,18 +375,81 @@
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerPaiement"></button>
                 </div>
                 <div class="modal-body p-4">
+                    @* Livraison : la vente reste au nom du client, le livreur l'emporte *@
+                    <div class="border rounded-3 p-2 mb-3 @(_livraison ? "border-primary bg-primary-subtle bg-opacity-25" : "")">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="vente-livraison" checked="@_livraison" disabled="@_horsLigne"
+                                   @onchange="e => BasculerLivraison((bool)(e.Value ?? false))" />
+                            <label class="form-check-label fw-semibold" for="vente-livraison">
+                                <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
+                                @if (_horsLigne) { <span class="text-muted fw-normal small">(indisponible hors connexion)</span> }
+                            </label>
+                        </div>
+                        @if (_livraison)
+                        {
+                            @if (_livreurs is null)
+                            {
+                                <div class="small text-muted mt-2"><span class="spinner-border spinner-border-sm me-1"></span>Chargement des livreurs…</div>
+                            }
+                            else if (_livreurs.Count == 0)
+                            {
+                                <div class="small text-muted mt-2">
+                                    Aucun livreur enregistré. Dans <a href="commerce/clients">Clients</a>, créez sa fiche et cochez « C'est un livreur ».
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="row g-2 mt-1">
+                                    <div class="col-12">
+                                        <select class="form-select form-select-sm" value="@_livreurId" @onchange="e => ChoisirLivreur(Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty)">
+                                            <option value="@Guid.Empty">— Choisir le livreur —</option>
+                                            @foreach (var l in _livreurs)
+                                            {
+                                                <option value="@l.Id">@l.Nom@(l.SoldeCredit > 0 ? $" · doit {l.SoldeCredit:N0}" : "")</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <input class="form-control form-control-sm" maxlength="150" placeholder="Lieu / quartier de livraison" @bind="_lieuLivraison" />
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" min="0" class="form-control text-end" placeholder="Frais" title="Frais de livraison (information imprimée sur le ticket, non ajoutée au total)" @bind="_fraisLivraison" />
+                                            <span class="input-group-text">F</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                @if (Livreur is { } lv)
+                                {
+                                    <div class="small text-muted mt-2">
+                                        Si le client paie au livreur, choisissez <strong>Payé au livreur</strong> : le montant s'ajoute à ce que doit @lv.Nom
+                                        (il peut encore prendre <strong>@DisponibleLivreur(lv).ToString("N0")</strong>).
+                                        @if (_client is null) { <span>Recherchez aussi le client pour que son nom figure sur le ticket.</span> }
+                                    </div>
+                                }
+                            }
+                        }
+                    </div>
+
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <button class="btn btn-outline-success" @onclick="() => AjouterPaiement(ModePaiementPos.Especes)"><i class="bi bi-cash me-1"></i>Espèces</button>
                         <button class="btn btn-outline-primary" @onclick="() => AjouterPaiement(ModePaiementPos.Carte)"><i class="bi bi-credit-card me-1"></i>Carte</button>
                         <button class="btn btn-outline-warning" @onclick="() => AjouterPaiement(ModePaiementPos.MobileMoney)"><i class="bi bi-phone me-1"></i>Mobile Money</button>
-                        <button class="btn btn-outline-secondary" disabled="@(_client == null || _horsLigne)" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text me-1"></i>Crédit client</button>
+                        @if (Livreur is not null)
+                        {
+                            <button class="btn btn-outline-info" disabled="@_horsLigne" @onclick="PayerAuLivreur"><i class="bi bi-bicycle me-1"></i>Payé au livreur</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline-secondary" disabled="@(_client == null || _horsLigne)" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text me-1"></i>Crédit client</button>
+                        }
                         <button class="btn btn-outline-secondary" disabled="@(_client == null || _horsLigne)" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => AjouterPaiement(ModePaiementPos.Points)"><i class="bi bi-star me-1"></i>Points</button>
                     </div>
 
                     @foreach (var p in _paiements)
                     {
                         <div class="input-group mb-2" @key="p">
-                            <span class="input-group-text" style="min-width: 130px;">@LibelleMode(p.Mode)</span>
+                            <span class="input-group-text" style="min-width: 130px;">@LibellePaiement(p.Mode)</span>
                             <input type="number" class="form-control font-monospace text-end" min="0" @bind="p.Montant" @bind:event="oninput" />
                             @if (p.Mode == ModePaiementPos.MobileMoney || p.Mode == ModePaiementPos.Carte)
                             {
@@ -403,6 +468,19 @@
                         @if (Rendu > 0)
                         {
                             <div class="d-flex justify-content-between @(RenduPossible ? "text-success" : "text-danger")"><span>Rendu monnaie</span><strong>@Rendu.ToString("N0")</strong></div>
+                        }
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label small fw-semibold mb-1" for="note-ticket">Note sur le ticket <span class="text-muted fw-normal">(facultatif)</span></label>
+                        @if (Modules.Actuels.AbonnementPayant)
+                        {
+                            <input id="note-ticket" class="form-control form-control-sm" maxlength="200" @bind="_noteVente"
+                                   placeholder="Ex : livraison au dépôt de Cocody" />
+                        }
+                        else
+                        {
+                            <VerrouAbonnement Texte="Ajoutez une information libre sur le ticket du client." />
                         }
                     </div>
                 </div>
@@ -531,12 +609,9 @@
     .stock-bas { background: #fff3cd; color: #997404; border: 1px solid #ffe69c; }
     .stock-rupture { background: #f8d7da; color: #b02a37; border: 1px solid #f1aeb5; }
 
-    /* Ticket : caché à l'écran */
-    .ticket-impression { display: none; }
-
+    /* Ticket : caché à l'écran ; mise en forme commune dans finama.css (.ticket-impression) ;
+       format du papier (@@page) posé par TicketImprimable selon la largeur choisie */
     @@media print {
-        @@page { size: 80mm auto; margin: 3mm; }
-
         /* On retire du flux tout ce qui n'est pas le ticket (évite les pages blanches) */
         .sidebar, .topbar, .pos-wrapper, .modal, .rz-notification { display: none !important; }
         .main-content, .page-wrapper { margin: 0 !important; padding: 0 !important; width: auto !important; }
@@ -546,29 +621,7 @@
         .ticket-impression,
         .ticket-impression * { visibility: visible !important; }
 
-        .ticket-impression {
-            display: block !important;
-            position: static;
-            width: 72mm;
-            font-family: "Courier New", monospace;
-            font-size: 11px;
-            line-height: 1.35;
-            color: #000;
-            background: #fff;
-        }
-
-        .t-centre { text-align: center; }
-        .t-logo { display: block; max-width: 40mm; max-height: 22mm; margin: 0 auto 4px; object-fit: contain; filter: grayscale(100%); }
-        .t-titre { font-size: 15px; font-weight: 700; text-transform: uppercase; }
-        .t-gras { font-weight: 700; }
-        .t-petit { font-size: 9px; margin-top: 4px; }
-        .t-sep { border-top: 1px dashed #000; margin: 5px 0; }
-        .t-ligne { display: flex; justify-content: space-between; gap: 6px; }
-        .t-ligne span:last-child { white-space: nowrap; }
-        .t-article { font-weight: 700; overflow-wrap: anywhere; }
-        .t-total { font-size: 13px; font-weight: 700; margin-top: 3px; }
-        .t-qr { width: 22mm; height: 22mm; margin: 4px auto; }
-        .t-qr svg { width: 100%; height: 100%; }
+        .ticket-impression { display: block !important; position: static; }
     }
 </style>
 

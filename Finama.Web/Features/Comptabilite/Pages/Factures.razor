@@ -7,6 +7,7 @@
 @inject ITiersService TiersApi
 @inject NotificationService Notif
 @inject IJSRuntime JS
+@inject ModulesService Modules
 
 <PageTitle>Factures — Finama</PageTitle>
 
@@ -16,9 +17,15 @@
             <h2 class="page-title"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Factures</h2>
             <p class="page-subtitle text-muted">Gestion de vos factures de ventes (clients) et d'achats (fournisseurs)</p>
         </div>
-        <button class="btn btn-primary shadow-sm px-4" @onclick="OuvrirCreation">
-            <i class="bi bi-plus-circle-fill me-2"></i>Nouvelle facture
-        </button>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="form-check form-switch mb-0" title="Les factures annulées et les avoirs sont conservés ; ils sont masqués de la liste courante">
+                <input class="form-check-input" type="checkbox" id="afficher-annulees" checked="@_afficherAnnulees" @onchange="BasculerAnnulees" />
+                <label class="form-check-label small text-muted" for="afficher-annulees">Afficher les annulées et les avoirs</label>
+            </div>
+            <button class="btn btn-primary shadow-sm px-4" @onclick="OuvrirCreation">
+                <i class="bi bi-plus-circle-fill me-2"></i>Nouvelle facture
+            </button>
+        </div>
     </div>
 
     @if (_chargement)
@@ -58,8 +65,27 @@
                         <tbody>
                             @foreach (var f in _factures!.Items)
                             {
-                                <tr class="@(EstEnRetard(f) ? "table-danger-subtle" : "")">
-                                    <td class="ps-4 font-monospace fw-bold text-primary">@f.Numero</td>
+                                <tr class="@(f.Id == _derniereModifiee ? "ligne-modifiee" : EstEnRetard(f) ? "table-danger-subtle" : "")">
+                                    <td class="ps-4 font-monospace fw-bold text-primary">
+                                        @if (f.Statut == "Brouillon")
+                                        {
+                                            <span class="text-muted fst-italic fw-normal">Brouillon</span>
+                                        }
+                                        else
+                                        {
+                                            @f.Numero
+                                        }
+                                        @if (EstAvoir(f)) { <span class="badge bg-info-subtle text-info border border-info-subtle ms-1">Avoir</span> }
+                                        @if (f.Id == _derniereModifiee) { <span class="badge bg-success ms-1">Modifiée</span> }
+                                        @if (!string.IsNullOrEmpty(f.RemplaceNumero))
+                                        {
+                                            <div class="small text-muted fw-normal font-sans">remplace @f.RemplaceNumero</div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(f.RemplaceeParNumero))
+                                        {
+                                            <div class="small text-muted fw-normal">remplacée par @f.RemplaceeParNumero</div>
+                                        }
+                                    </td>
                                     <td>
                                         <div class="fw-bold text-dark">@f.TiersNom</div>
                                         <span class="text-muted small font-monospace">@f.TiersCode</span>
@@ -83,7 +109,11 @@
                                     </td>
                                     <td class="text-end fw-bold">@Fmt(f.TotalTTC, f.EntrepriseDeviseSymbole)</td>
                                     <td class="text-end font-monospace">
-                                        @if (f.Solde > 0)
+                                        @if (f.Statut is "Brouillon" or "Annulee" || EstAvoir(f))
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                        else if (f.Solde > 0)
                                         {
                                             <span class="text-danger fw-bold">@Fmt(f.Solde, f.EntrepriseDeviseSymbole)</span>
                                         }
@@ -127,10 +157,38 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0 p-3 px-4">
-                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-receipt me-2 text-primary fs-4"></i>Facture @_factureDetail.Numero</h5>
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="bi bi-receipt me-2 text-primary fs-4"></i>
+                        @(EstAvoir(_factureDetail) ? "Avoir" : "Facture") @(_factureDetail.Statut == "Brouillon" ? "en brouillon" : _factureDetail.Numero)
+                    </h5>
                     <button type="button" class="btn-close" @onclick="() => _factureDetail = null"></button>
                 </div>
                 <div class="modal-body p-4">
+                    @if (_factureDetail.Statut == "Brouillon")
+                    {
+                        <div class="alert alert-warning small py-2"><i class="bi bi-pencil-square me-1"></i>
+                            Brouillon : modifiable, sans numéro et non comptabilisé. Il reçoit son numéro définitif à l'émission.</div>
+                    }
+                    @if (!string.IsNullOrEmpty(_factureDetail.AvoirNumero))
+                    {
+                        <div class="alert alert-secondary small py-2"><i class="bi bi-x-octagon me-1"></i>
+                            Facture annulée par l'avoir <strong>@_factureDetail.AvoirNumero</strong>@(string.IsNullOrEmpty(_factureDetail.RemplaceeParNumero) ? "." : "")
+                            @if (!string.IsNullOrEmpty(_factureDetail.RemplaceeParNumero))
+                            {
+                                <span> et remplacée par la facture <strong>@_factureDetail.RemplaceeParNumero</strong>.</span>
+                            }
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(_factureDetail.RemplaceNumero))
+                    {
+                        <div class="alert alert-success small py-2"><i class="bi bi-check2-circle me-1"></i>
+                            Facture corrigée : elle remplace la facture <strong>@_factureDetail.RemplaceNumero</strong>, annulée par un avoir.</div>
+                    }
+                    @if (!string.IsNullOrEmpty(_factureDetail.FactureOrigineNumero))
+                    {
+                        <div class="alert alert-info small py-2"><i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Cet avoir annule la facture <strong>@_factureDetail.FactureOrigineNumero</strong>.</div>
+                    }
                     <div class="row g-3 p-3 bg-light rounded border mb-4 small">
                         <div class="col-6 col-md-3">
                             <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Partenaire</span>
@@ -188,21 +246,62 @@
                                     <span class="font-monospace text-dark">@Fmt(_factureDetail.TotalTVA, _factureDetail.EntrepriseDeviseSymbole)</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold text-dark">Net à Payer (TTC) :</span>
+                                    <span class="fw-bold text-dark">@(EstAvoir(_factureDetail) ? "Montant de l'avoir (TTC) :" : "Net à Payer (TTC) :")</span>
                                     <span class="fs-5 fw-bold text-primary font-monospace">@Fmt(_factureDetail.TotalTTC, _factureDetail.EntrepriseDeviseSymbole)</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <ReglementsFacture FactureId="@_factureDetail.Id"
-                                       Solde="@_factureDetail.Solde"
-                                       Devise="@_factureDetail.EntrepriseDeviseSymbole"
-                                       PeutRegler="@(_factureDetail.Statut is not ("Brouillon" or "Annulee"))"
-                                       OnChange="ApresReglement" />
+                    @* Règlements : seulement pour une facture émise (ni brouillon, ni annulée, ni avoir) *@
+                    @if (_factureDetail.Statut is not ("Brouillon" or "Annulee") && !EstAvoir(_factureDetail))
+                    {
+                        <ReglementsFacture FactureId="@_factureDetail.Id"
+                                           Solde="@_factureDetail.Solde"
+                                           Devise="@_factureDetail.EntrepriseDeviseSymbole"
+                                           PeutRegler="true"
+                                           OnChange="ApresReglement" />
+                    }
+                    @if (PeutAnnuler(_factureDetail) && !Modules.Actuels.AbonnementPayant)
+                    {
+                        <VerrouAbonnement Classe="mt-3" Texte="Corrigez ou annulez une facture déjà émise." />
+                    }
+                    @if (_factureDetail.Statut == "Brouillon" && !Modules.Actuels.AbonnementPayant)
+                    {
+                        <VerrouAbonnement Classe="mt-3" Texte="Modifiez ou supprimez vos brouillons de facture." />
+                    }
                 </div>
-                <div class="modal-footer bg-light border-0 p-3">
-                    <button class="btn btn-light px-3 fw-semibold border" @onclick="() => _factureDetail = null">Fermer</button>
-                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="() => TelechargerPdf(_factureDetail.Id)"><i class="bi bi-file-earmark-pdf me-1"></i> Imprimer PDF</button>
+                <div class="modal-footer bg-light border-0 p-3 flex-wrap gap-2">
+                    @if (_factureDetail.Statut == "Brouillon")
+                    {
+                        @if (Modules.Actuels.AbonnementPayant)
+                        {
+                            <button class="btn btn-outline-danger me-auto" @onclick="() => SupprimerBrouillon(_factureDetail)" disabled="@_actionEnCours">
+                                <i class="bi bi-trash3 me-1"></i>Supprimer
+                            </button>
+                            <button class="btn btn-outline-secondary" @onclick="() => OuvrirModification(_factureDetail)" disabled="@_actionEnCours">
+                                <i class="bi bi-pencil me-1"></i>Modifier
+                            </button>
+                        }
+                        <button class="btn btn-success fw-bold" @onclick="() => Emettre(_factureDetail)" disabled="@_actionEnCours">
+                            <i class="bi bi-send-check me-1"></i>Émettre la facture
+                        </button>
+                    }
+                    else
+                    {
+                        @if (PeutAnnuler(_factureDetail) && Modules.Actuels.AbonnementPayant)
+                        {
+                            <button class="btn btn-outline-danger me-auto" @onclick="() => DemanderAvoir(_factureDetail)" disabled="@_actionEnCours"
+                                    title="Annule la facture par un avoir, sans la remplacer">
+                                <i class="bi bi-x-circle me-1"></i>Annuler la facture
+                            </button>
+                            <button class="btn btn-warning fw-semibold" @onclick="() => OuvrirCorrection(_factureDetail)" disabled="@_actionEnCours"
+                                    title="Ouvre la facture pour la modifier ; l'ancienne est remplacée quand vous validez">
+                                <i class="bi bi-pencil-square me-1"></i>Corriger
+                            </button>
+                        }
+                        <button class="btn btn-light px-3 fw-semibold border" @onclick="() => _factureDetail = null">Fermer</button>
+                    }
+                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="() => TelechargerPdf(_factureDetail.Id)"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</button>
                 </div>
             </div>
         </div>
@@ -215,10 +314,19 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0 p-3 px-4">
-                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle-fill text-primary me-2 fs-4"></i>Émission d'une nouvelle pièce</h5>
-                    <button type="button" class="btn-close" @onclick="() => _creationOuverte = false"></button>
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle-fill text-primary me-2 fs-4"></i>@TitreFormulaire</h5>
+                    <button type="button" class="btn-close" @onclick="FermerFormulaire"></button>
                 </div>
                 <div class="modal-body p-4" style="max-height: 65vh; overflow-y: auto;">
+                    @if (_cCorrection is not null)
+                    {
+                        <div class="alert alert-warning small py-2 mb-3">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Modifiez ce qui est faux puis cliquez sur <strong>« Valider la correction »</strong> : la facture
+                            <strong>@_cCorrection.Numero</strong> sera annulée par un avoir et remplacée par cette nouvelle facture.
+                            Si vous fermez ce formulaire, <strong>rien n'est changé</strong>.
+                        </div>
+                    }
                     @if (!string.IsNullOrEmpty(_erreur))
                     {
                         <div class="alert alert-danger border-0 shadow-sm small py-2 mb-3"><i class="bi bi-exclamation-octagon-fill me-2"></i> @_erreur</div>
@@ -301,18 +409,36 @@
                         }
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-0 p-3">
-                    <button class="btn btn-light px-3 fw-semibold border" @onclick="() => _creationOuverte = false">Annuler</button>
-                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="CreerFacture" disabled="@_sauvegarde">
+                <div class="modal-footer bg-light border-0 p-3 flex-wrap gap-2">
+                    <button class="btn btn-light px-3 fw-semibold border me-auto" @onclick="FermerFormulaire">
+                        @(_cCorrection is null ? "Annuler" : "Abandonner la correction")
+                    </button>
+                    @if (_cCorrection is not null)
+                    {
+                        @* Correction : pas de brouillon, la nouvelle facture remplace l'ancienne à la validation *@
+                    }
+                    else if (Modules.Actuels.AbonnementPayant)
+                    {
+                        <button class="btn btn-outline-secondary px-3 fw-semibold" @onclick="() => CreerFacture(brouillon: true)" disabled="@_sauvegarde"
+                                title="Enregistrée sans numéro, modifiable jusqu'à son émission">
+                            <i class="bi bi-pencil-square me-1"></i>@(_cEditionId is null ? "Enregistrer en brouillon" : "Enregistrer le brouillon")
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-secondary px-3 fw-semibold" disabled title="Disponible avec l'abonnement">
+                            <i class="bi bi-lock-fill me-1"></i>Enregistrer en brouillon
+                        </button>
+                    }
+                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="() => CreerFacture(brouillon: false)" disabled="@_sauvegarde">
                         @if (_sauvegarde)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                    
                             <span>Validation...</span>
                         }
                         else
                         {
-                            <span><i class="bi bi-check-circle-fill me-1"></i> Émettre la pièce</span>
+                            <span><i class="bi bi-check-circle-fill me-1"></i> @(_cCorrection is null ? "Émettre la pièce" : "Valider la correction")</span>
                         }
                     </button>
                 </div>
@@ -320,6 +446,35 @@
         </div>
     </div>
 }
+
+@if (_avoirCible is not null)
+{
+    <div class="modal fade show finama-adjusted-modal" tabindex="-1" style="background: rgba(0,0,0,0.5); display:block; z-index: 1065;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-body p-4">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-arrow-counterclockwise text-danger me-2"></i>Annuler la facture @_avoirCible.Numero</h5>
+                    <p class="text-muted small">
+                        Finama crée un <strong>avoir</strong> du même montant (@Fmt(_avoirCible.TotalTTC, _avoirCible.EntrepriseDeviseSymbole)),
+                        relié à cette facture (et, si la liaison comptable est active, l'écriture inverse). La facture reste dans l'historique, au statut « Annulée ».
+                        Vous pourrez ensuite créer une nouvelle facture correcte.
+                    </p>
+                    <label class="form-label small fw-semibold" for="motif-avoir">Motif (facultatif, imprimé sur l'avoir)</label>
+                    <input id="motif-avoir" class="form-control" maxlength="200" @bind="_motifAvoir" placeholder="Ex : erreur de quantité" />
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button class="btn btn-light border" @onclick="() => _avoirCible = null" disabled="@_actionEnCours">Retour</button>
+                        <button class="btn btn-danger fw-bold" @onclick="ConfirmerAvoir" disabled="@_actionEnCours">
+                            @if (_actionEnCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                            Créer l'avoir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
 
 <style>
     /* 🌟 LE STYLE DE CENTRAGE INTELLIGENT POUR FINAMA 🌟 */
@@ -334,6 +489,10 @@
         font-size: 0.72rem;
         padding: 0.25rem 0.4rem;
     }
+
+    /* Facture qui vient d'être créée ou corrigée */
+    .ligne-modifiee > td { background: rgba(25, 135, 84, .12) !important; }
+    .ligne-modifiee > td:first-child { box-shadow: inset 4px 0 0 #198754; }
 
     .text-xs {
         font-size: 0.7rem;
@@ -363,6 +522,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Modules.ChargerAsync();
         _exerciceCourant = await ExercicesApi.GetExerciceCourantAsync();
         await ChargerAsync();
 
@@ -381,13 +541,13 @@
         _chargement = true;
         try
         {
-            var resultat = await FacturesApi.GetFacturesAsync(_page, _taille);
+            var resultat = await FacturesApi.GetFacturesAsync(_page, _taille, _afficherAnnulees);
 
             // Page devenue vide : retour à la dernière page valide
             if (resultat is { TotalPages: > 0 } && _page > resultat.TotalPages)
             {
                 _page = resultat.TotalPages;
-                resultat = await FacturesApi.GetFacturesAsync(_page, _taille);
+                resultat = await FacturesApi.GetFacturesAsync(_page, _taille, _afficherAnnulees);
             }
 
             _factures = resultat;
@@ -404,6 +564,7 @@
 
     private async Task OuvrirCreation()
     {
+        _cEditionId = null;
         _cType = "0";
         await ChargerTiersParNatureAsync("Client");
         _cTiersId = "";
@@ -462,7 +623,7 @@
         }
     }
 
-    private async Task CreerFacture()
+    private async Task CreerFacture(bool brouillon)
     {
         if (string.IsNullOrEmpty(_cTiersId)) { _erreur = "Sélectionnez un partenaire d'affaires (tiers)."; return; }
         if (!_cLignes.Any() || _cLignes.Any(l => string.IsNullOrWhiteSpace(l.Description))) { _erreur = "Chaque ligne ajoutée doit comporter une désignation valide."; return; }
@@ -471,7 +632,7 @@
         _sauvegarde = true; _erreur = "";
         try
         {
-            await FacturesApi.CreerFactureAsync(new CreerFactureRequest(
+            var requete = new CreerFactureRequest(
                 Type: int.Parse(_cType),
                 DateFacture: _cDateFacture,
                 DateEcheance: _cDateEcheance,
@@ -482,15 +643,171 @@
                     Description: l.Description,
                     Quantite: l.Quantite,
                     PrixUnitaireHT: l.PrixHT,
-                    TauxTVA: l.TauxTVA)).ToList()
-            ));
+                    TauxTVA: l.TauxTVA,
+                    CompteProduitsId: l.CompteProduitsId)).ToList(),
+                Brouillon: brouillon);
+
+            if (_cCorrection is { } ancienne)
+            {
+                // Correction : avoir sur l'ancienne + nouvelle facture, en une seule opération côté API
+                var nouvelle = await FacturesApi.CorrigerAsync(ancienne.Id, requete with { Brouillon = false });
+                Notif.Succes($"La facture {ancienne.Numero} est remplacée par la facture {nouvelle?.Numero}.", "Facture corrigée");
+                _cCorrection = null;
+                _afficherApres = nouvelle;   // la facture corrigée s'ouvre et reste repérée dans la liste
+            }
+            else if (_cEditionId is { } id)
+            {
+                // Brouillon existant : enregistré, puis émis si demandé
+                var maj = await FacturesApi.ModifierBrouillonAsync(id, requete);
+                if (!brouillon) maj = await FacturesApi.EmettreAsync(id);
+                Notif.Succes(brouillon ? "Le brouillon a été mis à jour." : $"La facture {maj?.Numero} a été émise.",
+                    brouillon ? "Brouillon enregistré" : "Facture émise");
+                _derniereModifiee = maj?.Id;
+            }
+            else
+            {
+                var creee = await FacturesApi.CreerFactureAsync(requete);
+                Notif.Succes(brouillon
+                        ? "Le brouillon est enregistré. Vous pourrez le modifier puis l'émettre."
+                        : $"La facture {creee?.Numero} a été enregistrée. Retrouvez-la en tête de liste.",
+                    brouillon ? "Brouillon enregistré" : "Facture créée");
+                _derniereModifiee = creee?.Id;
+            }
+
             _creationOuverte = false;
+            _cEditionId = null;
             _page = 1;
-            Notif.Succes("La facture a été enregistrée. Retrouvez-la en tête de liste.", "Facture créée");
+            await ChargerAsync();
+
+            // Correction : la nouvelle facture s'ouvre (avec « remplace FA-… ») et reste surlignée dans la liste
+            if (_afficherApres is { } aOuvrir)
+            {
+                _derniereModifiee = aOuvrir.Id;
+                _factureDetail = _factures?.Items.FirstOrDefault(x => x.Id == aOuvrir.Id) ?? aOuvrir;
+                _afficherApres = null;
+            }
+        }
+        catch (Exception ex) { Notif.Erreur(ex.Message, "Enregistrement impossible"); }
+        finally { _sauvegarde = false; }
+    }
+
+    // ── Brouillon et avoir ──
+    private ConfirmDialog _confirm = default!;
+    private bool _afficherAnnulees;          // liste courante : annulées et avoirs masqués
+    private Guid? _derniereModifiee;         // surlignée dans la liste après création / correction
+    private FactureDto? _afficherApres;      // facture à ouvrir après rechargement
+
+    private async Task BasculerAnnulees(ChangeEventArgs e)
+    {
+        _afficherAnnulees = e.Value is true;
+        _page = 1;
+        await ChargerAsync();
+    }
+    private Guid? _cEditionId;
+    private bool _actionEnCours;
+    private FactureDto? _avoirCible;
+    private string? _motifAvoir;
+
+    private static bool EstAvoir(FactureDto f) => f.Type is "AvoirVente" or "AvoirAchat";
+
+    /// <summary>Facture émise sans règlement : annulable par un avoir.</summary>
+    private static bool PeutAnnuler(FactureDto f)
+        => !EstAvoir(f) && f.Statut == "Emise" && f.MontantRegle == 0;
+
+    private FactureDto? _cCorrection;   // facture émise en cours de correction
+
+    private string TitreFormulaire => _cCorrection is not null ? $"Corriger la facture {_cCorrection.Numero}"
+        : _cEditionId is null ? "Émission d'une nouvelle pièce" : "Modifier le brouillon";
+
+    /// <summary>Fermer sans valider : aucune facture n'est modifiée ni annulée.</summary>
+    private void FermerFormulaire()
+    {
+        _creationOuverte = false;
+        _cCorrection = null;
+        _cEditionId = null;
+    }
+
+    /// <summary>Formulaire prérempli avec la facture émise ; rien n'est annulé avant « Valider la correction ».</summary>
+    private async Task OuvrirCorrection(FactureDto f)
+    {
+        await OuvrirModification(f);
+        _cEditionId = null;
+        _cCorrection = f;
+    }
+
+    private async Task OuvrirModification(FactureDto f)
+    {
+        _cCorrection = null;
+        _cEditionId = f.Id;
+        _cType = f.Type == "Achat" ? "1" : "0";
+        await ChargerTiersParNatureAsync(_cType == "0" ? "Client" : "Fournisseur");
+        _cTiersId = f.TiersId == Guid.Empty ? "" : f.TiersId.ToString();
+        _cDateFacture = f.DateFacture;
+        _cDateEcheance = f.DateEcheance;
+        _cNotes = f.Notes;
+        _cLignes = f.Lignes.Select(l => new LigneForm
+        {
+            Description = l.Description, Quantite = l.Quantite, PrixHT = l.PrixUnitaireHT,
+            TauxTVA = l.TauxTVA, CompteProduitsId = l.CompteProduitsId
+        }).ToList();
+        _erreur = "";
+        _factureDetail = null;
+        _creationOuverte = true;
+    }
+
+    private async Task SupprimerBrouillon(FactureDto f)
+    {
+        if (!await _confirm.DemanderAsync("Le brouillon sera supprimé. Aucune facture émise n'est concernée.", "Supprimer ce brouillon ?", "Supprimer")) return;
+        _actionEnCours = true;
+        try
+        {
+            await FacturesApi.SupprimerBrouillonAsync(f.Id);
+            _factureDetail = null;
+            Notif.Succes("Le brouillon a été supprimé.", "Brouillon supprimé");
             await ChargerAsync();
         }
-        catch (Exception ex) { Notif.Erreur(ex.Message, "Création impossible"); }
-        finally { _sauvegarde = false; }
+        catch (Exception ex) { Notif.Erreur(ex.Message, "Suppression impossible"); }
+        finally { _actionEnCours = false; }
+    }
+
+    private async Task Emettre(FactureDto f)
+    {
+        if (!await _confirm.DemanderAsync(
+                $"La facture reçoit son numéro définitif et ne pourra plus être modifiée (seulement annulée par un avoir). Total : {Fmt(f.TotalTTC, f.EntrepriseDeviseSymbole)}.",
+                "Émettre cette facture ?", "Émettre")) return;
+        _actionEnCours = true;
+        try
+        {
+            var emise = await FacturesApi.EmettreAsync(f.Id);
+            Notif.Succes($"La facture {emise?.Numero} a été émise.", "Facture émise");
+            await ChargerAsync();
+            _factureDetail = emise;
+        }
+        catch (Exception ex) { Notif.Erreur(ex.Message, "Émission impossible"); }
+        finally { _actionEnCours = false; }
+    }
+
+    private void DemanderAvoir(FactureDto f)
+    {
+        _avoirCible = f;
+        _motifAvoir = null;
+    }
+
+    private async Task ConfirmerAvoir()
+    {
+        if (_avoirCible is null) return;
+        _actionEnCours = true;
+        try
+        {
+            var avoir = await FacturesApi.AnnulerParAvoirAsync(_avoirCible.Id, _motifAvoir);
+            Notif.Succes($"La facture {_avoirCible.Numero} est annulée (avoir {avoir?.Numero}). Retrouvez-les avec « Afficher les annulées et les avoirs ».",
+                "Facture annulée");
+            _avoirCible = null;
+            _factureDetail = null;
+            await ChargerAsync();
+        }
+        catch (Exception ex) { Notif.Erreur(ex.Message, "Annulation impossible"); }
+        finally { _actionEnCours = false; }
     }
 
     private string ObtenirBadgeStatut(string statut) => statut.ToLower() switch
@@ -534,5 +851,6 @@
         public decimal Quantite { get; set; } = 1;
         public decimal PrixHT { get; set; } = 0;
         public decimal TauxTVA { get; set; } = 18;
+        public Guid? CompteProduitsId { get; set; }
     }
 }

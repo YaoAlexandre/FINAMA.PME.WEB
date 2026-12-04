@@ -801,3 +801,34 @@ body {
     display: inline-block;
     margin-right: 5px;
 }
+/* ─── Ticket de caisse (impression et aperçu) ─────────────────────────────────
+   Largeur et taille du texte : variables posées par TicketImprimable (réglages du reçu).
+   Police sans empattement, épaisse et noire : lisible sur imprimante thermique. */
+.ticket-impression { display: none; }
+.ticket-impression.ticket-apercu { display: block; box-shadow: 0 2px 12px rgba(0,0,0,.15); padding: 4mm 3mm; margin: 0 auto; }
+.ticket-impression {
+    width: var(--t-largeur, 74mm);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: var(--t-taille, 12.5px);
+    font-weight: 600;
+    line-height: 1.35;
+    color: #000;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.ticket-impression .t-centre { text-align: center; }
+.ticket-impression .t-droite { text-align: right; }
+.ticket-impression .t-logo { display: block; max-width: 70%; max-height: 22mm; margin: 0 auto 4px; object-fit: contain; filter: grayscale(100%) contrast(1.4); }
+.ticket-impression .t-titre { font-size: 1.3em; font-weight: 800; text-transform: uppercase; }
+.ticket-impression .t-gras { font-weight: 800; }
+.ticket-impression .t-petit { font-size: .82em; margin-top: 4px; }
+.ticket-impression .t-note { font-style: italic; overflow-wrap: anywhere; }
+.ticket-impression .t-sep { border-top: 1.5px dashed #000; margin: 5px 0; }
+.ticket-impression .t-ligne { display: flex; justify-content: space-between; gap: 6px; }
+.ticket-impression .t-ligne span:last-child { white-space: nowrap; }
+.ticket-impression .t-article { font-weight: 800; overflow-wrap: anywhere; }
+.ticket-impression .t-total { font-size: 1.25em; font-weight: 800; margin-top: 3px; }
+.ticket-impression .t-qr { width: 22mm; height: 22mm; margin: 4px auto; }
+.ticket-impression .t-qr svg { width: 100%; height: 100%; }
+.apercu-ticket-fond { background: repeating-linear-gradient(45deg, rgba(0,0,0,.03) 0 10px, transparent 10px 20px); border-radius: 12px; padding: 16px 8px; overflow-x: auto; }

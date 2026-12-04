@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IEntrepriseService EntrepriseApi
 @inject NotificationService Notif
+@inject ModulesService Modules
 
 <PageTitle>Mon Entreprise — Finama</PageTitle>
 
@@ -130,13 +131,68 @@ else
                             <span class="text-muted small d-block mb-1"><i class="bi bi-card-text text-success me-1"></i>N° Identifiant Fiscal</span>
                             <strong class="text-dark font-monospace">@Valeur(_entreprise.NumeroFiscal)</strong>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coordonnées de paiement : imprimées sur les factures et les devis -->
+    <div class="row g-4 mt-2">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-bank text-secondary me-2"></i>Coordonnées de paiement</h5>
+                    <span class="small text-muted">Imprimées sur vos factures et devis</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-bank text-warning me-1"></i>Banque / Moyen de paiement</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-bank text-warning me-1"></i>Banque</span>
                             <strong class="text-dark">@Valeur(_entreprise.BanqueNom)</strong>
                         </div>
-                        <div class="col-12">
+                        <div class="col-12 col-md-6">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-person text-secondary me-1"></i>Titulaire du compte</span>
+                            <strong class="text-dark">@Valeur(_entreprise.BanqueTitulaire)</strong>
+                        </div>
+                        <div class="col-12 col-md-8">
                             <span class="text-muted small d-block mb-1"><i class="bi bi-credit-card text-primary me-1"></i>RIB / Numéro de compte</span>
-                            <strong class="text-dark font-monospace">@Valeur(_entreprise.BanqueBIC)</strong>
+                            <strong class="text-dark font-monospace text-break">@Valeur(_entreprise.BanqueBIC)</strong>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-globe text-info me-1"></i>Code SWIFT / BIC</span>
+                            <strong class="text-dark font-monospace">@Valeur(_entreprise.BanqueSwift)</strong>
+                        </div>
+                        <div class="col-12">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-phone text-success me-1"></i>Mobile Money</span>
+                            <strong class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.MobileMoney)</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- En-tête et pied de page des factures et devis (abonnés payants) -->
+    <div class="row g-4 mt-2">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom border-light">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-layout-text-window text-secondary me-2"></i>En-tête et pied de page des factures et devis</h5>
+                </div>
+                <div class="card-body">
+                    @if (!Modules.Actuels.AbonnementPayant)
+                    {
+                        <VerrouAbonnement Classe="mb-3" Texte="Ajoutez vos propres textes en haut et en bas de vos factures et devis (RCCM, slogan, conditions de paiement…)." />
+                    }
+                    <div class="row g-4">
+                        <div class="col-12 col-md-6">
+                            <span class="text-muted small d-block mb-1">En-tête (sous vos coordonnées)</span>
+                            <span class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.DocumentEntete, "Aucun")</span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <span class="text-muted small d-block mb-1">Pied de page</span>
+                            <span class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.DocumentPied, "Aucun")</span>
                         </div>
                     </div>
                 </div>
@@ -163,14 +219,15 @@ else
 @if (_estVisible && _edition is not null)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 1060;">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0">
                     <h5 class="fw-bold modal-title"><i class="bi bi-pencil-square me-2"></i>Coordonnées de Facturation</h5>
                     <button type="button" class="btn-close" @onclick="FermerModal" disabled="@_enregistrement"></button>
                 </div>
 
-                <EditForm Model="_edition" OnValidSubmit="Sauvegarder">
+                @* Le formulaire enveloppe corps + pied : flex pour que seul le corps défile (modal-dialog-scrollable) *@
+                <EditForm Model="_edition" OnValidSubmit="Sauvegarder" class="d-flex flex-column" style="min-height: 0; overflow: hidden;">
                     <DataAnnotationsValidator />
                     <div class="modal-body p-4">
                         <h6 class="text-primary fw-bold mb-3"><i class="bi bi-building me-2"></i>Informations générales</h6>
@@ -205,15 +262,56 @@ else
                                 <input class="form-control font-monospace" value="@_edition.DeviseBase" disabled />
                                 <div class="form-text">Fixée à la création : la changer fausserait les montants déjà enregistrés.</div>
                             </div>
+                        </div>
+
+                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-bank me-2"></i>Coordonnées de paiement</h6>
+                        <p class="small text-muted mb-3">Imprimées sur vos factures et devis. Laissez vide ce que vous n'utilisez pas.</p>
+                        <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Banque / Moyen de paiement</label>
-                                <input class="form-control" @bind="_edition.BanqueNom" placeholder="Ex. : Ecobank, Flooz, T-Money" />
+                                <label class="form-label small fw-bold">Banque</label>
+                                <input class="form-control" maxlength="150" @bind="_edition.BanqueNom" placeholder="Nom de votre banque" />
                             </div>
                             <div class="col-md-6">
+                                <label class="form-label small fw-bold">Titulaire du compte</label>
+                                <input class="form-control" maxlength="150" @bind="_edition.BanqueTitulaire" placeholder="Nom inscrit sur le compte" />
+                            </div>
+                            <div class="col-md-8">
                                 <label class="form-label small fw-bold">RIB / Numéro de compte</label>
-                                <input class="form-control font-monospace" @bind="_edition.BanqueBIC" />
+                                <input class="form-control font-monospace" maxlength="60" @bind="_edition.BanqueBIC" placeholder="Ex. : CI008 01001 012345678901 23" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Code SWIFT / BIC</label>
+                                <input class="form-control font-monospace text-uppercase" maxlength="20" @bind="_edition.BanqueSwift" placeholder="Ex. : ABCDCIAB" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Numéros Mobile Money</label>
+                                <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.MobileMoney"
+                                          placeholder="Un numéro par ligne, par exemple :&#10;Orange Money : 07 00 00 00 00&#10;Wave : 05 00 00 00 00"></textarea>
+                                <div class="form-text">Un numéro par ligne (6 au maximum).</div>
                             </div>
                         </div>
+
+                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-layout-text-window me-2"></i>En-tête et pied de page des factures et devis</h6>
+                        @if (!Modules.Actuels.AbonnementPayant)
+                        {
+                            <VerrouAbonnement Classe="my-2" Texte="Ajoutez vos propres textes en haut et en bas de vos factures et devis." />
+                        }
+                        <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">En-tête</label>
+                                    <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.DocumentEntete"
+                                              placeholder="Ex. : RCCM CI-ABJ-2024-B-12345&#10;Produits naturels et locaux"></textarea>
+                                    <div class="form-text">Sous vos coordonnées, en haut du document.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Pied de page</label>
+                                    <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.DocumentPied"
+                                              placeholder="Ex. : Paiement à 30 jours. Merci de votre confiance !"></textarea>
+                                    <div class="form-text">En bas de chaque page. 6 lignes au maximum.</div>
+                                </div>
+                            </div>
+                        </fieldset>
                     </div>
                     <div class="modal-footer border-0">
                         <button type="button" class="btn btn-light" @onclick="FermerModal" disabled="@_enregistrement">Annuler</button>
@@ -235,7 +333,11 @@ else
     private bool _estVisible;
     private bool _enregistrement;
 
-    protected override async Task OnInitializedAsync() => await ChargerDonnees();
+    protected override async Task OnInitializedAsync()
+    {
+        await Modules.ChargerAsync();
+        await ChargerDonnees();
+    }
 
     private async Task ChargerDonnees()
     {
