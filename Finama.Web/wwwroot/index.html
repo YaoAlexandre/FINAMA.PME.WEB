@@ -531,6 +531,8 @@
             document.body.removeChild(link);
         };
 
+        window.finamaDefilerVers = (id) => document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
+
         window.downloadPdf = (base64String, fileName) => {
             const byteCharacters = atob(base64String);
             const byteNumbers = new Array(byteCharacters.length);

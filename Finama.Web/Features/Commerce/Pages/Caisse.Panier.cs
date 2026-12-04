@@ -91,6 +91,7 @@ public partial class Caisse
     {
         _panier.Clear();
         _client = null;
+        _livreurChoisiCommeClient = null;
         ReinitialiserLivraison();
     }
 
@@ -108,9 +109,12 @@ public partial class Caisse
 
     private void ChoisirClient(ClientCommerceDto c)
     {
-        _client = c;
         _afficherResultatsClient = false;
         _rechercheClient = "";
+        // Un livreur choisi comme client : on demande d'abord s'il livre ou s'il achète pour lui
+        if (c.EstLivreur && !_horsLigne) { _livreurChoisiCommeClient = c; return; }
+        _livreurChoisiCommeClient = null;
+        _client = c;
     }
 
     private void RetirerClient()

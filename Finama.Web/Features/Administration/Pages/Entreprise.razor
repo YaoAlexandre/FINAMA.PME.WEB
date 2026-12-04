@@ -178,13 +178,33 @@ else
         <div class="col-12">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3 border-bottom border-light">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-layout-text-window text-secondary me-2"></i>En-tête et pied de page des factures et devis</h5>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-layout-text-window text-secondary me-2"></i>Personnalisation des factures et devis</h5>
                 </div>
                 <div class="card-body">
                     @if (!Modules.Actuels.AbonnementPayant)
                     {
-                        <VerrouAbonnement Classe="mb-3" Texte="Ajoutez vos propres textes en haut et en bas de vos factures et devis (RCCM, slogan, conditions de paiement…)." />
+                        <VerrouAbonnement Classe="mb-3" Texte="Votre couleur, votre numérotation des devis et vos propres textes en haut et en bas de vos factures et devis (RCCM, slogan, conditions de paiement…)." />
                     }
+                    <div class="row g-4 mb-2">
+                        <div class="col-12 col-md-6">
+                            <span class="text-muted small d-block mb-1">Couleur des documents</span>
+                            @if (string.IsNullOrWhiteSpace(_entreprise.DocumentCouleur))
+                            {
+                                <span class="text-dark">Par défaut (bleu pour les factures, vert pour les devis)</span>
+                            }
+                            else
+                            {
+                                <span class="d-inline-flex align-items-center gap-2 text-dark">
+                                    <span class="rounded border" style="width: 22px; height: 22px; background: @_entreprise.DocumentCouleur;"></span>
+                                    <span class="font-monospace">@_entreprise.DocumentCouleur</span>
+                                </span>
+                            }
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <span class="text-muted small d-block mb-1">Prochain numéro de devis</span>
+                            <span class="text-dark font-monospace fw-bold">@(Modules.Actuels.AbonnementPayant ? _entreprise.DevisExemple : $"DEV-{DateTime.Today.Year}-{_entreprise.DevisProchainNumero:D4}")</span>
+                        </div>
+                    </div>
                     <div class="row g-4">
                         <div class="col-12 col-md-6">
                             <span class="text-muted small d-block mb-1">En-tête (sous vos coordonnées)</span>
@@ -286,22 +306,63 @@ else
                             <div class="col-12">
                                 <label class="form-label small fw-bold">Numéros Mobile Money</label>
                                 <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.MobileMoney"
-                                          placeholder="Un numéro par ligne, par exemple :&#10;Orange Money : 07 00 00 00 00&#10;Wave : 05 00 00 00 00"></textarea>
+                                          placeholder="@ExempleMobileMoney"></textarea>
                                 <div class="form-text">Un numéro par ligne (6 au maximum).</div>
                             </div>
                         </div>
 
-                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-layout-text-window me-2"></i>En-tête et pied de page des factures et devis</h6>
+                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-layout-text-window me-2"></i>Personnalisation des factures et devis</h6>
                         @if (!Modules.Actuels.AbonnementPayant)
                         {
-                            <VerrouAbonnement Classe="my-2" Texte="Ajoutez vos propres textes en haut et en bas de vos factures et devis." />
+                            <VerrouAbonnement Classe="my-2" Texte="Votre couleur, votre numérotation des devis, vos textes en haut et en bas des documents." />
                         }
                         <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-bold">Couleur des documents</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="color" class="form-control form-control-color flex-shrink-0" style="width: 3rem;" value="@(_edition.DocumentCouleur ?? "#185FA5")"
+                                               @onchange="e => _edition.DocumentCouleur = e.Value?.ToString()?.ToUpperInvariant()" title="Choisir la couleur" />
+                                        <span class="font-monospace small">@(_edition.DocumentCouleur ?? "Par défaut")</span>
+                                        @if (_edition.DocumentCouleur != null)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link p-0" @onclick="() => _edition.DocumentCouleur = null">Par défaut</button>
+                                        }
+                                    </div>
+                                    <div class="form-text">Titres, bandeaux et totaux. Choisissez une couleur assez foncée (texte blanc dessus).</div>
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-bold">Numérotation des devis</label>
+                                    <div class="row g-2">
+                                        <div class="col-5">
+                                            <input class="form-control form-control-sm text-uppercase font-monospace" maxlength="12" placeholder="DEV"
+                                                   @bind="_edition.DevisPrefixe" @bind:event="oninput" title="Préfixe" />
+                                            <div class="form-text">Préfixe</div>
+                                        </div>
+                                        <div class="col-3">
+                                            <select class="form-select form-select-sm" @bind="_edition.DevisChiffres" title="Nombre de chiffres">
+                                                @for (var n = 3; n <= 6; n++) { <option value="@n">@n chiffres</option> }
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <input type="number" min="1" class="form-control form-control-sm text-end" @bind="_edition.DevisProchainNumero" title="Prochain numéro" />
+                                            <div class="form-text">Prochain n°</div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="devis-annee" @bind="_edition.DevisAvecAnnee" />
+                                                <label class="form-check-label small" for="devis-annee">Inclure l'année (le compteur repart à 1 chaque année)</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="small mt-1">Prochain devis : <strong class="font-monospace">@ApercuNumeroDevis</strong></div>
+                                </div>
+                            </div>
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold">En-tête</label>
                                     <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.DocumentEntete"
-                                              placeholder="Ex. : RCCM CI-ABJ-2024-B-12345&#10;Produits naturels et locaux"></textarea>
+                                              placeholder="@ExempleEntete"></textarea>
                                     <div class="form-text">Sous vos coordonnées, en haut du document.</div>
                                 </div>
                                 <div class="col-md-6">
@@ -332,6 +393,22 @@ else
     private bool _chargement = true;
     private bool _estVisible;
     private bool _enregistrement;
+
+    // Exemples sur plusieurs lignes (un « &#10; » dans l'attribut s'afficherait tel quel)
+    private const string ExempleMobileMoney = "Un numéro par ligne, par exemple :\nOrange Money : 07 00 00 00 00\nWave : 05 00 00 00 00";
+    private const string ExempleEntete = "Ex. : RCCM CI-ABJ-2024-B-12345\nProduits naturels et locaux";
+
+    /// <summary>Numéro qu'aura le prochain devis avec les réglages en cours de saisie.</summary>
+    private string ApercuNumeroDevis
+    {
+        get
+        {
+            if (_edition is null) return "";
+            var prefixe = string.IsNullOrWhiteSpace(_edition.DevisPrefixe) ? "DEV" : _edition.DevisPrefixe.Trim().ToUpperInvariant();
+            var compteur = Math.Max(1, _edition.DevisProchainNumero).ToString().PadLeft(Math.Clamp(_edition.DevisChiffres, 3, 6), '0');
+            return _edition.DevisAvecAnnee ? $"{prefixe}-{DateTime.Today.Year}-{compteur}" : $"{prefixe}-{compteur}";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

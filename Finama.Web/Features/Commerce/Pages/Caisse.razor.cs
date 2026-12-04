@@ -274,14 +274,37 @@ public partial class Caisse
         await InvokeAsync(StateHasChanged);
     }
 
+    // Recherche sans accents, mots dans n'importe quel ordre, aussi par référence et catégorie
     private void FiltrerArticles()
     {
+        var mots = RechercheTexte.Mots(_rechercheArticle);
         _articlesFiltres = _articles.Where(a =>
-            string.IsNullOrEmpty(_rechercheArticle) ||
-            a.Designation.Contains(_rechercheArticle, StringComparison.OrdinalIgnoreCase) ||
-            (a.CodeBarres != null && a.CodeBarres.Contains(_rechercheArticle, StringComparison.OrdinalIgnoreCase)) ||
-            (a.Isbn != null && a.Isbn.Contains(_rechercheArticle, StringComparison.OrdinalIgnoreCase))
+            (_categorieCaisse == null || (a.CategorieId ?? Guid.Empty) == _categorieCaisse)
+            && RechercheTexte.Correspond(mots, a.Designation, a.Reference, a.CodeBarres, a.Isbn, a.CategorieNom)
         ).ToList();
+    }
+
+    // ── Catégories (boutons au-dessus des articles) ──
+    private Guid? _categorieCaisse;   // null : toutes ; Guid.Empty : sans catégorie
+    private sealed record CategorieCaisse(Guid Cle, string Nom, int Nombre);
+
+    private List<CategorieCaisse> CategoriesCaisse => _articles
+        .GroupBy(a => a.CategorieId ?? Guid.Empty)
+        .Select(g => new CategorieCaisse(g.Key, g.Key == Guid.Empty ? "Sans catégorie" : g.First().CategorieNom ?? "Catégorie", g.Count()))
+        .OrderBy(c => c.Cle == Guid.Empty).ThenBy(c => c.Nom)
+        .ToList();
+
+    private void ChoisirCategorie(Guid? cle)
+    {
+        _categorieCaisse = cle;
+        FiltrerArticles();
+    }
+
+    private void ToutAfficher()
+    {
+        _categorieCaisse = null;
+        _rechercheArticle = "";
+        FiltrerArticles();
     }
 
     // ── Clavier ──

@@ -124,6 +124,19 @@
                             <i class="bi bi-camera fs-4"></i>
                         </button>
                     </div>
+                    @* Filtre par catégorie : affiché dès qu'il y a au moins deux catégories dans le catalogue *@
+                    @if (CategoriesCaisse.Count > 1)
+                    {
+                        <div class="d-flex gap-1 mt-2 pb-1 overflow-auto pos-categories">
+                            <button type="button" class="btn btn-sm text-nowrap @(_categorieCaisse == null ? "btn-success" : "btn-outline-secondary")"
+                                    @onclick="() => ChoisirCategorie(null)">Tout (@_articles.Count)</button>
+                            @foreach (var c in CategoriesCaisse)
+                            {
+                                <button type="button" class="btn btn-sm text-nowrap @(_categorieCaisse == c.Cle ? "btn-success" : "btn-outline-secondary")"
+                                        @onclick="() => ChoisirCategorie(c.Cle)">@c.Nom (@c.Nombre)</button>
+                            }
+                        </div>
+                    }
                 </div>
 
                 <div class="flex-grow-1 overflow-auto pe-1">
@@ -135,7 +148,13 @@
                     {
                         <div class="text-center py-5 text-muted">
                             <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
-                            Aucun article trouvé.
+                            Aucun article trouvé@(_categorieCaisse != null ? " dans cette catégorie" : "").
+                            @if (_categorieCaisse != null || !string.IsNullOrWhiteSpace(_rechercheArticle))
+                            {
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="ToutAfficher">Afficher tous les articles</button>
+                                </div>
+                            }
                         </div>
                     }
                     else
@@ -197,7 +216,18 @@
 
                 <!-- CLIENT -->
                 <div class="mb-2 pb-2 border-bottom position-relative">
-                    @if (_client == null)
+                    @if (_livreurChoisiCommeClient is { } lc)
+                    {
+                        @* Un livreur choisi comme client : livraison ou achat personnel ? *@
+                        <div class="alert alert-info py-2 px-2 mb-0 small">
+                            <div class="mb-2"><i class="bi bi-bicycle me-1"></i><strong>@lc.Nom</strong> est un livreur. Est-ce une livraison ?</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-sm btn-info" @onclick="UtiliserCommeLivreur"><i class="bi bi-bicycle me-1"></i>Oui, il livre</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="GarderCommeClient"><i class="bi bi-person me-1"></i>Non, il achète pour lui</button>
+                            </div>
+                        </div>
+                    }
+                    else if (_client == null)
                     {
                         <div class="input-group input-group-sm">
                             <span class="input-group-text"><i class="bi bi-person"></i></span>
@@ -215,6 +245,7 @@
                                 {
                                     <button type="button" class="list-group-item list-group-item-action small" @onclick="() => ChoisirClient(c)">
                                         <strong>@c.Nom</strong> <span class="text-muted">@c.Telephone</span>
+                                        @if (c.EstLivreur) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>Livreur</span> }
                                         <span class="float-end badge bg-success bg-opacity-10 text-success">@c.PointsFidelite pts</span>
                                     </button>
                                 }
@@ -234,6 +265,27 @@
                             </div>
                             <button class="btn btn-sm btn-link text-danger p-0" @onclick="RetirerClient"><i class="bi bi-x-circle"></i></button>
                         </div>
+                    }
+
+                    @* LIVRAISON : visible dès le ticket, pas seulement dans la fenêtre de paiement *@
+                    @if (_livraison)
+                    {
+                        <div class="d-flex justify-content-between align-items-center bg-info bg-opacity-10 border border-info-subtle rounded-2 px-2 py-1 mt-2">
+                            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none small text-body" @onclick="OuvrirPaiement" disabled="@(!_panier.Any())"
+                                    title="Choisir le livreur, l'adresse et les frais">
+                                <i class="bi bi-bicycle text-info me-1"></i><strong>Livraison</strong> :
+                                @if (Livreur is { } lv) { <span>@lv.Nom</span> } else { <span class="text-danger">livreur à choisir</span> }
+                                @if (!string.IsNullOrWhiteSpace(_lieuLivraison)) { <span class="text-muted"> · @_lieuLivraison</span> }
+                            </button>
+                            <button class="btn btn-sm btn-link text-danger p-0" title="Annuler la livraison" @onclick="() => BasculerLivraison(false)"><i class="bi bi-x-circle"></i></button>
+                        </div>
+                    }
+                    else if (_livreurChoisiCommeClient is null)
+                    {
+                        <button class="btn btn-sm btn-outline-info w-100 mt-2" disabled="@_horsLigne" @onclick="LivrerDepuisTicket"
+                                title="@(_horsLigne ? "Indisponible hors connexion" : "La vente sera livrée par un livreur")">
+                            <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
+                        </button>
                     }
                 </div>
 
@@ -377,14 +429,15 @@
                 <div class="modal-body p-4">
                     @* Livraison : la vente reste au nom du client, le livreur l'emporte *@
                     <div class="border rounded-3 p-2 mb-3 @(_livraison ? "border-primary bg-primary-subtle bg-opacity-25" : "")">
-                        <div class="form-check form-switch mb-0">
-                            <input class="form-check-input" type="checkbox" id="vente-livraison" checked="@_livraison" disabled="@_horsLigne"
-                                   @onchange="e => BasculerLivraison((bool)(e.Value ?? false))" />
-                            <label class="form-check-label fw-semibold" for="vente-livraison">
+                        <div class="btn-group w-100" role="group" aria-label="Type de vente">
+                            <button type="button" class="btn @(_livraison ? "btn-outline-secondary" : "btn-success")" @onclick="() => BasculerLivraison(false)">
+                                <i class="bi bi-shop me-1"></i>Sur place
+                            </button>
+                            <button type="button" class="btn @(_livraison ? "btn-info" : "btn-outline-info")" disabled="@_horsLigne" @onclick="() => BasculerLivraison(true)">
                                 <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
-                                @if (_horsLigne) { <span class="text-muted fw-normal small">(indisponible hors connexion)</span> }
-                            </label>
+                            </button>
                         </div>
+                        @if (_horsLigne) { <div class="text-muted small mt-1">Livraison indisponible hors connexion.</div> }
                         @if (_livraison)
                         {
                             @if (_livreurs is null)
@@ -405,7 +458,7 @@
                                             <option value="@Guid.Empty">— Choisir le livreur —</option>
                                             @foreach (var l in _livreurs)
                                             {
-                                                <option value="@l.Id">@l.Nom@(l.SoldeCredit > 0 ? $" · doit {l.SoldeCredit:N0}" : "")</option>
+                                                <option value="@l.Id">@l.Nom@(l.SoldeLivreur > 0 ? $" · doit {l.SoldeLivreur:N0}" : "")</option>
                                             }
                                         </select>
                                     </div>

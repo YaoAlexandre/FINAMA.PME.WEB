@@ -20,5 +20,11 @@ public class EntrepriseModel
     public string? MobileMoney { get; set; }            // un numéro par ligne
     public string? DocumentEntete { get; set; }         // factures et devis (abonnés payants)
     public string? DocumentPied { get; set; }
+    public string? DocumentCouleur { get; set; }        // #RRGGBB, vide : couleur Finama
+    public string DevisPrefixe { get; set; } = "DEV";
+    public bool DevisAvecAnnee { get; set; } = true;
+    public int DevisChiffres { get; set; } = 4;
+    public int DevisProchainNumero { get; set; } = 1;
+    public string? DevisExemple { get; set; }
 
 }

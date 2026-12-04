@@ -54,6 +54,11 @@ public sealed class EntrepriseService : IEntrepriseService
             MobileMoney = entreprise.MobileMoney,
             DocumentEntete = entreprise.DocumentEntete,
             DocumentPied = entreprise.DocumentPied,
+            DocumentCouleur = entreprise.DocumentCouleur,
+            DevisPrefixe = entreprise.DevisPrefixe,
+            DevisAvecAnnee = entreprise.DevisAvecAnnee,
+            DevisChiffres = entreprise.DevisChiffres,
+            DevisProchainNumero = entreprise.DevisProchainNumero,
         });
         if (!r.IsSuccessStatusCode)
             throw new InvalidOperationException(await ApiClient.LireMessageErreurAsync(r, "Les informations n'ont pas pu être enregistrées."));

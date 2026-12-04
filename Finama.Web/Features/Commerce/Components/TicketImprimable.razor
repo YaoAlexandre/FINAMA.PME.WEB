@@ -21,12 +21,23 @@
     <div class="t-ligne"><span>Caisse</span><span>@Recu.Caisse</span></div>
     @if (!string.IsNullOrWhiteSpace(Recu.ClientNom))
     {
-        <div class="t-ligne"><span>Client</span><span>@Recu.ClientNom</span></div>
+        @* Bloc CLIENT : la personne qui achète *@
+        <div class="t-sep"></div>
+        <div class="t-gras">CLIENT</div>
+        <div class="t-ligne"><span>Nom</span><span>@Recu.ClientNom</span></div>
         @foreach (var detail in Recu.ClientDetails) { <div class="t-droite">@detail</div> }
     }
-    @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Livraison</span><span>@Recu.LieuLivraison</span></div> }
-    @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
-    @if (Recu.FraisLivraison > 0) { <div class="t-ligne"><span>Frais de livraison</span><span>@Recu.FraisLivraison.ToString("N0")</span></div> }
+    @if (!string.IsNullOrWhiteSpace(Recu.Livreur) || !string.IsNullOrWhiteSpace(Recu.LieuLivraison) || Recu.FraisLivraison > 0)
+    {
+        @* Bloc LIVRAISON : le livreur qui apporte la commande, distinct du client *@
+        var aEncaisser = Recu.Paiements.Where(p => p.Libelle == "Payé au livreur").Sum(p => p.Montant);
+        <div class="t-sep"></div>
+        <div class="t-gras">LIVRAISON</div>
+        @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
+        @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Adresse</span><span>@Recu.LieuLivraison</span></div> }
+        @if (Recu.FraisLivraison > 0) { <div class="t-ligne"><span>Frais de livraison</span><span>@Recu.FraisLivraison.ToString("N0")</span></div> }
+        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>À encaisser par le livreur</span><span>@aEncaisser.ToString("N0")</span></div> }
+    }
     @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">Note : @Recu.Note</div> }
     @if (Recu.Reimpression) { <div class="t-centre t-gras">*** DUPLICATA ***</div> }
     @if (Recu.EstHorsLigne) { <div class="t-centre t-gras">TICKET PROVISOIRE (hors connexion)</div> }

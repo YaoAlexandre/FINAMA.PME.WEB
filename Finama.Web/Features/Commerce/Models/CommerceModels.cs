@@ -178,6 +178,9 @@ public class ClientCommerceDto
     public int PointsFidelite { get; set; }
     public bool EstActif { get; set; } = true;
     public bool EstLivreur { get; set; }
+    /// <summary>Livreur : argent des livraisons à rapporter (distinct de SoldeCredit, son crédit client).</summary>
+    public decimal SoldeLivreur { get; set; }
+    public decimal PlafondLivreur { get; set; }
 }
 
 public class SaveClientCommerceRequest
@@ -190,6 +193,7 @@ public class SaveClientCommerceRequest
     public string? Nif { get; set; }
     public decimal PlafondCredit { get; set; }
     public bool EstLivreur { get; set; }
+    public decimal PlafondLivreur { get; set; }
 }
 
 public class ClientDetailCommerceDto
@@ -227,6 +231,7 @@ public class ReglementCreditCommerceDto
     public string? Reference { get; set; }
     public DateTime DateReglement { get; set; }
     public decimal SoldeApres { get; set; }
+    public bool Livraison { get; set; }          // versement d'un livreur (argent des livraisons)
 }
 
 public class EncaisserCreditCommerceRequest
@@ -234,6 +239,8 @@ public class EncaisserCreditCommerceRequest
     public decimal Montant { get; set; }
     public ModePaiementPos Mode { get; set; } = ModePaiementPos.Especes;
     public string? Reference { get; set; }
+    /// <summary>Vrai : argent des livraisons ; faux : crédit client ; null : livraisons si le livreur en doit.</summary>
+    public bool? Livraison { get; set; }
 }
 
 /// <summary>Vente confiée à un livreur (fiche du livreur).</summary>
@@ -250,6 +257,8 @@ public class LivraisonCommerceDto
     public decimal FraisLivraison { get; set; }
     /// <summary>Montant que le livreur doit encaisser auprès du client et rapporter.</summary>
     public decimal MontantLivreur { get; set; }
+    public Guid? LivreurId { get; set; }
+    public string? LivreurNom { get; set; }
 }
 
 // ─── CATÉGORIES & ÉDITEURS ────────────────────────────────────────────────

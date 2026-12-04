@@ -95,7 +95,7 @@
                     {
                         @foreach (var p in _produitsFiltres.Page(_page, _taillePage))
                         {
-                            <tr @key="p.Id" class="@(p.EstActif ? "" : "text-muted")">
+                            <tr @key="p.Id" id="article-@p.Id" class="@(p.EstActif ? "" : "text-muted") @(p.Id == _misEnAvantId ? "table-success" : "")">
                                 <td class="ps-4 font-monospace small fw-bold">@(p.CodeBarres ?? p.Isbn ?? p.Reference)</td>
                                                                 <td>
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2">
@@ -369,19 +369,44 @@
         _chargement = false;
     }
 
+    // Article mis en évidence après un ajout / une modification
+    private Guid _misEnAvantId;
+
+    private void AfficherArticle(Guid id)
+    {
+        if (id == Guid.Empty) return;
+        var index = _produitsFiltres.FindIndex(p => p.Id == id);
+        if (index < 0)
+        {
+            // Masqué par la recherche ou un filtre : on les retire pour le montrer
+            _recherche = ""; _categorieFiltre = ""; _typeFiltre = "";
+            FiltrerProduits();
+            index = _produitsFiltres.FindIndex(p => p.Id == id);
+        }
+        if (index < 0) return;
+        _page = index / _taillePage + 1;
+        _misEnAvantId = id;
+        _defilerVers = id;
+    }
+
+    private Guid _defilerVers;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_defilerVers == Guid.Empty) return;
+        var id = _defilerVers;
+        _defilerVers = Guid.Empty;
+        try { await JS.InvokeVoidAsync("finamaDefilerVers", $"article-{id}"); } catch { }
+    }
+
     private void FiltrerProduits()
     {
-        var q = (_recherche ?? "").Trim();
+        var mots = RechercheTexte.Mots(_recherche);
         Guid.TryParse(_categorieFiltre, out var catId);
         var idsCategorie = catId == Guid.Empty ? null : DescendantsEtSoi(catId);
 
         _produitsFiltres = _produits.Where(p =>
-            (string.IsNullOrEmpty(q)
-                || p.Designation.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || p.Reference.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || (p.CodeBarres != null && p.CodeBarres.Contains(q, StringComparison.OrdinalIgnoreCase))
-                || (p.Isbn != null && p.Isbn.Contains(q, StringComparison.OrdinalIgnoreCase))
-                || p.Attributs.Values.Any(v => v.Contains(q, StringComparison.OrdinalIgnoreCase)))
+            RechercheTexte.Correspond(mots, [p.Designation, p.Reference, p.CodeBarres, p.Isbn, p.CategorieNom, .. p.Attributs.Values])
             && (idsCategorie == null || (p.CategorieId.HasValue && idsCategorie.Contains(p.CategorieId.Value)))
             && (string.IsNullOrEmpty(_typeFiltre) || p.Type.ToString() == _typeFiltre)
         ).ToList();
@@ -539,7 +564,12 @@
 
             Notif.Succes(_produitEnCoursId == Guid.Empty ? "Article ajouté." : "Article mis à jour.");
             _afficherModalAjout = false;
+            var idsAvant = _produits.Select(p => p.Id).ToHashSet();
+            var modifieId = _produitEnCoursId;
             await ChargerProduits();
+            // Liste triée par nom et paginée : on amène l'article ajouté / modifié à l'écran (sinon il « disparaît » sur une autre page)
+            var cible = modifieId != Guid.Empty ? modifieId : _produits.FirstOrDefault(p => !idsAvant.Contains(p.Id))?.Id ?? Guid.Empty;
+            AfficherArticle(cible);
         }
         finally
         {

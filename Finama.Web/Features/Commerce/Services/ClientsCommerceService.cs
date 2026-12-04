@@ -10,6 +10,8 @@ public interface IClientsCommerceService
     Task<ClientDetailCommerceDto?> GetClientAsync(Guid id);
     /// <summary>Ventes confiées à un livreur, du jour <paramref name="du"/> au jour <paramref name="au"/> inclus.</summary>
     Task<List<LivraisonCommerceDto>> LivraisonsAsync(Guid livreurId, DateTime du, DateTime au);
+    /// <summary>Toutes les livraisons (ou celles d'un livreur), du jour <paramref name="du"/> au jour <paramref name="au"/> inclus.</summary>
+    Task<List<LivraisonCommerceDto>> ToutesLivraisonsAsync(Guid? livreurId, DateTime du, DateTime au);
     Task<ClientCommerceDto?> CreerClientAsync(SaveClientCommerceRequest request);
     Task<ClientCommerceDto?> ModifierClientAsync(Guid id, SaveClientCommerceRequest request);
     Task<bool> DefinirClientActifAsync(Guid id, bool actif);
@@ -37,6 +39,9 @@ public sealed class ClientsCommerceService : CommerceServiceBase, IClientsCommer
 
     public async Task<List<LivraisonCommerceDto>> LivraisonsAsync(Guid livreurId, DateTime du, DateTime au)
         => await ListeAsync<LivraisonCommerceDto>($"api/commerce/clients/{livreurId}/livraisons?du={du:yyyy-MM-dd}&au={au:yyyy-MM-dd}");
+
+    public async Task<List<LivraisonCommerceDto>> ToutesLivraisonsAsync(Guid? livreurId, DateTime du, DateTime au)
+        => await ListeAsync<LivraisonCommerceDto>($"api/commerce/clients/livraisons?du={du:yyyy-MM-dd}&au={au:yyyy-MM-dd}{(livreurId is { } id ? $"&livreurId={id}" : "")}");
 
     public async Task<ClientCommerceDto?> CreerClientAsync(SaveClientCommerceRequest request)
         => await LireAsync<ClientCommerceDto>(await EnvoyerAsync(HttpMethod.Post, "api/commerce/clients", request));

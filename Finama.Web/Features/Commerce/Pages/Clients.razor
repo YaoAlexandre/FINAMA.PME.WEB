@@ -41,12 +41,12 @@
     <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div class="small">
             <i class="bi bi-info-circle me-1"></i>
-            En caisse, faites la vente <strong>au nom du livreur</strong> et payez « Crédit ». Quand il verse l'argent, cliquez sur
+            En caisse, faites la vente au nom du client, activez <strong>Livraison par un livreur</strong>, choisissez le livreur et payez « Payé au livreur ». Quand il verse l'argent, cliquez sur
             <i class="bi bi-cash-coin"></i> <strong>Encaisser</strong>.
         </div>
         <div class="fw-bold">
             Total dû par les livreurs :
-            <span class="font-monospace @(_clients.Sum(c => c.SoldeCredit) > 0 ? "text-danger" : "")">@_clients.Sum(c => c.SoldeCredit).ToString("N0")</span>
+            <span class="font-monospace @(_clients.Sum(c => c.SoldeLivreur) > 0 ? "text-danger" : "")">@_clients.Sum(c => c.SoldeLivreur).ToString("N0")</span>
         </div>
     </div>
 }
@@ -101,9 +101,17 @@
                                     <td class="text-end"><span class="badge bg-success bg-opacity-10 text-success font-monospace">@c.PointsFidelite</span></td>
                                     <td class="text-end font-monospace small">
                                         <span class="@(c.SoldeCredit > 0 ? "text-danger fw-bold" : "")">@c.SoldeCredit.ToString("N0")</span> / @c.PlafondCredit.ToString("N0")
+                                        @if (c.EstLivreur)
+                                        {
+                                            @* Livreur : l'argent des livraisons est une dette à part *@
+                                            <div class="text-info-emphasis" title="Argent des livraisons à rapporter / plafond">
+                                                <i class="bi bi-bicycle"></i>
+                                                <span class="@(c.SoldeLivreur > 0 ? "text-danger fw-bold" : "")">@c.SoldeLivreur.ToString("N0")</span> / @c.PlafondLivreur.ToString("N0")
+                                            </div>
+                                        }
                                     </td>
                                     <td class="text-end pe-4 text-nowrap">
-                                        @if (c.SoldeCredit > 0)
+                                        @if (c.SoldeCredit > 0 || c.SoldeLivreur > 0)
                                         {
                                             <button class="btn btn-sm btn-outline-warning me-1" title="Encaisser ce qu'il doit" @onclick="() => OuvrirEncaissement(c)"><i class="bi bi-cash-coin"></i></button>
                                         }
@@ -141,10 +149,25 @@
                         <div class="col-4"><div class="small text-muted">Crédit dû</div><div class="fs-6 fw-bold font-monospace @(_detail.Client.SoldeCredit > 0 ? "text-danger" : "")">@_detail.Client.SoldeCredit.ToString("N0")</div></div>
                     </div>
 
+                    @if (_detail.Client.EstLivreur)
+                    {
+                        @* Deux dettes distinctes : l'argent des livraisons et ses achats personnels à crédit *@
+                        <div class="d-flex justify-content-between align-items-center p-2 rounded-3 mb-3 bg-info bg-opacity-10 border border-info-subtle">
+                            <span class="small"><i class="bi bi-bicycle me-1"></i>Argent des livraisons à rapporter</span>
+                            <span class="fs-5 fw-bold font-monospace @(_detail.Client.SoldeLivreur > 0 ? "text-danger" : "")">@_detail.Client.SoldeLivreur.ToString("N0")</span>
+                        </div>
+                        @if (_detail.Client.SoldeLivreur > 0)
+                        {
+                            <button class="btn btn-warning w-100 fw-bold mb-2" @onclick="() => OuvrirEncaissement(_detail.Client, true)">
+                                <i class="bi bi-bicycle me-1"></i>Encaisser l'argent des livraisons (@_detail.Client.SoldeLivreur.ToString("N0"))
+                            </button>
+                        }
+                    }
+
                     @if (_detail.Client.SoldeCredit > 0)
                     {
-                        <button class="btn btn-warning w-100 fw-bold mb-3" @onclick="() => OuvrirEncaissement(_detail.Client)">
-                            <i class="bi bi-cash-coin me-1"></i>Encaisser ce qu'il doit (@_detail.Client.SoldeCredit.ToString("N0"))
+                        <button class="btn btn-outline-warning w-100 fw-bold mb-3" @onclick="() => OuvrirEncaissement(_detail.Client, false)">
+                            <i class="bi bi-cash-coin me-1"></i>Encaisser son crédit client (@_detail.Client.SoldeCredit.ToString("N0"))
                         </button>
                     }
 
@@ -222,6 +245,7 @@
                                     <span>
                                         @r.DateReglement.ToLocalTime().ToString("dd/MM/yy HH:mm")
                                         <span class="text-muted">@LibelleMode(r.Mode)@(string.IsNullOrWhiteSpace(r.Reference) ? "" : $" · {r.Reference}")</span>
+                                        @if (r.Livraison) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>Livraisons</span> }
                                     </span>
                                     <span class="text-end">
                                         <strong class="text-success">+@r.Montant.ToString("N0")</strong>
@@ -333,13 +357,21 @@
                                 <label class="form-check-label fw-bold small" for="estLivreur"><i class="bi bi-bicycle me-1"></i>C'est un livreur</label>
                             </div>
                             <div class="form-text">
-                                Il prend les commandes de plusieurs clients et verse l'argent plus tard : faites la vente à son nom en « Crédit », puis encaissez quand il paie.
+                                Il livre les commandes des clients. Ce qui lui est « payé au livreur » est suivi à part de son crédit client personnel ; encaissez quand il rapporte l'argent.
                             </div>
-                            @if (_form.EstLivreur && _form.PlafondCredit <= 0)
-                            {
-                                <div class="small text-warning-emphasis mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Fixez un plafond de crédit, sinon la caisse refusera la vente à crédit.</div>
-                            }
                         </div>
+                        @if (_form.EstLivreur)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small"><i class="bi bi-bicycle me-1"></i>Plafond des livraisons</label>
+                                <ChampMontant @bind-Value="_form.PlafondLivreur" />
+                                <div class="form-text">Montant maximum qu'il peut avoir à rapporter.</div>
+                                @if (_form.PlafondLivreur <= 0)
+                                {
+                                    <div class="small text-warning-emphasis mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Fixez ce plafond, sinon la caisse refusera « Payé au livreur ».</div>
+                                }
+                            </div>
+                        }
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
@@ -364,9 +396,21 @@
                     <button type="button" class="btn-close" @onclick="FermerEncaissement" disabled="@_enCours"></button>
                 </div>
                 <div class="modal-body p-4">
+                    @if (_aEncaisser.SoldeLivreur > 0 && _aEncaisser.SoldeCredit > 0)
+                    {
+                        @* Livreur qui doit les deux : on choisit quelle dette il règle *@
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <button type="button" class="btn @(_encaisserLivraison ? "btn-info" : "btn-outline-info")" @onclick="() => ChoisirDette(true)">
+                                <i class="bi bi-bicycle me-1"></i>Livraisons
+                            </button>
+                            <button type="button" class="btn @(_encaisserLivraison ? "btn-outline-secondary" : "btn-secondary")" @onclick="() => ChoisirDette(false)">
+                                <i class="bi bi-person me-1"></i>Crédit client
+                            </button>
+                        </div>
+                    }
                     <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded mb-3">
-                        <span class="text-muted">Il doit</span>
-                        <span class="fs-4 fw-bold font-monospace text-danger">@_aEncaisser.SoldeCredit.ToString("N0")</span>
+                        <span class="text-muted">@(_encaisserLivraison ? "Argent des livraisons à rapporter" : "Il doit (crédit client)")</span>
+                        <span class="fs-4 fw-bold font-monospace text-danger">@DetteChoisie.ToString("N0")</span>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -453,10 +497,20 @@
         _ => mode.ToString()
     };
 
-    private void OuvrirEncaissement(ClientCommerceDto c)
+    private bool _encaisserLivraison;                        // livreur : argent des livraisons (vrai) ou crédit client
+    private decimal DetteChoisie => _aEncaisser is null ? 0 : _encaisserLivraison ? _aEncaisser.SoldeLivreur : _aEncaisser.SoldeCredit;
+
+    /// <summary>livraison null : les livraisons s'il en doit, sinon le crédit client.</summary>
+    private void OuvrirEncaissement(ClientCommerceDto c, bool? livraison = null)
     {
         _aEncaisser = c;
-        _encaissement = new EncaisserCreditCommerceRequest { Montant = c.SoldeCredit };
+        ChoisirDette(livraison ?? c.SoldeLivreur > 0);
+    }
+
+    private void ChoisirDette(bool livraison)
+    {
+        _encaisserLivraison = livraison;
+        _encaissement = new EncaisserCreditCommerceRequest { Montant = DetteChoisie, Livraison = livraison, Mode = _encaissement.Mode };
     }
 
     private void FermerEncaissement()
@@ -474,9 +528,9 @@
             Notif.Avertir("Saisissez le montant reçu.", "Vérifiez la saisie");
             return;
         }
-        if (_encaissement.Montant > client.SoldeCredit)
+        if (_encaissement.Montant > DetteChoisie)
         {
-            Notif.Avertir($"{client.Nom} doit {client.SoldeCredit:N0} : le montant ne peut pas être plus élevé.", "Vérifiez la saisie");
+            Notif.Avertir($"{client.Nom} doit {DetteChoisie:N0} : le montant ne peut pas être plus élevé.", "Vérifiez la saisie");
             return;
         }
 
@@ -492,7 +546,7 @@
 
             Notif.Succes(reglement.SoldeApres > 0
                 ? $"{reglement.Montant:N0} encaissés. Il doit encore {reglement.SoldeApres:N0}."
-                : $"{reglement.Montant:N0} encaissés. {client.Nom} ne doit plus rien.");
+                : $"{reglement.Montant:N0} encaissés. {client.Nom} ne doit plus rien {(reglement.Livraison ? "pour les livraisons" : "à crédit")}.");
             _aEncaisser = null;
         }
         finally { _enCours = false; }
@@ -546,7 +600,8 @@
         _form = new SaveClientCommerceRequest
         {
             Nom = c.Nom, Type = c.Type, Telephone = c.Telephone, Email = c.Email,
-            Adresse = c.Adresse, Nif = c.Nif, PlafondCredit = c.PlafondCredit, EstLivreur = c.EstLivreur
+            Adresse = c.Adresse, Nif = c.Nif, PlafondCredit = c.PlafondCredit, EstLivreur = c.EstLivreur,
+            PlafondLivreur = c.PlafondLivreur
         };
         _tente = false;
         _afficherModal = true;
@@ -561,6 +616,7 @@
                    : ControlesSaisie.Telephone(_form.Telephone) is { } t ? $"Téléphone : {t}"
                    : ControlesSaisie.Email(_form.Email) is { } m ? $"E-mail : {m}"
                    : _form.PlafondCredit < 0 ? "Le plafond de crédit ne peut pas être négatif."
+                   : _form.PlafondLivreur < 0 ? "Le plafond des livraisons ne peut pas être négatif."
                    : null;
         if (erreur is not null)
         {
