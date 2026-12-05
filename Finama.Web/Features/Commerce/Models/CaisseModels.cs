@@ -39,7 +39,7 @@ public record ParametresRecuDto(
     public static readonly ParametresRecuDto ParDefaut = new(80, 0, null, null, true, true, true);
 }
 
-public record LigneRecu(string Designation, decimal Quantite, decimal PrixUnitaire, decimal Total, string Unite);
+public record LigneRecu(string Designation, decimal Quantite, decimal PrixUnitaire, decimal Total, string Unite, decimal RemisePourcent = 0, decimal RemiseFixe = 0);
 public record PaiementRecu(string Libelle, decimal Montant, string? Reference);
 
 /// <summary>Vente gardée sur l'appareil (même forme que dans IndexedDB).</summary>

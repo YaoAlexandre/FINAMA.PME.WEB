@@ -110,6 +110,8 @@ public class CreerVentePosRequest
     public Guid? LivreurId { get; set; }
     public string? LieuLivraison { get; set; }
     public decimal FraisLivraison { get; set; }
+    /// <summary>Validation du gérant pour une remise au-delà du seuil (valable pour ce ticket seulement).</summary>
+    public string? JetonRemise { get; set; }
 }
 
 public class LigneVentePosDto
@@ -117,6 +119,8 @@ public class LigneVentePosDto
     public Guid ProduitId { get; set; }
     public decimal Quantite { get; set; }
     public decimal? RemisePourcent { get; set; }
+    /// <summary>Remise en FCFA sur la ligne (à la place du pourcentage).</summary>
+    public decimal? RemiseMontant { get; set; }
 }
 
 public class PaiementPosDto

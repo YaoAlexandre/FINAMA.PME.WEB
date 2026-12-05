@@ -58,7 +58,22 @@ public partial class Caisse
         public decimal StockMax { get; set; }
         public bool Vrac { get; set; }
         public string Unite { get; set; } = "";
-        public decimal Total => Math.Round(PrixUnitaire * Quantite, 2, MidpointRounding.AwayFromZero);
+        /// <summary>Remise en % accordée sur cet article (0 = aucune).</summary>
+        public decimal RemisePourcent { get; set; }
+        /// <summary>Remise en FCFA sur cette ligne (« on vous enlève 500 F »), à la place du pourcentage.</summary>
+        public decimal RemiseFixe { get; set; }
+        public decimal MontantBrut => Math.Round(PrixUnitaire * Quantite, 2, MidpointRounding.AwayFromZero);
+        // Même calcul que le serveur : montant brut − remise fixe, ou prix remisé × quantité, arrondi à 2 décimales
+        public decimal Total => RemiseFixe > 0
+            ? Math.Max(0, MontantBrut - RemiseFixe)
+            : Math.Round(PrixUnitaire * (1 - RemisePourcent / 100m) * Quantite, 2, MidpointRounding.AwayFromZero);
+        public decimal MontantRemise => MontantBrut - Total;
+        public bool ARemise => RemisePourcent > 0 || RemiseFixe > 0;
+        /// <summary>Remise exprimée en % (seuil et maximum se comparent en %, comme sur le serveur).</summary>
+        public decimal RemiseEquivalentePourcent => RemiseFixe > 0
+            ? (MontantBrut == 0 ? 0 : Math.Round(RemiseFixe / MontantBrut * 100m, 2, MidpointRounding.AwayFromZero))
+            : RemisePourcent;
+        public string LibelleRemise => RemiseFixe > 0 ? $"-{RemiseFixe:N0} F" : $"-{RemisePourcent:0.##} %";
     }
 
 }

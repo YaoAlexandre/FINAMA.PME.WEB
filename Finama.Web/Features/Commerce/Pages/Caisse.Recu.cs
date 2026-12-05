@@ -75,7 +75,9 @@ public partial class Caisse
             .AppendLine(string.IsNullOrWhiteSpace(r.Entreprise) ? r.Magasin : r.Entreprise)
             .AppendLine($"Ticket {r.Ticket.NumeroTicket} du {r.Ticket.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}");
         foreach (var l in r.Lignes)
-            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0} = {l.Total:N0}");
+            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0}{(l.RemiseFixe > 0 ? $" (remise -{l.RemiseFixe:N0} F)" : l.RemisePourcent > 0 ? $" (remise {l.RemisePourcent:0.##} %)" : "")} = {l.Total:N0}");
+        if (r.Ticket.TotalRemise > 0)
+            texte.AppendLine($"Remise : -{r.Ticket.TotalRemise:N0} FCFA");
         texte.AppendLine($"TOTAL : {r.Ticket.TotalTTC:N0} FCFA");
         if (!string.IsNullOrEmpty(lien))
             texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");

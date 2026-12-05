@@ -351,6 +351,11 @@
                                         <td>
                                             <div class="fw-bold small text-truncate" style="max-width: 150px;">@ligne.Designation</div>
                                             <span class="text-muted small font-monospace text-nowrap">@ligne.PrixUnitaire.ToString("N0") F@(ligne.Unite)</span>
+                                            <button class="btn btn-sm py-0 px-1 ms-1 @(ligne.ARemise ? "btn-warning" : "btn-outline-secondary border-0")"
+                                                    title="Remise sur cet article" @onclick="() => OuvrirRemise(ligne)">
+                                                @if (ligne.ARemise) { <span class="small fw-bold">@ligne.LibelleRemise</span> }
+                                                else { <i class="bi bi-percent"></i> }
+                                            </button>
                                         </td>
                                         <td class="text-center">
                                             @if (ligne.Vrac)
@@ -367,7 +372,13 @@
                                                 </div>
                                             }
                                         </td>
-                                        <td class="text-end font-monospace fw-bold text-nowrap">@ligne.Total.ToString("N0")</td>
+                                        <td class="text-end font-monospace fw-bold text-nowrap">
+                                            @if (ligne.ARemise)
+                                            {
+                                                <div class="small text-muted text-decoration-line-through fw-normal">@ligne.MontantBrut.ToString("N0")</div>
+                                            }
+                                            @ligne.Total.ToString("N0")
+                                        </td>
                                         <td class="text-end"><button class="btn btn-link text-danger p-0" @onclick="() => SupprimerLigne(ligne)"><i class="bi bi-x-circle"></i></button></td>
                                     </tr>
                                 }
@@ -375,6 +386,22 @@
                         </tbody>
                     </table>
                 </div>
+
+                @if (_panier.Any())
+                {
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <button class="btn btn-sm btn-outline-warning fw-bold" @onclick="() => OuvrirRemise(null)">
+                            <i class="bi bi-percent me-1"></i>Remise sur le ticket
+                        </button>
+                        @if (TotalRemisePanier > 0)
+                        {
+                            <span class="small text-nowrap">
+                                Remise : <strong class="font-monospace text-warning-emphasis">-@TotalRemisePanier.ToString("N0") F</strong>
+                                @if (_gerantRemise is not null) { <span class="text-muted"> · validée par @_gerantRemise</span> }
+                            </span>
+                        }
+                    </div>
+                }
 
                 <div class="bg-light p-3 rounded-3 mb-2 d-none d-md-block">
                     <div class="d-flex justify-content-between align-items-center gap-2">
@@ -415,6 +442,80 @@
         </div>
     }
 </div>
+
+<!-- MODALE REMISE -->
+@if (_afficherRemise)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5);">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-percent me-2"></i>@(_remiseLigne is null ? "Remise sur le ticket" : "Remise sur l'article")</h5>
+                    <button type="button" class="btn-close" @onclick="FermerRemise"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-2">
+                        @if (_remiseLigne is null) { <span>Sur les @_panier.Count article(s) du ticket — @BrutRemise.ToString("N0") F</span> }
+                        else { <span>@_remiseLigne.Designation — @_remiseLigne.MontantBrut.ToString("N0") F</span> }
+                    </div>
+
+                    <div class="btn-group w-100 mb-2" role="group">
+                        <button class="btn btn-sm @(!_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(false)">En %</button>
+                        <button class="btn btn-sm @(_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(true)">En FCFA</button>
+                    </div>
+
+                    <label class="form-label fw-bold small">@(_remiseEnMontant ? "Montant à enlever (FCFA)" : "Remise (%)")</label>
+                    <input type="number" class="form-control form-control-lg font-monospace text-center" min="0"
+                           max="@(_remiseEnMontant ? BrutRemise : _remiseMax)" step="@(_remiseEnMontant ? "50" : "0.5")"
+                           @bind="_remiseSaisie" @bind:event="oninput" />
+                    @if (!_remiseEnMontant)
+                    {
+                        <div class="d-flex gap-1 mt-2">
+                            @foreach (var taux in RemisesRapides.Where(t => t <= _remiseMax))
+                            {
+                                <button class="btn btn-sm flex-fill @(_remiseSaisie == taux ? "btn-warning" : "btn-outline-secondary")" @onclick="() => _remiseSaisie = taux">@taux.ToString("0") %</button>
+                            }
+                        </div>
+                    }
+                    @if ((_remiseSaisie ?? 0) > 0)
+                    {
+                        <div class="small mt-2">
+                            Nouveau montant : <strong class="font-monospace">@(Math.Max(0, BrutRemise - (_remiseEnMontant ? (_remiseSaisie ?? 0) : Math.Round(BrutRemise * (_remiseSaisie ?? 0) / 100m, 0))).ToString("N0")) F</strong>
+                            @if (_remiseEnMontant) { <span class="text-muted"> (soit @RemiseSaisieEnPourcent.ToString("0.##") %)</span> }
+                        </div>
+                    }
+                    <div class="small text-muted mt-2">
+                        Sans validation jusqu'à @_seuilRemise.ToString("0.##") % · maximum @_remiseMax.ToString("0.##") %
+                    </div>
+
+                    @if (RemiseDemandeGerant)
+                    {
+                        <div class="alert alert-warning small py-2 mt-3 mb-2">
+                            <i class="bi bi-shield-lock me-1"></i>Au-delà de @_seuilRemise.ToString("0.##") %, le gérant doit valider la remise.
+                        </div>
+                        <input type="email" class="form-control form-control-sm mb-2" placeholder="E-mail du gérant" maxlength="254" autocomplete="off" @bind="_remiseEmail" @bind:event="oninput" />
+                        <input type="password" class="form-control form-control-sm" placeholder="Mot de passe du gérant" maxlength="128" autocomplete="new-password" @bind="_remiseMotDePasse" @bind:event="oninput" />
+                    }
+                    else if (_gerantRemise is not null && RemiseSaisieEnPourcent > _seuilRemise)
+                    {
+                        <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>Remise validée par @_gerantRemise pour ce ticket.</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    @if (_panier.Any(l => l.ARemise))
+                    {
+                        <button class="btn btn-link text-danger me-auto px-0" @onclick="RetirerRemises">Retirer les remises</button>
+                    }
+                    <button class="btn btn-light" @onclick="FermerRemise">Fermer</button>
+                    <button class="btn btn-warning fw-bold" disabled="@_enCoursRemise" @onclick="AppliquerRemise">
+                        @if (_enCoursRemise) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Appliquer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 <!-- MODALE PAIEMENT -->
 @if (_afficherPaiement)

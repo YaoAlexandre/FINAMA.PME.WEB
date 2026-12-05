@@ -93,6 +93,7 @@ public partial class Caisse
         _client = null;
         _livreurChoisiCommeClient = null;
         ReinitialiserLivraison();
+        ReinitialiserRemise();
     }
 
     // ── Client ──
@@ -127,7 +128,8 @@ public partial class Caisse
     private void OuvrirPaiement()
     {
         if (!_panier.Any()) return;
-        _clientRequestId = Guid.NewGuid();   // une nouvelle vente = une nouvelle clé d'idempotence
+        // Une nouvelle vente = une nouvelle clé d'idempotence ; une remise validée par le gérant garde la sienne (jeton lié au ticket)
+        if (_jetonRemise is null) _clientRequestId = Guid.NewGuid();
         _paiements.Clear();
         _afficherPaiement = true;
     }
@@ -166,7 +168,14 @@ public partial class Caisse
                 ClientRequestId = _clientRequestId,   // identique en cas de renvoi : jamais de doublon
                 SessionCaisseId = _session.Id,
                 ClientId = _client?.Id,
-                Lignes = _panier.Select(l => new LigneVentePosDto { ProduitId = l.ProduitId, Quantite = l.Quantite }).ToList(),
+                Lignes = _panier.Select(l => new LigneVentePosDto
+                {
+                    ProduitId = l.ProduitId,
+                    Quantite = l.Quantite,
+                    RemisePourcent = l.RemiseFixe == 0 && l.RemisePourcent > 0 ? l.RemisePourcent : null,
+                    RemiseMontant = l.RemiseFixe > 0 ? l.RemiseFixe : null
+                }).ToList(),
+                JetonRemise = _jetonRemise,
                 Paiements = paiementsRetenus.Select(p => new PaiementPosDto
                 {
                     Mode = p.Mode,
@@ -200,6 +209,11 @@ public partial class Caisse
                     Notif.Avertir("Hors connexion, une vente ne peut pas être confiée à un livreur. Réessayez une fois la connexion revenue.", "Hors connexion");
                     return;
                 }
+                if (_panier.Any(l => l.RemiseEquivalentePourcent > _seuilRemise))
+                {
+                    Notif.Avertir($"Hors connexion, la remise est limitée à {_seuilRemise:0.##} % (validation du gérant impossible). Réduisez la remise ou attendez le retour du réseau.", "Hors connexion");
+                    return;
+                }
                 if (paiementsRetenus.Any(p => p.Mode is ModePaiementPos.Credit or ModePaiementPos.Points))
                 {
                     Notif.Avertir("Hors connexion, le crédit client et les points ne sont pas utilisables. Choisissez un autre paiement.", "Hors connexion");
@@ -222,7 +236,7 @@ public partial class Caisse
                 Caisse = _caisseLibelle,
                 ClientNom = _client?.Nom,
                 ClientTelephone = _client?.Telephone,
-                Lignes = _panier.Select(l => new LigneRecu(l.Designation, l.Quantite, l.PrixUnitaire, l.Total, l.Unite)).ToList(),
+                Lignes = _panier.Select(l => new LigneRecu(l.Designation, l.Quantite, l.PrixUnitaire, l.Total, l.Unite, l.RemiseFixe > 0 ? 0 : l.RemisePourcent, l.RemiseFixe)).ToList(),
                 Paiements = paiementsRetenus.Select(p => new PaiementRecu(LibellePaiement(p.Mode), p.Montant, p.Reference)).ToList(),
                 ClientDetails = DetailsClient(_client),
                 Note = requete.Note,
@@ -233,6 +247,7 @@ public partial class Caisse
             };
 
             _panier.Clear();
+            ReinitialiserRemise();
             _paiements.Clear();
             _client = null;
             _noteVente = null;

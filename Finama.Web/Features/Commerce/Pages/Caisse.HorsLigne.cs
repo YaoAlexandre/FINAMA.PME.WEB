@@ -122,7 +122,7 @@ public partial class Caisse
         return new TicketPosDto
         {
             Id = requete.ClientRequestId, NumeroTicket = numero, DateVente = maintenant,
-            TotalTTC = TotalPanier, MontantPaye = paiements.Sum(p => p.Montant), RenduMonnaie = Rendu
+            TotalTTC = TotalPanier, TotalRemise = TotalRemisePanier, MontantPaye = paiements.Sum(p => p.Montant), RenduMonnaie = Rendu
         };
     }
 

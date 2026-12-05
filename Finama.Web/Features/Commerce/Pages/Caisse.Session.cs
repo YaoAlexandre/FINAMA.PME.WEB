@@ -52,6 +52,7 @@ public partial class Caisse
             Notif.Succes("Clôture enregistrée. Merci pour votre journée !", "Caisse clôturée");
             _afficherCloture = false;
             _panier.Clear();
+            ReinitialiserRemise();
             _dernierRecu = null;
             _session = null;
             await ChargerSessionAsync();

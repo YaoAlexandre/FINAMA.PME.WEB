@@ -50,6 +50,10 @@
             <span>@l.Quantite.ToString("0.###") x @l.PrixUnitaire.ToString("N0")@l.Unite</span>
             <span>@l.Total.ToString("N0")</span>
         </div>
+        @if (l.RemisePourcent > 0 || l.RemiseFixe > 0)
+        {
+            <div class="t-ligne"><span>&nbsp;&nbsp;Remise@(l.RemiseFixe > 0 ? "" : $" {l.RemisePourcent:0.##} %")</span><span>-@((Math.Round(l.PrixUnitaire * l.Quantite, 2) - l.Total).ToString("N0"))</span></div>
+        }
     }
 
     <div class="t-sep"></div>
