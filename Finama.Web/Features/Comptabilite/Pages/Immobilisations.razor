@@ -1,0 +1,362 @@
+@page "/comptabilite/immobilisations"
+@using System.Globalization
+@inject ApiClient Api
+@inject IExercicesService ExercicesApi
+@inject NotificationService Notif
+
+<PageTitle>Immobilisations — Finama</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-building-gear me-2 text-primary"></i>Immobilisations</h1>
+        <p class="text-muted small mb-0">Registre des biens durables, plans d'amortissement et dotations de fin d'année.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <select class="form-select form-select-sm" style="width:auto" @bind="_exerciceId" @bind:after="Charger">
+            @foreach (var e in _exercices) { <option value="@e.Id">Exercice @e.Annee@(e.EstCloture ? " (clôturé)" : "")</option> }
+        </select>
+        <BoutonExportExcel Url="@($"api/exports/immobilisations?exerciceId={_exerciceId}")" NomFichier="@($"Immobilisations_{Annee}.xlsx")"
+                           Libelle="Registre" Classe="btn-outline-success btn-sm" Desactive="@(_liste is null)" />
+        <button class="btn btn-primary btn-sm" @onclick="Nouveau"><i class="bi bi-plus-lg me-1"></i>Nouveau bien</button>
+    </div>
+</div>
+
+@if (_liste is null)
+{
+    <div class="card border-0 shadow-sm p-5 text-center"><div class="spinner-border text-primary mx-auto"></div></div>
+}
+else
+{
+    var aPasser = _liste.Where(i => !i.DotationPassee && i.DotationAnnee > 0).ToList();
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Valeur d'origine</span><span class="fs-5 fw-bold">@M(_liste.Where(i => i.Etat != "Cédé").Sum(i => i.ValeurAcquisition))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Amortissements cumulés</span><span class="fs-5 fw-bold">@M(_liste.Where(i => i.Etat != "Cédé").Sum(i => i.CumulFinAnnee))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Valeur nette</span><span class="fs-5 fw-bold text-primary">@M(_liste.Where(i => i.Etat != "Cédé").Sum(i => i.ValeurNette))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Dotations @Annee</span><span class="fs-5 fw-bold">@M(_liste.Sum(i => i.DotationAnnee))</span></div></div>
+    </div>
+
+    @if (aPasser.Count > 0 && !ExerciceCloture)
+    {
+        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+            <i class="bi bi-calculator"></i>
+            <span><b>@M(aPasser.Sum(i => i.DotationAnnee))</b> de dotations @Annee à comptabiliser pour @aPasser.Count bien(s).</span>
+            <button class="btn btn-sm btn-primary ms-auto" @onclick="PasserDotations" disabled="@_enCours">
+                @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Passer l'écriture de dotation
+            </button>
+        </div>
+    }
+
+    @if (_liste.Count == 0)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <i class="bi bi-building fs-1 text-muted mb-2"></i>
+            <h5 class="fw-normal">Aucune immobilisation</h5>
+            <p class="text-muted small mb-3">Enregistrez vos biens durables (matériel, véhicule, mobilier, logiciel...) : Finama calcule leurs amortissements chaque année.</p>
+            <button class="btn btn-primary btn-sm mx-auto" @onclick="Nouveau">Enregistrer un bien</button>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr><th>Bien</th><th class="d-none d-md-table-cell">Mise en service</th><th class="text-end">Valeur d'origine</th>
+                            <th class="text-end d-none d-lg-table-cell">Dotation @Annee</th><th class="text-end d-none d-lg-table-cell">Cumul</th>
+                            <th class="text-end">Valeur nette</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in _liste)
+                        {
+                            <tr class="@(i.Etat == "Cédé" ? "text-muted" : "")">
+                                <td>
+                                    <div class="fw-semibold">@i.Libelle</div>
+                                    <div class="text-muted" style="font-size:.75rem">@i.Code · compte @i.CompteImmobilisation · @i.DureeAnnees ans @(i.Mode == 1 ? "dégressif" : "linéaire")
+                                        <span class="badge @BadgeEtat(i.Etat) ms-1">@i.Etat</span></div>
+                                </td>
+                                <td class="d-none d-md-table-cell">@i.DateMiseEnService.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">@M(i.ValeurAcquisition)</td>
+                                <td class="text-end d-none d-lg-table-cell">@M(i.DotationAnnee)@if (i.DotationPassee) { <i class="bi bi-check2 text-success ms-1" title="Comptabilisée"></i> }</td>
+                                <td class="text-end d-none d-lg-table-cell">@M(i.CumulFinAnnee)</td>
+                                <td class="text-end fw-semibold">@M(i.ValeurNette)</td>
+                                <td class="text-end text-nowrap">
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-secondary" title="Plan d'amortissement" @onclick="() => VoirPlan(i)"><i class="bi bi-table"></i></button>
+                                        <button class="btn btn-outline-secondary" title="Modifier" @onclick="() => Modifier(i)"><i class="bi bi-pencil"></i></button>
+                                        @if (i.DateCession is null)
+                                        {
+                                            <button class="btn btn-outline-warning" title="Céder ou mettre au rebut" @onclick="() => OuvrirCession(i)"><i class="bi bi-box-arrow-right"></i></button>
+                                        }
+                                        <button class="btn btn-outline-danger" title="Supprimer" @onclick="() => Supprimer(i)"><i class="bi bi-trash3"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@* ── Formulaire ── *@
+@if (_form is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">@(_formId is null ? "Nouvelle immobilisation" : "Modifier l'immobilisation")</h5>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _form = null"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8"><label class="form-label small fw-bold">Désignation *</label>
+                            <input class="form-control" @bind="_form.Libelle" placeholder="Ex. : Véhicule de livraison Toyota Hilux" /></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Code</label>
+                            <input class="form-control" @bind="_form.Code" placeholder="Automatique" /></div>
+                        <div class="col-12"><label class="form-label small fw-bold">Compte d'immobilisation *</label>
+                            <select class="form-select" @bind="_form.CompteImmobilisationId">
+                                <option value="@Guid.Empty">— Choisir —</option>
+                                @foreach (var c in _comptesImmo) { <option value="@c.Id">@c.Numero — @c.Libelle</option> }
+                            </select>
+                            <div class="form-text">Les comptes d'amortissement (28) et de dotation (681) sont choisis automatiquement.</div></div>
+                        <div class="col-6 col-md-4"><label class="form-label small fw-bold">Date d'acquisition *</label>
+                            <input type="date" class="form-control" @bind="_form.DateAcquisition" /></div>
+                        <div class="col-6 col-md-4"><label class="form-label small fw-bold">Mise en service</label>
+                            <input type="date" class="form-control" @bind="_form.DateMiseEnService" /></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Valeur d'origine HT *</label>
+                            <input type="number" min="0" class="form-control" @bind="_form.Valeur" /></div>
+                        <div class="col-6 col-md-4"><label class="form-label small fw-bold">Durée (années) *</label>
+                            <input type="number" min="1" max="50" class="form-control" @bind="_form.Duree" />
+                            <div class="form-text">Ex. : informatique 3, véhicule 4 à 5, mobilier 10.</div></div>
+                        <div class="col-6 col-md-4"><label class="form-label small fw-bold">Mode</label>
+                            <select class="form-select" @bind="_form.Mode">
+                                <option value="0">Linéaire</option><option value="1">Dégressif</option>
+                            </select></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Notes</label>
+                            <input class="form-control" @bind="_form.Notes" placeholder="N° de série, fournisseur..." /></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => _form = null">Annuler</button>
+                    <button class="btn btn-primary" @onclick="Enregistrer" disabled="@_enCours">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Plan d'amortissement ── *@
+@if (_plan is not null && _planBien is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div><h5 class="modal-title fw-bold">Plan d'amortissement</h5>
+                        <span class="small text-muted">@_planBien.Libelle · @M(_planBien.ValeurAcquisition) · @_planBien.DureeAnnees ans @(_planBien.Mode == 1 ? "dégressif" : "linéaire")</span></div>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _plan = null"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-sm small mb-0">
+                        <thead><tr><th>Année</th><th class="text-end">Dotation</th><th class="text-end">Cumul</th><th class="text-end">Valeur nette</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in _plan)
+                            {
+                                <tr class="@(l.Annee == Annee ? "table-primary" : "")">
+                                    <td>@l.Annee</td><td class="text-end">@M(l.Dotation)</td><td class="text-end">@M(l.Cumul)</td><td class="text-end">@M(l.ValeurNette)</td>
+                                    <td>@if (l.Passee) { <i class="bi bi-check2-circle text-success" title="Comptabilisée"></i> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="small text-muted mt-2 mb-0">Linéaire : prorata au jour près la première année (base 360 jours). Dégressif : prorata en mois, bascule en linéaire quand il devient plus favorable.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Cession ── *@
+@if (_cession is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div><h5 class="modal-title fw-bold">Cession ou mise au rebut</h5><span class="small text-muted">@_cession.Libelle</span></div>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _cession = null"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-6"><label class="form-label small fw-bold">Date de sortie</label><input type="date" class="form-control" @bind="_dateCession" /></div>
+                        <div class="col-6"><label class="form-label small fw-bold">Prix de vente HT</label><input type="number" min="0" class="form-control" @bind="_prixCession" />
+                            <div class="form-text">0 pour une mise au rebut.</div></div>
+                    </div>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="compta-cession" @bind="_comptabiliserCession" />
+                        <label class="form-check-label" for="compta-cession">Passer l'écriture de cession (sortie du bien, amortissements, prix de vente)</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => _cession = null">Annuler</button>
+                    <button class="btn btn-warning" @onclick="Ceder" disabled="@_enCours">Enregistrer la sortie</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private ConfirmDialog _confirm = default!;
+    private List<ExerciceDto> _exercices = new();
+    private Guid _exerciceId;
+    private List<ImmobilisationDto>? _liste;
+    private List<CompteSelectDto> _comptesImmo = new();
+    private bool _enCours;
+
+    private int Annee => _exercices.FirstOrDefault(e => e.Id == _exerciceId)?.Annee ?? DateTime.Today.Year;
+    private bool ExerciceCloture => _exercices.FirstOrDefault(e => e.Id == _exerciceId)?.EstCloture ?? false;
+
+    private sealed class Formulaire
+    {
+        public string? Code { get; set; }
+        public string Libelle { get; set; } = "";
+        public Guid CompteImmobilisationId { get; set; }
+        public DateTime DateAcquisition { get; set; } = DateTime.Today;
+        public DateTime? DateMiseEnService { get; set; }
+        public decimal Valeur { get; set; }
+        public int Duree { get; set; } = 5;
+        public int Mode { get; set; }
+        public string? Notes { get; set; }
+    }
+    private Formulaire? _form;
+    private Guid? _formId;
+
+    private List<LignePlanAmortissementDto>? _plan;
+    private ImmobilisationDto? _planBien;
+
+    private ImmobilisationDto? _cession;
+    private DateTime _dateCession = DateTime.Today;
+    private decimal _prixCession;
+    private bool _comptabiliserCession = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _exercices = (await ExercicesApi.GetExercicesAsync()).OrderByDescending(e => e.Annee).ToList();
+        _exerciceId = (await ExercicesApi.GetExerciceCourantAsync())?.Id ?? _exercices.FirstOrDefault()?.Id ?? Guid.Empty;
+        var comptes = await Api.GetAsync<List<CompteSelectDto>>("api/PlanComptable/select");
+        _comptesImmo = (comptes.Donnees ?? new()).Where(c => new[] { "21", "22", "23", "24" }.Any(p => c.Numero.StartsWith(p))).OrderBy(c => c.Numero).ToList();
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        var r = await Api.GetAsync<List<ImmobilisationDto>>($"api/immobilisations?annee={Annee}", "Impossible de charger les immobilisations.");
+        if (r.Succes) _liste = r.Donnees ?? new(); else { _liste ??= new(); Notif.Erreur(r.Message); }
+    }
+
+    private void Nouveau() { _formId = null; _form = new Formulaire(); }
+
+    private void Modifier(ImmobilisationDto i)
+    {
+        _formId = i.Id;
+        _form = new Formulaire
+        {
+            Code = i.Code, Libelle = i.Libelle, CompteImmobilisationId = i.CompteImmobilisationId, DateAcquisition = i.DateAcquisition,
+            DateMiseEnService = i.DateMiseEnService, Valeur = i.ValeurAcquisition, Duree = i.DureeAnnees, Mode = i.Mode, Notes = i.Notes
+        };
+    }
+
+    private async Task Enregistrer()
+    {
+        if (_form is null) return;
+        if (_form.CompteImmobilisationId == Guid.Empty) { Notif.Erreur("Choisissez le compte d'immobilisation."); return; }
+        _enCours = true;
+        try
+        {
+            var corps = new ImmobilisationRequest(_form.Code, _form.Libelle, _form.CompteImmobilisationId, null, null,
+                _form.DateAcquisition, _form.DateMiseEnService, _form.Valeur, _form.Duree, _form.Mode, _form.Notes);
+            var r = _formId is { } id
+                ? await Api.PutAsync($"api/immobilisations/{id}", corps)
+                : await Api.PostAsync("api/immobilisations", corps);
+            if (!r.Succes) { Notif.Erreur(r.Message); return; }
+            Notif.Succes(r.Message);
+            _form = null;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task VoirPlan(ImmobilisationDto i)
+    {
+        var r = await Api.GetAsync<List<LignePlanAmortissementDto>>($"api/immobilisations/{i.Id}/plan");
+        if (!r.Succes) { Notif.Erreur(r.Message); return; }
+        _planBien = i;
+        _plan = r.Donnees ?? new();
+    }
+
+    private Task PasserDotations() => _confirm.ExecuterAsync(
+        $"Une écriture d'opérations diverses (681 / 28) sera passée et validée au 31/12/{Annee} pour toutes les dotations non comptabilisées.",
+        $"Passer les dotations {Annee} ?", "Passer l'écriture", ConfirmationType.Question, async () =>
+        {
+            _enCours = true;
+            try
+            {
+                var r = await Api.PostAsync<ResultatDotationsDto>($"api/immobilisations/dotations?exerciceId={_exerciceId}", null);
+                if (r.Succes && r.Donnees is not null) Notif.Succes(r.Donnees.Message); else Notif.Erreur(r.Message);
+                await Charger();
+            }
+            finally { _enCours = false; }
+        });
+
+    private void OuvrirCession(ImmobilisationDto i)
+    {
+        _cession = i;
+        _dateCession = DateTime.Today;
+        _prixCession = 0;
+        _comptabiliserCession = true;
+    }
+
+    private async Task Ceder()
+    {
+        if (_cession is null) return;
+        _enCours = true;
+        try
+        {
+            var r = await Api.PostAsync($"api/immobilisations/{_cession.Id}/ceder",
+                new CessionImmobilisationRequest(_dateCession, _prixCession, _comptabiliserCession));
+            if (!r.Succes) { Notif.Erreur(r.Message); return; }
+            Notif.Succes(r.Message);
+            _cession = null;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+
+    private Task Supprimer(ImmobilisationDto i) => _confirm.ExecuterAsync(
+        $"« {i.Libelle} » sera retiré du registre. Impossible si des dotations ont déjà été comptabilisées.",
+        "Supprimer cette immobilisation ?", "Supprimer", ConfirmationType.Danger, async () =>
+        {
+            var r = await Api.DeleteAsync($"api/immobilisations/{i.Id}");
+            if (r.Succes) { Notif.Succes(r.Message); await Charger(); } else Notif.Erreur(r.Message);
+        });
+
+    private static string BadgeEtat(string etat) => etat switch
+    {
+        "En service" => "bg-success-subtle text-success",
+        "Totalement amorti" => "bg-secondary-subtle text-secondary",
+        "Cédé" => "bg-warning-subtle text-warning-emphasis",
+        _ => "bg-info-subtle text-info-emphasis"
+    };
+
+    private static string M(decimal v) => v == 0 ? "—" : v.ToString("N0", Fr);
+}

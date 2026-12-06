@@ -1,0 +1,161 @@
+@page "/comptabilite/rapprochement"
+@using System.Globalization
+@inject ApiClient Api
+@inject NotificationService Notif
+
+<PageTitle>Rapprochement bancaire — Finama</PageTitle>
+
+<div class="page-header mb-3">
+    <h1 class="page-title mb-1"><i class="bi bi-bank me-2 text-primary"></i>Rapprochement bancaire</h1>
+    <p class="text-muted small mb-0">Cochez les opérations qui figurent sur votre relevé : Finama vérifie que la banque et la comptabilité concordent.</p>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small fw-bold mb-1">Compte</label>
+            <select class="form-select form-select-sm" @bind="_compteId" @bind:after="Charger">
+                <option value="@Guid.Empty">— Choisir —</option>
+                @foreach (var c in _comptes) { <option value="@c.CompteId">@c.Numero @c.Libelle</option> }
+            </select></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">Date du relevé</label>
+            <input type="date" class="form-control form-control-sm" @bind="_dateReleve" @bind:after="Charger" /></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">Solde du relevé</label>
+            <input type="number" class="form-control form-control-sm" @bind="_soldeReleve" @bind:event="oninput" /></div>
+        <div class="col-md-2">
+            <BoutonExportExcel Url="@($"api/exports/rapprochement?compteId={_compteId}&dateReleve={_dateReleve:yyyy-MM-dd}")"
+                               NomFichier="@($"Rapprochement_{_dateReleve:yyyy-MM-dd}.xlsx")" Libelle="État" Classe="btn-outline-success btn-sm w-100"
+                               Desactive="@(_etat is null)" />
+        </div>
+    </div>
+</div>
+
+@if (_comptes.Count == 0 && _charge)
+{
+    <div class="card border-0 shadow-sm p-5 text-center text-muted">Aucun mouvement sur un compte de banque (52, 53, 55) pour le moment.</div>
+}
+else if (_etat is not null)
+{
+    var pointees = _etat.Lignes.Where(l => _coches.Contains(l.LigneId)).ToList();
+    var nonPointees = _etat.Lignes.Where(l => !_coches.Contains(l.LigneId)).ToList();
+    var theorique = _etat.SoldeComptable - nonPointees.Sum(l => l.Debit) + nonPointees.Sum(l => l.Credit);
+    var ecart = _soldeReleve is { } sr ? sr - theorique : (decimal?)null;
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Solde comptable</span><span class="fs-5 fw-bold">@M(_etat.SoldeComptable)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Non pointé</span><span class="small">+ @M(nonPointees.Sum(l => l.Credit)) / − @M(nonPointees.Sum(l => l.Debit))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Solde attendu sur le relevé</span><span class="fs-5 fw-bold">@M(theorique)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100 @(ecart == 0 ? "border-success" : "")"><span class="text-muted small">Écart</span>
+            <span class="fs-5 fw-bold @(ecart == 0 ? "text-success" : ecart is null ? "text-muted" : "text-danger")">@(ecart is null ? "Saisissez le solde" : ecart == 0 ? "0 ✓" : M(ecart.Value))</span></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" checked="@(_coches.Count == _etat.Lignes.Count && _etat.Lignes.Count > 0)" @onchange="ToutCocher" /></th>
+                    <th>Date</th><th>Pièce</th><th>Libellé</th><th class="text-end">Encaissement</th><th class="text-end">Décaissement</th></tr></thead>
+                <tbody>
+                    @foreach (var l in _etat.Lignes)
+                    {
+                        <tr class="@(_coches.Contains(l.LigneId) ? "table-success" : "")" style="cursor:pointer" @onclick="() => Basculer(l.LigneId)">
+                            <td><input type="checkbox" class="form-check-input" checked="@_coches.Contains(l.LigneId)" /></td>
+                            <td class="text-nowrap">@l.Date.ToString("dd/MM/yy")</td><td class="text-nowrap">@l.Reference</td><td>@l.Libelle</td>
+                            <td class="text-end">@M(l.Debit)</td><td class="text-end">@M(l.Credit)</td>
+                        </tr>
+                    }
+                    @if (_etat.Lignes.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Aucune opération à pointer jusqu'à cette date.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-transparent d-flex flex-wrap gap-2 align-items-center small">
+            <span>@pointees.Count opération(s) pointée(s)</span>
+            <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="() => Enregistrer(false)" disabled="@(_enCours || _soldeReleve is null)">Enregistrer le pointage</button>
+            <button class="btn btn-sm btn-success" @onclick="() => Enregistrer(true)" disabled="@(_enCours || ecart != 0)" title="@(ecart != 0 ? "L'écart doit être nul" : "")">Valider le rapprochement</button>
+        </div>
+    </div>
+
+    @if (_etat.Historique.Count > 0)
+    {
+        <div class="card border-0 shadow-sm mt-3">
+            <div class="card-header bg-transparent fw-semibold small">Relevés rapprochés</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var h in _etat.Historique)
+                {
+                    <li class="list-group-item d-flex align-items-center gap-2">
+                        <span>@h.DateReleve.ToString("dd/MM/yyyy")</span><span class="text-muted">· solde @M(h.SoldeReleve) · @h.NbLignes opération(s)</span>
+                        <span class="badge @(h.EstValide ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">@(h.EstValide ? "Validé" : "Brouillon")</span>
+                        <button class="btn btn-link btn-sm text-danger ms-auto p-0" @onclick="() => Annuler(h.Id)">Annuler</button>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+}
+
+@code {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private List<CompteLettrableDto> _comptes = new();
+    private Guid _compteId;
+    private DateTime _dateReleve = DateTime.Today;
+    private decimal? _soldeReleve;
+    private EtatRapprochementDto? _etat;
+    private readonly HashSet<Guid> _coches = new();
+    private bool _enCours;
+    private bool _charge;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetAsync<List<CompteLettrableDto>>("api/rapprochement/comptes");
+        _comptes = r.Donnees ?? new();
+        _charge = true;
+        if (_comptes.Count == 1) { _compteId = _comptes[0].CompteId; await Charger(); }
+    }
+
+    private async Task Charger()
+    {
+        if (_compteId == Guid.Empty) { _etat = null; return; }
+        var r = await Api.GetAsync<EtatRapprochementDto>($"api/rapprochement?compteId={_compteId}&dateReleve={_dateReleve:yyyy-MM-dd}");
+        if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message); return; }
+        Appliquer(r.Donnees);
+    }
+
+    private void Appliquer(EtatRapprochementDto e)
+    {
+        _etat = e;
+        _coches.Clear();
+        foreach (var l in e.Lignes.Where(l => l.Pointee)) _coches.Add(l.LigneId);
+        if (e.SoldeReleve is not null) _soldeReleve = e.SoldeReleve;
+    }
+
+    private void Basculer(Guid id) { if (!_coches.Remove(id)) _coches.Add(id); }
+
+    private void ToutCocher()
+    {
+        if (_etat is null) return;
+        if (_coches.Count == _etat.Lignes.Count) _coches.Clear();
+        else foreach (var l in _etat.Lignes) _coches.Add(l.LigneId);
+    }
+
+    private async Task Enregistrer(bool valider)
+    {
+        if (_soldeReleve is null) return;
+        _enCours = true;
+        try
+        {
+            var r = await Api.PostAsync<EtatRapprochementDto>("api/rapprochement",
+                new EnregistrerRapprochementRequest(_compteId, _dateReleve, _soldeReleve.Value, _coches.ToList(), valider, null));
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message); return; }
+            Appliquer(r.Donnees);
+            if (valider) { Notif.Succes("Rapprochement validé : les opérations pointées sont figées."); _soldeReleve = null; await Charger(); }
+            else Notif.Succes("Pointage enregistré.");
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Annuler(Guid id)
+    {
+        var r = await Api.DeleteAsync($"api/rapprochement/{id}");
+        if (r.Succes) { Notif.Succes(r.Message); _soldeReleve = null; await Charger(); } else Notif.Erreur(r.Message);
+    }
+
+    private static string M(decimal v) => v == 0 ? "—" : v.ToString("N0", Fr);
+}

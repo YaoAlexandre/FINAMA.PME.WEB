@@ -1,0 +1,695 @@
+@page "/commerce/clients"
+@using Finama.Web
+@inject IClientsCommerceService ClientsApi
+@inject ErreursCommerce ErreurCommerce
+@inject NotificationService Notif
+@inject PermissionsWeb Permissions
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-people text-success me-2"></i>Clients & Fidélité</h3>
+        <p class="text-muted small mb-0">Fichier clients, livreurs, crédit autorisé et points de fidélité</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (_peutImporter)
+        {
+        <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm" @onclick="() => _import = true" title="Importer une liste de clients depuis Excel">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i> Importer
+        </button>
+        }
+        <BoutonExportExcel Url="api/exports/clients" NomFichier="Clients.xlsx" Classe="btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm" />
+        <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm" @onclick="OuvrirNouveau">
+            <i class="bi bi-person-plus me-1"></i> Nouveau client
+        </button>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3 d-flex flex-wrap gap-2 align-items-center">
+        <div class="btn-group" role="group" aria-label="Filtre">
+            <button class="btn @(_livreurs ? "btn-outline-success" : "btn-success")" @onclick="() => Filtrer(false)">
+                <i class="bi bi-people me-1"></i>Tous
+            </button>
+            <button class="btn @(_livreurs ? "btn-success" : "btn-outline-success")" @onclick="() => Filtrer(true)">
+                <i class="bi bi-bicycle me-1"></i>Livreurs
+            </button>
+        </div>
+        <div class="input-group flex-grow-1" style="min-width: 240px;">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" class="form-control bg-light border-start-0" placeholder="Nom, code ou téléphone..." maxlength="100"
+                   @bind="_recherche" @bind:event="oninput" @onkeyup="RechercherSiEntree" />
+            <button class="btn btn-outline-success" @onclick="Charger">Rechercher</button>
+        </div>
+    </div>
+</div>
+
+@if (_livreurs && !_chargement)
+{
+    <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="small">
+            <i class="bi bi-info-circle me-1"></i>
+            En caisse, faites la vente au nom du client, activez <strong>Livraison par un livreur</strong>, choisissez le livreur et payez « Payé au livreur ». Quand il verse l'argent, cliquez sur
+            <i class="bi bi-cash-coin"></i> <strong>Encaisser</strong>.
+        </div>
+        <div class="fw-bold">
+            Total dû par les livreurs :
+            <span class="font-monospace @(_clients.Sum(c => c.SoldeLivreur) > 0 ? "text-danger" : "")">@_clients.Sum(c => c.SoldeLivreur).ToString("N0")</span>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="@(_detail != null ? "col-lg-7" : "col-12")">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Client</th>
+                            <th>Téléphone</th>
+                            <th class="text-end">Points</th>
+                            <th class="text-end">Crédit dû / plafond</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (_chargement)
+                        {
+                            <tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-success"></div></td></tr>
+                        }
+                        else if (!_clients.Any())
+                        {
+                            <tr><td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi @(_livreurs ? "bi-bicycle" : "bi-people") fs-1 d-block mb-2 opacity-50"></i>
+                                @if (_livreurs)
+                                {
+                                    <span>Aucun livreur. Créez-le comme un client et cochez « C'est un livreur ».</span>
+                                }
+                                else
+                                {
+                                    <span>Aucun client.</span>
+                                }
+                            </td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var c in _clients)
+                            {
+                                <tr @key="c.Id" class="@(c.EstActif ? "" : "text-muted")">
+                                    <td class="ps-4">
+                                        <div class="fw-bold">
+                                            @c.Nom
+                                            @if (c.EstLivreur) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>Livreur</span> }
+                                            @if (!c.EstActif) { <span class="badge bg-secondary ms-1">Inactif</span> }
+                                        </div>
+                                        <span class="small text-muted font-monospace">@c.Code · @(c.Type == TypeClientCommerce.Entreprise ? "Entreprise" : "Particulier")</span>
+                                    </td>
+                                    <td class="small">
+                                        <span class="font-monospace">@(c.Telephone ?? "—")</span>
+                                        @if (!string.IsNullOrWhiteSpace(c.Canal)) { <span class="badge rounded-pill bg-light text-muted border ms-1 fw-normal">@c.Canal</span> }
+                                        @if (!string.IsNullOrWhiteSpace(c.Adresse)) { <div class="text-muted text-truncate" style="max-width:220px;" title="@c.Adresse"><i class="bi bi-geo-alt me-1"></i>@c.Adresse</div> }
+                                    </td>
+                                    <td class="text-end"><span class="badge bg-success bg-opacity-10 text-success font-monospace">@c.PointsFidelite</span></td>
+                                    <td class="text-end font-monospace small">
+                                        <span class="@(c.SoldeCredit > 0 ? "text-danger fw-bold" : "")">@c.SoldeCredit.ToString("N0")</span> / @c.PlafondCredit.ToString("N0")
+                                        @if (c.EstLivreur)
+                                        {
+                                            @* Livreur : l'argent des livraisons est une dette à part *@
+                                            <div class="text-info-emphasis" title="Argent des livraisons à rapporter / plafond">
+                                                <i class="bi bi-bicycle"></i>
+                                                <span class="@(c.SoldeLivreur > 0 ? "text-danger fw-bold" : "")">@c.SoldeLivreur.ToString("N0")</span>@(c.PlafondLivreur > 0 ? $" / {c.PlafondLivreur:N0}" : "")
+                                            </div>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4 text-nowrap">
+                                        @if (c.SoldeCredit > 0 || c.SoldeLivreur > 0)
+                                        {
+                                            <button class="btn btn-sm btn-outline-warning me-1" title="Encaisser ce qu'il doit" @onclick="() => OuvrirEncaissement(c)"><i class="bi bi-cash-coin"></i></button>
+                                        }
+                                        <button class="btn btn-sm btn-outline-secondary me-1" title="Fiche" @onclick="() => VoirDetail(c)"><i class="bi bi-eye"></i></button>
+                                        <button class="btn btn-sm btn-outline-success me-1" title="Modifier" @onclick="() => Editer(c)"><i class="bi bi-pencil"></i></button>
+                                        <button class="btn btn-sm btn-outline-@(c.EstActif ? "danger" : "primary")" title="@(c.EstActif ? "Désactiver" : "Réactiver")" @onclick="() => BasculerActif(c)">
+                                            <i class="bi @(c.EstActif ? "bi-person-x" : "bi-person-check")"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (_clients.Count >= 50)
+            {
+                <div class="small text-muted px-3 py-2 border-top">Les 50 premiers résultats sont affichés : précisez votre recherche (nom, téléphone ou code) pour trouver un client.</div>
+            }
+        </div>
+    </div>
+
+    @if (_detail != null)
+    {
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">@_detail.Client.Nom</h5>
+                    <button class="btn-close" @onclick="() => _detail = null"></button>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-2 mb-3">
+                        <div class="col-4"><div class="small text-muted">Points</div><div class="fs-4 fw-bold text-success">@_detail.Client.PointsFidelite</div></div>
+                        <div class="col-4"><div class="small text-muted">Achats cumulés</div><div class="fs-6 fw-bold font-monospace">@_detail.TotalAchats.ToString("N0")</div></div>
+                        <div class="col-4"><div class="small text-muted">Crédit dû</div><div class="fs-6 fw-bold font-monospace @(_detail.Client.SoldeCredit > 0 ? "text-danger" : "")">@_detail.Client.SoldeCredit.ToString("N0")</div></div>
+                    </div>
+
+                    @if (_detail.Client.EstLivreur)
+                    {
+                        @* Deux dettes distinctes : l'argent des livraisons et ses achats personnels à crédit *@
+                        <div class="d-flex justify-content-between align-items-center p-2 rounded-3 mb-3 bg-info bg-opacity-10 border border-info-subtle">
+                            <span class="small"><i class="bi bi-bicycle me-1"></i>Argent des livraisons à rapporter</span>
+                            <span class="fs-5 fw-bold font-monospace @(_detail.Client.SoldeLivreur > 0 ? "text-danger" : "")">@_detail.Client.SoldeLivreur.ToString("N0")</span>
+                        </div>
+                        @if (_detail.Client.SoldeLivreur > 0)
+                        {
+                            <button class="btn btn-warning w-100 fw-bold mb-2" @onclick="() => OuvrirEncaissement(_detail.Client, true)">
+                                <i class="bi bi-bicycle me-1"></i>Encaisser l'argent des livraisons (@_detail.Client.SoldeLivreur.ToString("N0"))
+                            </button>
+                        }
+                    }
+
+                    @if (_detail.Client.SoldeCredit > 0)
+                    {
+                        <button class="btn btn-outline-warning w-100 fw-bold mb-3" @onclick="() => OuvrirEncaissement(_detail.Client, false)">
+                            <i class="bi bi-cash-coin me-1"></i>Encaisser son crédit client (@_detail.Client.SoldeCredit.ToString("N0"))
+                        </button>
+                    }
+
+                    @if (_detail.Client.EstLivreur)
+                    {
+                        <h6 class="fw-bold small text-uppercase text-muted mb-2"><i class="bi bi-bicycle me-1"></i>Livraisons</h6>
+                        <div class="d-flex gap-2 align-items-center mb-2 small">
+                            <span class="text-muted">Du</span>
+                            <input type="date" class="form-control form-control-sm" style="max-width: 150px;" value="@_livDu.ToString("yyyy-MM-dd")"
+                                   @onchange="e => ChangerPeriodeLivraisons(e.Value?.ToString(), true)" />
+                            <span class="text-muted">au</span>
+                            <input type="date" class="form-control form-control-sm" style="max-width: 150px;" value="@_livAu.ToString("yyyy-MM-dd")"
+                                   @onchange="e => ChangerPeriodeLivraisons(e.Value?.ToString(), false)" />
+                        </div>
+                        <div>
+                        @if (_livraisonsLivreur is null)
+                        {
+                            <div class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span>Chargement…</div>
+                        }
+                        else if (_livraisonsLivreur.Count == 0)
+                        {
+                            <div class="text-muted small mb-3">Aucune livraison sur cette période.</div>
+                        }
+                        else
+                        {
+                            var valides = _livraisonsLivreur.Where(l => l.Statut != 2).ToList();
+                            <div class="bg-light rounded-3 p-2 mb-2 small d-flex flex-wrap gap-3">
+                                <span><strong>@valides.Count</strong> livraison(s)</span>
+                                <span>À rapporter : <strong class="text-danger">@valides.Sum(l => l.MontantLivreur).ToString("N0")</strong></span>
+                                @if (valides.Sum(l => l.FraisLivraison) > 0)
+                                {
+                                    <span>Frais : <strong>@valides.Sum(l => l.FraisLivraison).ToString("N0")</strong></span>
+                                }
+                            </div>
+                            <ul class="list-group list-group-flush mb-3">
+                                @foreach (var l in _livraisonsLivreur)
+                                {
+                                    <li class="list-group-item px-0 small @(l.Statut == 2 ? "text-decoration-line-through text-muted" : "")" @key="l.VenteId">
+                                        <div class="d-flex justify-content-between">
+                                            <span>
+                                                <strong>@(l.ClientNom ?? "Client non renseigné")</strong>
+                                                @if (!string.IsNullOrWhiteSpace(l.ClientTelephone))
+                                                {
+                                                    <a class="ms-1" href="tel:@l.ClientTelephone">@l.ClientTelephone</a>
+                                                }
+                                            </span>
+                                            <span class="font-monospace">@l.TotalTTC.ToString("N0")</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between text-muted">
+                                            <span>
+                                                @l.DateVente.ToLocalTime().ToString("dd/MM HH:mm") · @l.NumeroTicket
+                                                @if (!string.IsNullOrWhiteSpace(l.LieuLivraison)) { <span> · <i class="bi bi-geo-alt"></i> @l.LieuLivraison</span> }
+                                                @if (l.Statut == 2) { <span class="badge bg-secondary ms-1">Annulée</span> }
+                                            </span>
+                                            <span class="text-end">
+                                                @if (l.MontantLivreur > 0) { <span class="text-danger">à rapporter @l.MontantLivreur.ToString("N0")</span> }
+                                                else { <span class="text-success">déjà payé</span> }
+                                                @if (l.FraisLivraison > 0) { <span class="d-block">frais @l.FraisLivraison.ToString("N0")</span> }
+                                            </span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        </div>
+                    }
+
+                    @if (_detail.Reglements.Any())
+                    {
+                        <h6 class="fw-bold small text-uppercase text-muted">Règlements reçus</h6>
+                        <ul class="list-group list-group-flush mb-3">
+                            @foreach (var r in _detail.Reglements)
+                            {
+                                <li class="list-group-item d-flex justify-content-between px-0 small" @key="r.Id">
+                                    <span>
+                                        @r.DateReglement.ToLocalTime().ToString("dd/MM/yy HH:mm")
+                                        <span class="text-muted">@LibelleMode(r.Mode)@(string.IsNullOrWhiteSpace(r.Reference) ? "" : $" · {r.Reference}")</span>
+                                        @if (r.Livraison) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>Livraisons</span> }
+                                    </span>
+                                    <span class="text-end">
+                                        <strong class="text-success">+@r.Montant.ToString("N0")</strong>
+                                        <span class="d-block text-muted">reste @r.SoldeApres.ToString("N0")</span>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <h6 class="fw-bold small text-uppercase text-muted">Derniers achats</h6>
+                    @if (!_detail.DerniersAchats.Any())
+                    {
+                        <div class="text-muted small mb-3">Aucun achat.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush mb-3">
+                            @foreach (var a in _detail.DerniersAchats)
+                            {
+                                <li class="list-group-item px-0 small d-grid gap-1" @key="a.VenteId">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="font-monospace">@a.NumeroTicket <span class="text-muted">@a.DateVente.ToLocalTime().ToString("dd/MM/yy")</span></span>
+                                        <strong>@a.TotalTTC.ToString("N0")</strong>
+                                    </div>
+                                    <div>
+                                        <BoutonRecu VenteId="a.VenteId" NumeroTicket="@a.NumeroTicket" DateVente="a.DateVente" Total="a.TotalTTC"
+                                                    Telephone="@_detail.Client.Telephone" />
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <h6 class="fw-bold small text-uppercase text-muted">Mouvements de points</h6>
+                    @if (!_detail.Fidelite.Any())
+                    {
+                        <div class="text-muted small">Aucun mouvement.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var m in _detail.Fidelite)
+                            {
+                                <li class="list-group-item d-flex justify-content-between px-0 small">
+                                    <span>@m.DateMouvement.ToLocalTime().ToString("dd/MM/yy") <span class="text-muted">@m.Motif</span></span>
+                                    <strong class="@(m.Points >= 0 ? "text-success" : "text-danger")">@(m.Points >= 0 ? "+" : "")@m.Points</strong>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (_afficherModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold">@(_idEdition == null ? "Nouveau client" : "Modifier le client")</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => _afficherModal = false"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small">Nom *</label>
+                            <input type="text" class="form-control @(_tente && ErreurNom is not null ? "is-invalid" : "")" maxlength="150" @bind="_form.Nom" @bind:event="oninput" />
+                            @if (_tente && ErreurNom is not null) { <div class="invalid-feedback d-block small">@ErreurNom</div> }
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Type</label>
+                            <select class="form-select" @bind="_form.Type">
+                                <option value="@TypeClientCommerce.Particulier">Particulier</option>
+                                <option value="@TypeClientCommerce.Entreprise">Entreprise</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Téléphone</label>
+                            <ChampTelephone @bind-Value="_form.Telephone" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">E-mail</label>
+                            <ChampEmail @bind-Value="_form.Email" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small">Adresse</label>
+                            <input type="text" class="form-control" maxlength="250" @bind="_form.Adresse" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Canal de contact</label>
+                            <input type="text" class="form-control" maxlength="30" list="canaux-contact" placeholder="WhatsApp…" @bind="_form.Canal" />
+                            <datalist id="canaux-contact">
+                                <option value="WhatsApp"></option>
+                                <option value="Appel"></option>
+                                <option value="SMS"></option>
+                                <option value="Facebook"></option>
+                                <option value="Instagram"></option>
+                                <option value="TikTok"></option>
+                                <option value="Boutique"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Commentaire</label>
+                            <textarea class="form-control" rows="2" maxlength="500" placeholder="Préférences, remarques…" @bind="_form.Commentaire"></textarea>
+                        </div>
+                        @if (_form.Type == TypeClientCommerce.Entreprise)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">NIF</label>
+                                <input type="text" class="form-control font-monospace text-uppercase" maxlength="30" @bind="_form.Nif"
+                                       onkeydown="return event.key.length > 1 || event.ctrlKey || event.metaKey || /[A-Za-z0-9\-\/ ]/.test(event.key)" />
+                            </div>
+                        }
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Plafond de crédit</label>
+                            <ChampMontant @bind-Value="_form.PlafondCredit" />
+                            <div class="form-text">0 = vente à crédit interdite</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="estLivreur" @bind="_form.EstLivreur" />
+                                <label class="form-check-label fw-bold small" for="estLivreur"><i class="bi bi-bicycle me-1"></i>C'est un livreur</label>
+                            </div>
+                            <div class="form-text">
+                                Il livre les commandes des clients. Ce qui lui est « payé au livreur » est suivi à part de son crédit client personnel ; encaissez quand il rapporte l'argent.
+                            </div>
+                        </div>
+                        @if (_form.EstLivreur)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small"><i class="bi bi-bicycle me-1"></i>Plafond des livraisons <span class="fw-normal text-muted">(facultatif)</span></label>
+                                <ChampMontant @bind-Value="_form.PlafondLivreur" />
+                                <div class="form-text">Montant maximum qu'il peut avoir à rapporter. 0 = sans limite.</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-light" @onclick="() => _afficherModal = false">Annuler</button>
+                    <button class="btn btn-success fw-bold px-4" @onclick="Enregistrer" disabled="@_enCours">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_aEncaisser is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-warning-subtle">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Encaisser — @_aEncaisser.Nom</h5>
+                    <button type="button" class="btn-close" @onclick="FermerEncaissement" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body p-4">
+                    @if (_aEncaisser.SoldeLivreur > 0 && _aEncaisser.SoldeCredit > 0)
+                    {
+                        @* Livreur qui doit les deux : on choisit quelle dette il règle *@
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <button type="button" class="btn @(_encaisserLivraison ? "btn-info" : "btn-outline-info")" @onclick="() => ChoisirDette(true)">
+                                <i class="bi bi-bicycle me-1"></i>Livraisons
+                            </button>
+                            <button type="button" class="btn @(_encaisserLivraison ? "btn-outline-secondary" : "btn-secondary")" @onclick="() => ChoisirDette(false)">
+                                <i class="bi bi-person me-1"></i>Crédit client
+                            </button>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded mb-3">
+                        <span class="text-muted">@(_encaisserLivraison ? "Argent des livraisons à rapporter" : "Il doit (crédit client)")</span>
+                        <span class="fs-4 fw-bold font-monospace text-danger">@DetteChoisie.ToString("N0")</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Montant reçu *</label>
+                            <ChampMontant @bind-Value="_encaissement.Montant" />
+                            <div class="form-text">Tout ou une partie de ce qu'il doit.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Mode</label>
+                            <select class="form-select" @bind="_encaissement.Mode">
+                                <option value="@ModePaiementPos.Especes">Espèces</option>
+                                <option value="@ModePaiementPos.MobileMoney">Mobile Money</option>
+                                <option value="@ModePaiementPos.Carte">Carte / virement</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Référence <span class="text-muted fw-normal">(facultatif)</span></label>
+                            <input class="form-control" maxlength="100" @bind="_encaissement.Reference" placeholder="Ex. : livraisons du 03/12, n° de transaction…" />
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-info-circle me-1"></i>Cet argent est enregistré à part : il n'entre pas dans le comptage de la caisse à la clôture.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-light" @onclick="FermerEncaissement" disabled="@_enCours">Annuler</button>
+                    <button class="btn btn-warning fw-bold px-4" @onclick="Encaisser" disabled="@_enCours">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Encaisser
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+<ImportExcel @bind-Visible="_import" Titre="Importer des clients depuis Excel"
+             UrlModele="api/commerce/clients/import/modele" NomModele="Modele_import_clients.xlsx"
+             UrlImport="api/commerce/clients/import" Element="client" OnTermine="Charger" />
+
+@code {
+    private ConfirmDialog _confirm = default!;
+    private bool _import;                                    // fenêtre « Importer depuis Excel »
+    private bool _peutImporter;                              // import Excel : droit « Importer des clients » ou paramètres entreprise
+    private List<ClientCommerceDto> _clients = new();
+    private ClientDetailCommerceDto? _detail;
+    private string _recherche = "";
+    private bool _chargement = true;
+    private bool _afficherModal;
+    private bool _enCours;
+    private bool _tente;
+    private Guid? _idEdition;
+    private SaveClientCommerceRequest _form = new();
+    private bool _livreurs;                                  // filtre « Livreurs »
+    private ClientCommerceDto? _aEncaisser;                  // client / livreur dont on encaisse la dette
+    private EncaisserCreditCommerceRequest _encaissement = new();
+
+    private string? ErreurNom => ControlesSaisie.Nom(_form.Nom);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Permissions.ChargerAsync(); _peutImporter = Permissions.A("clients.importer") || Permissions.A("admin.parametres"); } catch { }
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        _chargement = true;
+        _clients = await ClientsApi.RechercherClientsAsync(_recherche, _livreurs);
+        if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement");
+        _chargement = false;
+    }
+
+    private async Task RechercherSiEntree(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await Charger();
+    }
+
+    private async Task Filtrer(bool livreurs)
+    {
+        if (_livreurs == livreurs) return;
+        _livreurs = livreurs;
+        _detail = null;
+        await Charger();
+    }
+
+    private static string LibelleMode(ModePaiementPos mode) => mode switch
+    {
+        ModePaiementPos.Especes => "Espèces",
+        ModePaiementPos.MobileMoney => "Mobile Money",
+        ModePaiementPos.Carte => "Carte / virement",
+        _ => mode.ToString()
+    };
+
+    private bool _encaisserLivraison;                        // livreur : argent des livraisons (vrai) ou crédit client
+    private decimal DetteChoisie => _aEncaisser is null ? 0 : _encaisserLivraison ? _aEncaisser.SoldeLivreur : _aEncaisser.SoldeCredit;
+
+    /// <summary>livraison null : les livraisons s'il en doit, sinon le crédit client.</summary>
+    private void OuvrirEncaissement(ClientCommerceDto c, bool? livraison = null)
+    {
+        _aEncaisser = c;
+        ChoisirDette(livraison ?? c.SoldeLivreur > 0);
+    }
+
+    private void ChoisirDette(bool livraison)
+    {
+        _encaisserLivraison = livraison;
+        _encaissement = new EncaisserCreditCommerceRequest { Montant = DetteChoisie, Livraison = livraison, Mode = _encaissement.Mode };
+    }
+
+    private void FermerEncaissement()
+    {
+        if (_enCours) return;
+        _aEncaisser = null;
+    }
+
+    private async Task Encaisser()
+    {
+        if (_aEncaisser is null) return;
+        var client = _aEncaisser;
+        if (_encaissement.Montant <= 0)
+        {
+            Notif.Avertir("Saisissez le montant reçu.", "Vérifiez la saisie");
+            return;
+        }
+        if (_encaissement.Montant > DetteChoisie)
+        {
+            Notif.Avertir($"{client.Nom} doit {DetteChoisie:N0} : le montant ne peut pas être plus élevé.", "Vérifiez la saisie");
+            return;
+        }
+
+        _enCours = true;
+        try
+        {
+            var reglement = await ClientsApi.EncaisserCreditAsync(client.Id, _encaissement);
+            if (reglement is null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Encaissement impossible");
+                return;
+            }
+
+            Notif.Succes(reglement.SoldeApres > 0
+                ? $"{reglement.Montant:N0} encaissés. Il doit encore {reglement.SoldeApres:N0}."
+                : $"{reglement.Montant:N0} encaissés. {client.Nom} ne doit plus rien {(reglement.Livraison ? "pour les livraisons" : "à crédit")}.");
+            _aEncaisser = null;
+        }
+        finally { _enCours = false; }
+
+        await Charger();
+        if (_detail?.Client.Id == client.Id) _detail = await ClientsApi.GetClientAsync(client.Id);
+    }
+
+    private async Task VoirDetail(ClientCommerceDto c)
+    {
+        _detail = await ClientsApi.GetClientAsync(c.Id);
+        if (_detail == null) Notif.Erreur(ErreurCommerce.Derniere ?? "Introuvable.", "Fiche client");
+        _livraisonsLivreur = null;
+        if (_detail?.Client.EstLivreur == true)
+        {
+            _livDu = _livAu = DateTime.Today;   // par défaut : les livraisons du jour
+            await ChargerLivraisons();
+        }
+    }
+
+    // ── Livraisons d'un livreur ──
+    private List<LivraisonCommerceDto>? _livraisonsLivreur;
+    private DateTime _livDu = DateTime.Today, _livAu = DateTime.Today;
+
+    private async Task ChargerLivraisons()
+    {
+        if (_detail is null) return;
+        _livraisonsLivreur = null;
+        _livraisonsLivreur = await ClientsApi.LivraisonsAsync(_detail.Client.Id, _livDu, _livAu);
+    }
+
+    private async Task ChangerPeriodeLivraisons(string? valeur, bool debut)
+    {
+        if (!DateTime.TryParse(valeur, out var d)) return;
+        if (debut) { _livDu = d; if (_livAu < d) _livAu = d; }
+        else { _livAu = d; if (_livDu > d) _livDu = d; }
+        await ChargerLivraisons();
+    }
+
+    private void OuvrirNouveau()
+    {
+        _idEdition = null;
+        _form = new SaveClientCommerceRequest { EstLivreur = _livreurs };   // depuis le filtre « Livreurs » : coché d'office
+        _tente = false;
+        _afficherModal = true;
+    }
+
+    private void Editer(ClientCommerceDto c)
+    {
+        _idEdition = c.Id;
+        _form = new SaveClientCommerceRequest
+        {
+            Nom = c.Nom, Type = c.Type, Telephone = c.Telephone, Email = c.Email,
+            Adresse = c.Adresse, Canal = c.Canal, Commentaire = c.Commentaire, Nif = c.Nif, PlafondCredit = c.PlafondCredit, EstLivreur = c.EstLivreur,
+            PlafondLivreur = c.PlafondLivreur
+        };
+        _tente = false;
+        _afficherModal = true;
+    }
+
+    private async Task Enregistrer()
+    {
+        _tente = true;
+
+        // Contrôles de saisie : mêmes règles que le serveur, message immédiat
+        var erreur = ErreurNom is { } n ? $"Nom : {n}"
+                   : ControlesSaisie.Telephone(_form.Telephone) is { } t ? $"Téléphone : {t}"
+                   : ControlesSaisie.Email(_form.Email) is { } m ? $"E-mail : {m}"
+                   : _form.PlafondCredit < 0 ? "Le plafond de crédit ne peut pas être négatif."
+                   : _form.PlafondLivreur < 0 ? "Le plafond des livraisons ne peut pas être négatif."
+                   : null;
+        if (erreur is not null)
+        {
+            Notif.Avertir(erreur, "Vérifiez la saisie");
+            return;
+        }
+
+        _enCours = true;
+        try
+        {
+            var resultat = _idEdition == null
+                ? await ClientsApi.CreerClientAsync(_form)
+                : await ClientsApi.ModifierClientAsync(_idEdition.Value, _form);
+
+            if (resultat == null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                return;
+            }
+
+            Notif.Succes(_idEdition == null ? "Client créé." : "Client mis à jour.");
+            _afficherModal = false;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task BasculerActif(ClientCommerceDto c)
+    {
+        if (c.EstActif && !await _confirm.DemanderAsync(
+                $"« {c.Nom} » ne sera plus proposé en caisse.\nSon historique, ses points de fidélité et son crédit sont conservés.",
+                "Désactiver ce client ?", "Désactiver", type: ConfirmationType.Danger))
+            return;
+
+        if (!await ClientsApi.DefinirClientActifAsync(c.Id, !c.EstActif))
+        {
+            Notif.Erreur(ErreurCommerce.Derniere ?? "Opération impossible.");
+            return;
+        }
+        await Charger();
+    }
+}

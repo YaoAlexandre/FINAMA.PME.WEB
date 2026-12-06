@@ -1,0 +1,137 @@
+﻿@page "/inscription"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@inject IAuthService AuthApi
+@inject IEntrepriseService EntrepriseApi
+
+<div class="auth-container">
+    <div class="auth-bg-overlay"></div>
+
+  <div class="auth-split">
+    <PresentationFonctionnalites />
+
+    <div class="auth-card" style="max-width: 500px;">
+        <div class="auth-header">
+            <img class="auth-brand" src="images/logo-full-light.svg" alt="Finama" />
+            <h1 class="auth-title">Créer un compte</h1>
+            <p class="page-subtitle">Rejoignez Finama en quelques clics</p>
+        </div>
+
+        @if (_envoyee)
+        {
+            <div class="demande-envoyee">
+                <div class="demande-icone"><i class="bi bi-check2-circle"></i></div>
+                <h2>Demande bien reçue !</h2>
+                <p>
+                    Merci @_modele.PrenomContact. Nous avons bien reçu votre demande d'accès à Finama pour <b>@_modele.NomEntreprise</b>.
+                    Un accusé de réception vous est envoyé à <b>@_modele.Email</b>.
+                </p>
+                <p>
+                    Notre équipe l'examine et vous recontacte très vite. Dès qu'elle sera validée,
+                    vous recevrez vos identifiants de connexion par e-mail (pensez à regarder dans vos spams).
+                </p>
+            </div>
+        }
+        else
+        {
+            <EditForm Model="_modele" OnValidSubmit="EnvoyerDemande">
+                <DataAnnotationsValidator />
+
+                <div class="registration-grid">
+                    <div class="form-group full-width">
+                        <label>Nom de l'entreprise</label>
+                        <InputText @bind-Value="_modele.NomEntreprise" class="form-control" placeholder="Ex : Ma Société" />
+                        <ValidationMessage For="() => _modele.NomEntreprise" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Prénom</label>
+                        <InputText @bind-Value="_modele.PrenomContact" class="form-control" />
+                        <ValidationMessage For="() => _modele.PrenomContact" />
+                    </div>
+                    <div class="form-group">
+                        <label>Nom</label>
+                        <InputText @bind-Value="_modele.NomContact" class="form-control" />
+                        <ValidationMessage For="() => _modele.NomContact" />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Pays</label>
+                        <InputSelect @bind-Value="_modele.PaysId" class="form-control">
+                            <option value="@Guid.Empty">-- Sélectionner votre pays --</option>
+                            @foreach (var pays in _listePays)
+                            {
+                                <option value="@pays.Id">@pays.Nom</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-group">
+                        <label>E-mail professionnel</label>
+                        <InputText @bind-Value="_modele.Email" type="email" class="form-control" placeholder="nom@exemple.com" />
+                        <ValidationMessage For="() => _modele.Email" />
+                    </div>
+                    <div class="form-group">
+                        <label>Téléphone (WhatsApp)</label>
+                        <InputText @bind-Value="_modele.Telephone" type="tel" class="form-control" placeholder="+228 90 00 00 00" />
+                        <ValidationMessage For="() => _modele.Telephone" />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Votre activité <span style="font-weight: 400; opacity: .7;">(facultatif)</span></label>
+                        <InputTextArea @bind-Value="_modele.Message" class="form-control" rows="2"
+                                       placeholder="Ex : boutique de pagnes, 2 magasins" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(_erreur))
+                {
+                    <div class="alert-error" style="margin-top: 15px;">⚠️ @_erreur</div>
+                }
+
+                <button type="submit" class="btn-auth" disabled="@_envoiEnCours" style="margin-top: 25px;">
+                    @(_envoiEnCours ? "Inscription en cours..." : "S'inscrire")
+                </button>
+            </EditForm>
+        }
+
+        <div class="auth-footer">
+            <p>Déjà un compte ? <a href="/connexion" class="auth-link">Retourner à la connexion</a></p>
+        </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    private readonly DemandeAccesModel _modele = new();
+    private List<PaysDto> _listePays = new();
+    private bool _envoiEnCours;
+    private bool _envoyee;
+    private string? _erreur;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _listePays = await EntrepriseApi.GetPaysAsync();
+    }
+
+    private async Task EnvoyerDemande()
+    {
+        if (_modele.PaysId == Guid.Empty)
+        {
+            _erreur = "Sélectionnez votre pays.";
+            return;
+        }
+
+        _envoiEnCours = true;
+        _erreur = null;
+        try
+        {
+            _erreur = await AuthApi.SoumettreDemandeAccesAsync(_modele);
+            _envoyee = _erreur is null;
+        }
+        finally
+        {
+            _envoiEnCours = false;
+        }
+    }
+}

@@ -1,289 +1,191 @@
-@using Finama.Web.Models
-@using Finama.Web.Services
 @inherits LayoutComponentBase
-@inject FinamaApiService Api
+@implements IAsyncDisposable
+@inject ILocalStorage Stockage
+@inject IAuthService AuthApi
+@inject IEntrepriseService EntrepriseApi
+@inject DeviseEntreprise DeviseEntreprise
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ModulesService Modules
 
 <RadzenNotification />
+
 <div class="finama-layout">
+    <!-- Overlay de chargement maintenu uniquement pendant la première vérification -->
     @if (_verificationEnCours)
     {
-        <div class="d-flex flex-column justify-content-center align-items-center vh-100 bg-dark text-white w-100 position-fixed top-0 start-0" style="z-index: 9999;">
-            <div class="spinner-border text-primary mb-3" role="status"></div>
-            <div class="font-monospace small text-muted">Contrôle de sécurité de la session...</div>
+        <!-- Suite visuelle de l'écran de chargement (index.html) : même décor, sans animation d'entrée -->
+        <div class="fn-load fn-suite" role="status" aria-label="Ouverture de votre session">
+            <div class="fn-grille"></div>
+            <div class="fn-centre">
+                <div class="fn-scene">
+                    <div class="fn-orbite">
+                        <span class="fn-module"><i class="bi bi-wallet2"></i></span>
+                        <span class="fn-module"><i class="bi bi-file-earmark-check"></i></span>
+                        <span class="fn-module"><i class="bi bi-cart3"></i></span>
+                        <span class="fn-module"><i class="bi bi-gear"></i></span>
+                    </div>
+                    <div class="fn-logo"><img src="icons/icon-512.png" alt="" style="width:100%;height:100%" /></div>
+                </div>
+                <h1 class="fn-nom">FINAMA</h1>
+                <div class="fn-messages"><span class="fn-fixe">Ouverture de votre session…</span></div>
+                <div class="fn-progression"><div class="fn-barre-fond"><div class="fn-barre-plein"></div></div></div>
+            </div>
         </div>
     }
-    else
-    {
-        <aside class="sidebar @(_sidebarOpen ? "open" : "")">
-            <div class="sidebar-brand d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <div class="brand-logo"><i class="bi bi-wallet2 text-white"></i></div>
-                    <span class="brand-name">Finama</span>
-                </div>
 
-                <button class="btn text-white border-0 d-lg-none" @onclick="ToggleSidebar" style="font-size: 1.2rem; padding: 4px;">
-                    <i class="bi bi-x-lg"></i>
-                </button>
+    <aside class="sidebar @(_sidebarOpen ? "open" : "")">
+        <div class="sidebar-brand d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <div class="brand-logo"><img src="images/logo-icon.svg" alt="" /></div>
+                <span class="brand-name">Finama</span>
             </div>
 
-            <nav class="sidebar-nav" @onclick="GererClicNav">
-                <div class="nav-section">
-                    <span class="nav-section-label">Principal</span>
-                    <NavLink href="/" class="nav-item" Match="NavLinkMatch.All">
-                        <i class="bi bi-speedometer2 nav-icon"></i>
-                        <span>Tableau de bord</span>
-                    </NavLink>
+            <button class="btn text-white border-0 d-lg-none" @onclick="ToggleSidebar" style="font-size: 1.2rem; padding: 4px;" aria-label="Fermer le menu">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
 
-                    <AuthorizeView Policy="Saisie">
-                        <Authorized>
-                            <NavLink href="/comptabilite/ecritures" class="nav-item">
-                                <i class="bi bi-pencil-square nav-icon"></i>
-                                <span>Écritures</span>
-                            </NavLink>
-                            <NavLink href="/factures" class="nav-item">
-                                <i class="bi bi-file-earmark-text nav-icon"></i>
-                                <span>Factures</span>
-                            </NavLink>
-                            <NavLink href="/referentiel/tiers" class="nav-item">
-                                <i class="bi bi-people-fill nav-icon"></i>
-                                <span>Tiers</span>
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-
-                <div class="nav-section">
-                    <span class="nav-section-label">Reporting</span>
-                    <AuthorizeView Policy="Saisie">
-                        <Authorized>
-                            <NavLink href="/balance" class="nav-item">
-                                <i class="bi bi-journal-check nav-icon"></i>
-                                <span>Balance</span>
-                            </NavLink>
-                            <NavLink href="/grand-livre" class="nav-item">
-                                <i class="bi bi-journal-text nav-icon"></i>
-                                <span>Grand Livre</span>
-                            </NavLink>
-                            <NavLink href="/plan-comptable" class="nav-item">
-                                <i class="bi bi-book-half nav-icon"></i>
-                                <span>Plan comptable</span>
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-
-                <div class="nav-section">
-                    <span class="nav-section-label">Commercial</span>
-                    <AuthorizeView Policy="Commercial">
-                        <Authorized>
-                            <NavLink href="/devis" class="nav-item">
-                                <i class="bi bi-file-earmark-check nav-icon"></i>
-                                <span>Mes devis</span>
-                            </NavLink>
-                            <NavLink href="/commercial/clients" class="nav-item">
-                                <i class="bi bi-person-lines-fill nav-icon"></i>
-                                <span>Mes clients</span>
-                            </NavLink>
-                            <NavLink href="/commercial/pipeline" class="nav-item">
-                                <i class="bi bi-funnel nav-icon"></i>
-                                <span>Pipeline</span>
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-
-                <div class="nav-section">
-                    <span class="nav-section-label">Paramètres</span>
-
-                    <AuthorizeView Policy="AdminTenant">
-                        <Authorized>
-                            <NavLink href="/configuration/classes-comptables" class="nav-item">
-                                <i class="bi bi-gear-wide-connected nav-icon"></i>
-                                <span>Classes OHADA</span>
-                            </NavLink>
-                            <NavLink href="/utilisateurs" class="nav-item">
-                                <i class="bi bi-shield-lock nav-icon"></i>
-                                <span>Utilisateurs</span>
-                            </NavLink>
-                            <NavLink href="/entreprise" class="nav-item">
-                                <i class="bi bi-building nav-icon"></i>
-                                <span>Mon entreprise</span>
-                            </NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-            </nav>
-
-            <div class="sidebar-footer">
-                <div class="user-card">
-                    <div class="user-avatar">@(_userInitiales)</div>
-                    <div class="user-info">
-                        <span class="user-nom">@_userNom</span>
-                        <span class="user-entreprise text-muted">@_entrepriseNom</span>
-                    </div>
-                </div>
-                <button class="btn-logout" @onclick="Deconnecter" title="Déconnexion">
-                    <i class="bi bi-power"></i>
-                </button>
-            </div>
-        </aside>
-
-        <main class="main-content">
-            <div class="topbar px-4">
-                <button class="btn-menu" @onclick="ToggleSidebar">
-                    <i class="bi bi-list fs-4"></i>
+        <!-- SÉLECTEUR DE MODULE : un seul point d'entrée, avec description et accueil des modules -->
+        <div class="px-3 py-2 border-bottom border-secondary border-opacity-25">
+            <div class="menu-zone position-relative">
+                <button class="module-switch w-100" type="button" @onclick="ToggleModuleDropdown"
+                        aria-haspopup="true" aria-expanded="@(_moduleDropdownOpen ? "true" : "false")">
+                    <span class="module-icone @InfoModule(_moduleActif).Fond"><i class="bi @InfoModule(_moduleActif).Icone"></i></span>
+                    <span class="module-texte">
+                        <span class="d-block fw-bold text-white small text-truncate">@InfoModule(_moduleActif).Titre</span>
+                        <span class="module-sous-titre">@(string.IsNullOrWhiteSpace(_entrepriseNom) ? "Changer de module" : _entrepriseNom)</span>
+                    </span>
+                    <i class="bi bi-chevron-expand text-muted flex-shrink-0"></i>
                 </button>
 
-                <div class="topbar-right d-flex align-items-center gap-2">
-                    <ThemeSwitcher />
+                <div class="module-menu @(_moduleDropdownOpen ? "show" : "")" role="menu">
+                    <button type="button" role="menuitem" class="module-item @(_moduleActif == "MODULES" ? "actif" : "")" @onclick="AllerAuxModules">
+                        <span class="module-icone bg-secondary bg-opacity-25 text-light"><i class="bi bi-grid-3x3-gap"></i></span>
+                        <span class="module-texte">
+                            <span class="d-block fw-bold small">Accueil des modules</span>
+                            <span class="module-desc">Vue d'ensemble et points d'attention</span>
+                        </span>
+                        @if (_moduleActif == "MODULES") { <i class="bi bi-check2 module-coche"></i> }
+                    </button>
 
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-primary dropdown-toggle fw-bold px-3 py-2"
-                                type="button"
-                                @onclick="ToggleDropdown"
-                                @onclick:stopPropagation>
-                            <i class="bi bi-cash-coin me-1"></i> @_deviseActiveCode (@_deviseSymbole)
-                        </button>
+                    <div class="module-separateur"></div>
 
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 @(_dropdownOpen ? "show" : "")"
-                            style="position: absolute; right: 0; left: auto;">
-                            <li><h6 class="dropdown-header font-monospace small text-uppercase">Devises de la plateforme</h6></li>
-                            <li><hr class="dropdown-divider"></li>
+                    @if (Modules.Actuels.Comptabilite)
+                    {
+                        <AuthorizeView Policy="LectureSeule">
+                            <Authorized>@ItemModule("COMPTA")</Authorized>
+                        </AuthorizeView>
+                    }
 
-                            @if (_listeDevises != null)
-                            {
-                                @foreach (var dev in _listeDevises)
-                                {
-                                    <li @key="dev.Code">
-                                        <button type="button"
-                                                class="dropdown-item small d-flex justify-content-between align-items-center @(_deviseActiveCode == dev.Code ? "active" : "")"
-                                                @onclick='() => ClicDevise(dev.Code, dev.Symbole)'>
-                                            <span>@dev.Code (@dev.Symbole)</span>
-                                            <span class="text-muted small ms-2" style="font-size: 0.75rem;">@dev.Libelle</span>
-                                        </button>
-                                    </li>
-                                }
-                            }
-                        </ul>
-                    </div>
+                    @if (Modules.Actuels.GestionCommerciale)
+                    {
+                        <AuthorizeView Policy="Ventes">
+                            <Authorized>@ItemModule("VENTES")</Authorized>
+                        </AuthorizeView>
+                    }
+
+                    @if (Modules.Actuels.Commerce)
+                    {
+                        <AuthorizeView Policy="Commercial">
+                            <Authorized>@ItemModule("COMMERCE")</Authorized>
+                        </AuthorizeView>
+                    }
+
+                    <AuthorizeView Policy="AdminTenant" Context="admin">
+                        <Authorized>@ItemModule("ADMIN")</Authorized>
+                        <NotAuthorized>
+                            <AuthorizeView Policy="Utilisateurs" Context="utilisateurs">
+                                <Authorized>@ItemModule("ADMIN")</Authorized>
+                            </AuthorizeView>
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </div>
             </div>
-            <div class="page-wrapper p-4">
+        </div>
+
+        <nav class="sidebar-nav" @onclick="GererClicNav">
+            <MenuLateral Module="@_moduleActif" />
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar">@(_userInitiales)</div>
+                <div class="user-info">
+                    <span class="user-nom">@_userNom</span>
+                    <span class="user-entreprise text-muted">@_entrepriseNom</span>
+                </div>
+            </div>
+            <button class="btn-logout" @onclick="Deconnecter" title="Déconnexion" aria-label="Déconnexion">
+                <i class="bi bi-power"></i>
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <BandeauSupport />
+        @if (!Modules.Actuels.SansEntreprise)
+        {
+            <BandeauEssai FinEssai="Modules.Actuels.FinEssai" />
+        }
+        <div class="topbar px-4">
+            <button class="btn-menu" @onclick="ToggleSidebar" aria-label="Afficher ou masquer le menu">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+
+            <div class="topbar-right d-flex align-items-center gap-3">
+                <span class="badge bg-secondary font-monospace d-none d-md-inline-block">
+                    Module : @(_moduleActif == "COMPTA" ? "Finance & Compta" : _moduleActif == "COMMERCE" ? "Commerce & Ventes" : _moduleActif == "VENTES" ? "Ventes & Devis" : _moduleActif == "ADMIN" ? "Administration" : "Accueil")
+                </span>
+                <a href="/notifications" class="btn btn-sm btn-outline-secondary rounded-3" title="Notifications" aria-label="Notifications">
+                    <i class="bi bi-bell"></i>
+                </a>
+                <ThemeSwitcher />
+
+                <!-- Devise de tenue de la comptabilité : fixe (OHADA : une seule monnaie de tenue).
+                     Les opérations en devises étrangères se saisissent dans les écritures / factures avec leur taux. -->
+                <span class="badge rounded-pill border border-primary text-primary fw-bold px-3 py-2 d-inline-flex align-items-center"
+                      title="Devise de tenue de la comptabilité de @(_entrepriseNom). Tous les montants sont exprimés dans cette devise.">
+                    <i class="bi bi-cash-coin me-1"></i>@_deviseActiveCode (@_deviseSymbole)
+                </span>
+            </div>
+        </div>
+        <div class="page-wrapper p-3 p-md-4">
+            @if (!_verificationEnCours && !Modules.EstActif(_moduleActif))
+            {
+                <!-- Garde : module non inclus dans l'abonnement (l'API refuse de toute façon) -->
+                <div class="text-center py-5" style="max-width: 560px; margin: 40px auto;">
+                    @if (Modules.Actuels.SansEntreprise)
+                    {
+                        <i class="bi bi-buildings fs-1 text-warning d-block mb-3"></i>
+                        <h4 class="fw-bold">Compte d'administration de la plateforme</h4>
+                        <p class="text-muted">Ce compte n'a pas d'entreprise, donc pas de données comptables ni commerciales.
+                            Pour voir l'application comme un client, ouvrez une session <strong>Support</strong> depuis la gestion des PME.</p>
+                        <a href="/superadmin/tenants" class="btn btn-warning fw-bold"><i class="bi bi-headset me-1"></i>Gestion des PME</a>
+                    }
+                    else
+                    {
+                        <i class="bi bi-lock fs-1 text-warning d-block mb-3"></i>
+                        <h4 class="fw-bold">Module non activé</h4>
+                        <p class="text-muted">Le module « @InfoModule(_moduleActif).Titre » n'est pas inclus dans l'abonnement de votre entreprise.
+                            Contactez Finama pour l'ajouter à votre formule.</p>
+                        <a href="/modules" class="btn btn-success">Retour aux modules</a>
+                    }
+                </div>
+            }
+            else
+            {
                 @Body
-            </div>
-        </main>
-    }
+            }
+        </div>
+    </main>
 </div>
 
-<style>
-    :root {
-        --sidebar-w: 260px;
-        --bleu: #0d6efd;
-    }
-
-    @@media (min-width: 992px) {
-        .sidebar {
-            position: fixed !important;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: var(--sidebar-w);
-            z-index: 1040;
-            transform: translateX(0) !important;
-            transition: transform .25s ease !important;
-        }
-
-            .sidebar:not(.open) {
-                transform: translateX(-100%) !important;
-            }
-
-        .main-content {
-            margin-left: var(--sidebar-w) !important;
-            width: calc(100% - var(--sidebar-w)) !important;
-            transition: margin-left .25s ease, width .25s ease;
-        }
-
-        .sidebar:not(.open) + .main-content {
-            margin-left: 0 !important;
-            width: 100% !important;
-        }
-    }
-
-    @@media (max-width: 991px) {
-        .sidebar {
-            position: fixed !important;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: var(--sidebar-w);
-            z-index: 1050;
-            transform: translateX(-100%) !important;
-            transition: transform .25s ease-in-out !important;
-        }
-
-            .sidebar.open {
-                transform: translateX(0) !important;
-            }
-
-        .main-content {
-            margin-left: 0 !important;
-            width: 100% !important;
-            min-width: 0;
-        }
-
-        .page-wrapper {
-            padding: 16px !important;
-        }
-
-        .topbar {
-            padding-left: 16px !important;
-            padding-right: 16px !important;
-        }
-    }
-
-    .nav-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 16px;
-        text-decoration: none;
-        color: #ced4da;
-        border-radius: 6px;
-        transition: all 0.2s ease;
-    }
-
-        .nav-item:hover {
-            background: rgba(255, 255, 255, 0.05);
-            color: #fff;
-        }
-
-        .nav-item.active {
-            background: var(--bleu) !important;
-            color: #fff !important;
-        }
-
-    .nav-icon {
-        font-size: 1.1rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .btn-logout {
-        background: none;
-        border: none;
-        color: #dc3545;
-        transition: transform 0.2s;
-    }
-
-        .btn-logout:hover {
-            transform: scale(1.1);
-        }
-</style>
+<StylesLayout />
 
 @code {
-    private bool _verificationEnCours = true; // 🌟 AJOUT : Bloque l'interface par défaut
+    private bool _verificationEnCours = true;
+    private bool _isInitialized = false;
     private bool _sidebarOpen = true;
     private string _userNom = "";
     private string _userInitiales = "?";
@@ -292,112 +194,37 @@
     private List<DeviseDto>? _listeDevises;
     private string _deviseActiveCode = "XOF";
     private bool _dropdownOpen = false;
+    private bool _moduleDropdownOpen = false;
 
-    // protected override async Task OnParametersSetAsync()
-    // {
-    //     // 🌟 INTERCEPTION : S'exécute automatiquement à chaque changement de page/paramètre d'URL
-    //     await SecuriserAccesAsync();
-    // }
+    private string _moduleActif = "COMPTA";
 
-    protected override async Task OnInitializedAsync()
+    // Interop JS : module dédié (wwwroot/js/finama-menus.js), sans eval.
+    private DotNetObjectReference<MainLayout>? _reference;
+    private IJSObjectReference? _moduleMenus;
+    private IJSObjectReference? _abonnementMenus;
+    private bool _detruit;
+
+    // Informations d'affichage d'un module (une seule source pour le sélecteur, le badge et le titre).
+    private static (string Titre, string Description, string Icone, string Fond) InfoModule(string code) => code switch
     {
-        // 🟢 S'exécute une seule fois au démarrage
-        await SecuriserAccesAsync();
-    }
+        "COMPTA" => ("Finance & Compta", "Écritures, factures, balance, tiers", "bi-wallet2", "bg-primary bg-opacity-25 text-primary"),
+        "COMMERCE" => ("Commerce & Ventes", "Caisse, articles, stock, clients", "bi-cart3", "bg-success bg-opacity-25 text-success"),
+        "VENTES" => ("Ventes & Devis", "Devis, pipeline, clients, factures", "bi-file-earmark-check", "bg-info bg-opacity-25 text-info"),
+        "ADMIN" => ("Administration", "Utilisateurs, entreprise, paramètres", "bi-gear", "bg-warning bg-opacity-25 text-warning"),
+        _ => ("Choisir un module", "Accueil des modules", "bi-grid-3x3-gap", "bg-secondary bg-opacity-25 text-light")
+    };
 
-    private async Task SecuriserAccesAsync()
+    private RenderFragment ItemModule(string code) => __builder =>
     {
-        var uriRelative = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        var info = InfoModule(code);
+        <button type="button" role="menuitem" class="module-item @(_moduleActif == code ? "actif" : "")" @onclick="() => SelectionnerModuleAsync(code)">
+            <span class="module-icone @info.Fond"><i class="bi @info.Icone"></i></span>
+            <span class="module-texte">
+                <span class="d-block fw-bold small">@info.Titre</span>
+                <span class="module-desc">@info.Description</span>
+            </span>
+            @if (_moduleActif == code) { <i class="bi bi-check2 module-coche"></i> }
+        </button>
+    };
 
-        // Autoriser l'accès libre aux pages de connexion/inscription sans boucler sur le contrôle
-        if (uriRelative.StartsWith("connexion") || uriRelative.StartsWith("register") || uriRelative.StartsWith("connexion"))
-        {
-            _verificationEnCours = false;
-            return;
-        }
-
-        var estConnecte = await Api.EstConnecteAsync();
-
-        if (!estConnecte)
-        {
-            _verificationEnCours = false;
-            Nav.NavigateTo("/connexion", forceLoad: false); // Redirection sécurisée
-        }
-        else
-        {
-            // Si le chargement initial des données n'a pas encore été fait, on peuple l'état
-            if (string.IsNullOrEmpty(_userNom))
-            {
-                await ChargerDonneesSessionAsync();
-            }
-            _verificationEnCours = false;
-            StateHasChanged(); // Libère et affiche l'interface
-        }
-    }
-
-    private async Task ChargerDonneesSessionAsync()
-    {
-        _userNom = await Api.GetUserNomAsync() ?? "";
-        _entrepriseNom = await Api.GetEntrepriseNomAsync() ?? "";
-
-        var baseDevise = await Api.GetDeviseSymboleAsync() ?? "XOF";
-        _listeDevises = await Api.GetDevisesActivesAsync();
-
-        if (_listeDevises != null && _listeDevises.Any())
-        {
-            var deviseAssociee = _listeDevises.FirstOrDefault(d => d.Code == baseDevise || d.Symbole == baseDevise);
-            if (deviseAssociee != null)
-            {
-                _deviseActiveCode = deviseAssociee.Code;
-                _deviseSymbole = deviseAssociee.Symbole;
-            }
-            else
-            {
-                _deviseActiveCode = baseDevise;
-                _deviseSymbole = baseDevise;
-            }
-        }
-
-        if (!string.IsNullOrEmpty(_userNom))
-        {
-            var parts = _userNom.Split(' ');
-            _userInitiales = parts.Length >= 2
-                ? $"{parts[0][0]}{parts[1][0]}".ToUpper()
-                : _userNom[..1].ToUpper();
-        }
-    }
-
-    private void ToggleSidebar()
-    {
-        _sidebarOpen = !_sidebarOpen;
-        StateHasChanged();
-    }
-
-    private void GererClicNav()
-    {
-        // Logique de responsive mobile (fermeture automatique si écran étroit au clic)
-        if (Nav.ToBaseRelativePath(Nav.Uri) != "")
-        {
-            // Optionnel : fermer la sidebar en mode mobile ici
-        }
-    }
-
-    private async Task Deconnecter()
-    {
-        await Api.LogoutAsync();
-        Nav.NavigateTo("/connexion");
-    }
-
-    private void ToggleDropdown()
-    {
-        _dropdownOpen = !_dropdownOpen;
-    }
-
-    private void ClicDevise(string code, string symbole)
-    {
-        _deviseActiveCode = code;
-        _deviseSymbole = symbole;
-        _dropdownOpen = false;
-        StateHasChanged();
-    }
 }

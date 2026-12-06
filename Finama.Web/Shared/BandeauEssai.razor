@@ -1,0 +1,34 @@
+@* Essai gratuit : le client sait qu'il est en essai et combien de jours il lui reste. Discret, refermable pour la session. *@
+@if (FinEssai is { } fin && !_masque)
+{
+    var jours = (int)Math.Ceiling((fin - DateTime.UtcNow).TotalDays);
+    <div class="bandeau-essai d-flex align-items-center justify-content-between flex-wrap gap-2 px-4 py-2">
+        <span>
+            <i class="bi bi-hourglass-split me-2"></i>
+            @if (jours > 1) { <span><strong>Essai gratuit</strong> : il vous reste @jours jours.</span> }
+            else if (jours == 1) { <span><strong>Essai gratuit</strong> : dernier jour.</span> }
+            else { <span><strong>Votre essai gratuit est terminé.</strong></span> }
+            <span class="text-muted d-none d-md-inline"> Les fonctions marquées d'un cadenas s'ouvrent avec l'abonnement.</span>
+        </span>
+        <span class="d-flex align-items-center gap-2">
+            <a class="btn btn-sm btn-success" target="_blank" rel="noopener"
+               href="@LienAbonnement">
+                Passer à l'abonnement
+            </a>
+            <button type="button" class="btn btn-sm btn-link text-muted p-0" title="Masquer" @onclick="() => _masque = true"><i class="bi bi-x-lg"></i></button>
+        </span>
+    </div>
+}
+
+<style>
+    .bandeau-essai { background: #eef8f2; color: var(--bs-body-color); border-bottom: 1px solid #d3ecdd; font-size: .9rem; }
+    .bandeau-essai .bi-hourglass-split { color: #2f9e6a; }
+    [data-bs-theme=dark] .bandeau-essai { background: rgba(47,158,106,.12); border-bottom-color: rgba(47,158,106,.25); }
+</style>
+
+@code {
+    /// <summary>Fin de l'essai (null : l'entreprise paie, rien ne s'affiche).</summary>
+    [Parameter] public DateTime? FinEssai { get; set; }
+    private bool _masque;
+    private static readonly string LienAbonnement = "https://wa.me/22879694208?text=" + Uri.EscapeDataString("Bonjour Finama, je souhaite passer à l’abonnement.");
+}

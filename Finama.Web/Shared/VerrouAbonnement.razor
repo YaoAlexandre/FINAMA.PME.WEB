@@ -1,0 +1,20 @@
+@* Bandeau des fonctions réservées aux abonnés : affiché pendant l'essai gratuit à la place de l'action. *@
+<div class="verrou-abonnement d-flex align-items-start gap-2 @Classe">
+    <i class="bi bi-lock-fill"></i>
+    <div class="small">
+        <strong>Disponible avec l'abonnement.</strong>
+        @if (!string.IsNullOrWhiteSpace(Texte)) { <span> @Texte</span> }
+        <span class="d-block text-muted">Contactez Finama pour passer à la version payante.</span>
+    </div>
+</div>
+
+<style>
+    .verrou-abonnement { border: 1px dashed var(--bs-warning, #f59e0b); background: rgba(245, 158, 11, .08); border-radius: 8px; padding: 8px 12px; }
+    .verrou-abonnement > i { color: #d97706; margin-top: 2px; }
+</style>
+
+@code {
+    /// <summary>Ce que débloque l'abonnement (une phrase courte).</summary>
+    [Parameter] public string? Texte { get; set; }
+    [Parameter] public string? Classe { get; set; }
+}

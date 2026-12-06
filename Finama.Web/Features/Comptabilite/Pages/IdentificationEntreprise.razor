@@ -1,0 +1,171 @@
+@page "/comptabilite/identification"
+@inject ApiClient Api
+@inject NotificationService Notif
+
+<PageTitle>Fiche d'identification — Finama</PageTitle>
+
+<div class="page-header mb-3">
+    <h1 class="page-title mb-1"><i class="bi bi-person-vcard me-2 text-primary"></i>Fiche d'identification</h1>
+    <p class="text-muted small mb-0">Renseignements légaux repris en tête des états financiers et de la liasse fiscale.</p>
+</div>
+
+@if (_fiche is null)
+{
+    <div class="card border-0 shadow-sm p-5 text-center"><div class="spinner-border text-primary mx-auto"></div></div>
+}
+else
+{
+    @if (_fiche.Manquants.Count > 0)
+    {
+        <div class="alert alert-warning small"><i class="bi bi-exclamation-triangle me-1"></i>
+            À compléter : <b>@string.Join(", ", _fiche.Manquants)</b>.</div>
+    }
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h6 class="fw-bold mb-0">Coordonnées</h6>
+                <a href="/entreprise" class="small">Modifier dans « Mon entreprise »</a>
+            </div>
+            <div class="row g-2 small">
+                <div class="col-sm-6"><span class="text-muted">Raison sociale</span><div class="fw-semibold">@_fiche.RaisonSociale</div></div>
+                <div class="col-sm-6"><span class="text-muted">N° d'identification fiscale</span><div class="fw-semibold">@(_fiche.NumeroFiscal ?? "—")</div></div>
+                <div class="col-sm-6"><span class="text-muted">Adresse du siège</span><div class="fw-semibold">@(_fiche.Adresse ?? "—")</div></div>
+                <div class="col-sm-6"><span class="text-muted">Pays · devise</span><div class="fw-semibold">@(_fiche.Pays ?? "—") · @_fiche.Devise</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">Identification légale</h6>
+            <div class="row g-3">
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">Forme juridique</label>
+                    <input class="form-control" list="formes" @bind="_m.FormeJuridique" placeholder="SARL, SA, SAS, EI..." />
+                    <datalist id="formes">
+                        @foreach (var f in Formes) { <option value="@f"></option> }
+                    </datalist>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">RCCM</label>
+                    <input class="form-control" @bind="_m.Rccm" placeholder="TG-LOM-01-2024-B12-00001" />
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">N° CNSS employeur</label>
+                    <input class="form-control" @bind="_m.NumeroCnss" />
+                </div>
+                <div class="col-sm-6 col-lg-8">
+                    <label class="form-label small fw-bold">Activité principale</label>
+                    <input class="form-control" @bind="_m.ActivitePrincipale" placeholder="Commerce de détail de textiles et de produits alimentaires" />
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">Date de début d'activité</label>
+                    <input type="date" class="form-control" @bind="_m.DateDebutActivite" />
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">Capital social (@_fiche.Devise)</label>
+                    <input type="number" min="0" class="form-control" @bind="_m.CapitalSocial" />
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">Effectif</label>
+                    <input type="number" min="0" class="form-control" @bind="_m.Effectif" />
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label small fw-bold">Régime fiscal</label>
+                    <input class="form-control" list="regimes" @bind="_m.RegimeFiscal" />
+                    <datalist id="regimes">
+                        @foreach (var r in Regimes) { <option value="@r"></option> }
+                    </datalist>
+                </div>
+                <div class="col-sm-6 col-lg-6">
+                    <label class="form-label small fw-bold">Centre des impôts</label>
+                    <input class="form-control" @bind="_m.CentreImpots" />
+                </div>
+                <div class="col-sm-6 col-lg-6">
+                    <label class="form-label small fw-bold">Système comptable</label>
+                    <select class="form-select" @bind="_m.Systeme">
+                        <option value="0">Système normal</option>
+                        <option value="1">Système minimal de trésorerie (SMT) — très petite entreprise</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-bold">Dirigeants <span class="fw-normal text-muted">(un par ligne : Nom — Qualité)</span></label>
+                    <textarea class="form-control" rows="3" @bind="_m.Dirigeants" placeholder="Kossi AMOUZOU — Gérant"></textarea>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label small fw-bold">Expert-comptable</label>
+                    <input class="form-control" @bind="_m.ExpertComptable" placeholder="Nom du cabinet, téléphone" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label small fw-bold">Commissaire aux comptes</label>
+                    <input class="form-control" @bind="_m.CommissaireAuxComptes" placeholder="Si l'entreprise en a un" />
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mt-4">
+                <button class="btn btn-primary px-4" @onclick="Enregistrer" disabled="@_enCours">
+                    @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly string[] Formes = ["Entreprise individuelle (EI)", "SARL", "SARLU", "SA", "SAS", "SASU", "SNC", "GIE", "Société coopérative", "Association"];
+    private static readonly string[] Regimes = ["Réel normal", "Réel simplifié", "Synthétique / TPU", "Exonéré"];
+
+    private FicheIdentificationDto? _fiche;
+    private Modele _m = new();
+    private bool _enCours;
+
+    private sealed class Modele
+    {
+        public string? FormeJuridique { get; set; }
+        public string? Rccm { get; set; }
+        public string? NumeroCnss { get; set; }
+        public string? ActivitePrincipale { get; set; }
+        public decimal? CapitalSocial { get; set; }
+        public string? RegimeFiscal { get; set; }
+        public string? CentreImpots { get; set; }
+        public DateTime? DateDebutActivite { get; set; }
+        public int? Effectif { get; set; }
+        public string? Dirigeants { get; set; }
+        public string? ExpertComptable { get; set; }
+        public string? CommissaireAuxComptes { get; set; }
+        public int Systeme { get; set; }
+    }
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger()
+    {
+        var r = await Api.GetAsync<FicheIdentificationDto>("api/entreprise/identification", "Impossible de charger la fiche.");
+        if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message); return; }
+        _fiche = r.Donnees;
+        var i = _fiche.Identification;
+        _m = new Modele
+        {
+            FormeJuridique = i.FormeJuridique, Rccm = i.Rccm, NumeroCnss = i.NumeroCnss, ActivitePrincipale = i.ActivitePrincipale,
+            CapitalSocial = i.CapitalSocial, RegimeFiscal = i.RegimeFiscal, CentreImpots = i.CentreImpots, DateDebutActivite = i.DateDebutActivite,
+            Effectif = i.Effectif, Dirigeants = i.Dirigeants, ExpertComptable = i.ExpertComptable, CommissaireAuxComptes = i.CommissaireAuxComptes,
+            Systeme = i.Systeme
+        };
+    }
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        try
+        {
+            var dto = new IdentificationEntrepriseDto(_m.FormeJuridique, _m.Rccm, _m.NumeroCnss, _m.ActivitePrincipale, _m.CapitalSocial,
+                _m.RegimeFiscal, _m.CentreImpots, _m.DateDebutActivite, _m.Effectif, _m.Dirigeants, _m.ExpertComptable,
+                _m.CommissaireAuxComptes, _m.Systeme);
+            var r = await Api.PutAsync("api/entreprise/identification", dto, "Enregistrement impossible.", "Fiche enregistrée.");
+            if (r.Succes) { Notif.Succes(r.Message); await Charger(); }
+            else Notif.Erreur(r.Message);
+        }
+        finally { _enCours = false; }
+    }
+}
