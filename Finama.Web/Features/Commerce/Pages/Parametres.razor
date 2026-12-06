@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject ModulesService Modules
 @inject ILocalStorage Stockage
+@inject DeviseEntreprise Devise
 
 <div class="mb-4">
     <h3 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-success me-2"></i>Configuration du commerce</h3>
@@ -111,12 +112,12 @@ else
                     <div class="fw-bold small text-uppercase text-muted mb-2">Fidélité client</div>
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label fw-bold small">1 point par tranche de (FCFA)</label>
+                            <label class="form-label fw-bold small">1 point par tranche de (@Devise.Symbole)</label>
                             <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.MontantParPoint" />
                             <div class="form-text">0 = fidélité désactivée</div>
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-bold small">Valeur d'un point (FCFA)</label>
+                            <label class="form-label fw-bold small">Valeur d'un point (@Devise.Symbole)</label>
                             <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.ValeurPointFcfa" />
                         </div>
                     </div>
@@ -230,6 +231,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
         _profils = await ParametresApi.GetProfilsActiviteAsync();
         _parametres = await ParametresApi.GetParametresAsync() ?? new ParametresCommerceDto();
         if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement");

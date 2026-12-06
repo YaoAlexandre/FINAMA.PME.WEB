@@ -1,7 +1,7 @@
 @page "/superadmin/activite"
 @using Finama.Web.Shared
 @using System.Globalization
-@attribute [Authorize(Roles = "SuperAdmin")]
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
@@ -74,7 +74,7 @@
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <span class="fw-bold text-dark">@c.Entreprise</span>
                                     <span class="badge bg-@s.Couleur-subtle text-@s.Couleur border border-@s.Couleur-subtle">@s.Badge</span>
-                                    <span class="badge bg-light text-dark fw-normal">@c.Plan</span>
+                                    <span class="badge bg-light text-dark fw-normal">@PlansAbonnement.Libelle(c.Plan)</span>
                                 </div>
                                 <div class="small text-muted mt-1">
                                     @(string.IsNullOrEmpty(c.Contact) ? "" : c.Contact + " · ")

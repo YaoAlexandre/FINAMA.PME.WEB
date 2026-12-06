@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
 
 <PageTitle>Devis @_d?.Numero — Finama</PageTitle>
 
@@ -141,7 +142,7 @@ else
                         <div class="d-flex justify-content-between small"><span>Total HT</span><span class="font-monospace fw-bold">@d.TotalHT.ToString("N0")</span></div>
                         <div class="d-flex justify-content-between small mb-2"><span>TVA</span><span class="font-monospace">@d.TotalTVA.ToString("N0")</span></div>
                         <div class="d-flex justify-content-between bg-info bg-opacity-10 rounded p-2">
-                            <span class="fw-bold">TOTAL TTC</span><span class="fw-bold font-monospace text-info">@d.TotalTTC.ToString("N0") F</span>
+                            <span class="fw-bold">TOTAL TTC</span><span class="fw-bold font-monospace text-info">@d.TotalTTC.ToString("N0") @Devise.Court</span>
                         </div>
                     </div>
                 </div>
@@ -228,6 +229,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        await Devise.ChargerAsync();
         _d = await Ventes.ObtenirAsync(Id);
         _erreur = _d is null ? Ventes.DerniereErreur ?? "Devis introuvable." : null;
     }
@@ -267,7 +269,7 @@ else
     {
         if (_d is null) return;
         if (!await _confirm.DemanderAsync(
-                $"Une facture de {_d.TotalTTC:N0} F TTC sera créée pour {_d.TiersNom}, en brouillon. Le devis sera marqué « Facturé ».",
+                $"Une facture de {_d.TotalTTC:N0} {Devise.Court} TTC sera créée pour {_d.TiersNom}, en brouillon. Le devis sera marqué « Facturé ».",
                 "Créer la facture ?", "Créer la facture")) return;
 
         _enCours = true;
@@ -301,7 +303,7 @@ else
         if (_d is null) return;
         var numero = new string((_d.TiersTelephone ?? "").Where(char.IsDigit).ToArray());
         if (numero.Length == 8) numero = "228" + numero;
-        var texte = $"Bonjour, veuillez trouver notre devis {_d.Numero} « {_d.Libelle} » d'un montant de {_d.TotalTTC:N0} F TTC"
+        var texte = $"Bonjour, veuillez trouver notre devis {_d.Numero} « {_d.Libelle} » d'un montant de {_d.TotalTTC:N0} {Devise.Court} TTC"
                     + (_d.DateExpiration is { } e ? $", valable jusqu'au {e:dd/MM/yyyy}" : "") + ". Le PDF suit. Merci de votre confiance.";
         await JS.InvokeVoidAsync("open", $"https://wa.me/{numero}?text={Uri.EscapeDataString(texte)}", "_blank");
     }

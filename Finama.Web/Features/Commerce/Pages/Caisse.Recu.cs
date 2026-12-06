@@ -36,7 +36,7 @@ public partial class Caisse
             _jsCodes ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/finama-codes.js");
             var t = recu.Ticket;
             _qrTicket = await _jsCodes.InvokeAsync<string>("qrSvg",
-                $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\nTicket {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\nTotal {t.TotalTTC:N0} FCFA");
+                $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\nTicket {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\nTotal {t.TotalTTC:N0} {Devise.Symbole}");
         }
         catch { _qrTicket = null; /* ticket imprimé sans QR */ }
 
@@ -69,16 +69,16 @@ public partial class Caisse
     }
 
     /// <summary>Détail du ticket, envoyé avec le PDF (légende du fichier dans WhatsApp).</summary>
-    private static string MessageRecu(RecuCaisse r, string? lien = null)
+    private string MessageRecu(RecuCaisse r, string? lien = null)
     {
         var texte = new System.Text.StringBuilder()
             .AppendLine(string.IsNullOrWhiteSpace(r.Entreprise) ? r.Magasin : r.Entreprise)
             .AppendLine($"Ticket {r.Ticket.NumeroTicket} du {r.Ticket.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}");
         foreach (var l in r.Lignes)
-            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0}{(l.RemiseFixe > 0 ? $" (remise -{l.RemiseFixe:N0} F)" : l.RemisePourcent > 0 ? $" (remise {l.RemisePourcent:0.##} %)" : "")} = {l.Total:N0}");
+            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0}{(l.RemiseFixe > 0 ? $" (remise -{l.RemiseFixe:N0} {Devise.Court})" : l.RemisePourcent > 0 ? $" (remise {l.RemisePourcent:0.##} %)" : "")} = {l.Total:N0}");
         if (r.Ticket.TotalRemise > 0)
-            texte.AppendLine($"Remise : -{r.Ticket.TotalRemise:N0} FCFA");
-        texte.AppendLine($"TOTAL : {r.Ticket.TotalTTC:N0} FCFA");
+            texte.AppendLine($"Remise : -{r.Ticket.TotalRemise:N0} {Devise.Symbole}");
+        texte.AppendLine($"TOTAL : {r.Ticket.TotalTTC:N0} {Devise.Symbole}");
         if (!string.IsNullOrEmpty(lien))
             texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");
         texte.Append("Merci de votre visite !");

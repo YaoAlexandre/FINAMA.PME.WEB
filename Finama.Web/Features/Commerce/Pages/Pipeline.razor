@@ -2,6 +2,7 @@
 @page "/commercial/pipeline"
 @inject VentesApiService Ventes
 @inject NavigationManager Nav
+@inject DeviseEntreprise Devise
 
 <PageTitle>Pipeline — Finama</PageTitle>
 
@@ -28,7 +29,7 @@ else
                     <span class="fw-bold">@col.Titre</span>
                     <span class="badge bg-white text-dark">@cartes.Count</span>
                 </div>
-                <div class="small text-muted px-2 mb-2 font-monospace">@cartes.Sum(d => d.TotalTTC).ToString("N0") F TTC</div>
+                <div class="small text-muted px-2 mb-2 font-monospace">@cartes.Sum(d => d.TotalTTC).ToString("N0") @Devise.Court TTC</div>
                 @foreach (var d in cartes.Take(30))
                 {
                     <a class="pipeline-carte" href="/ventes/devis/@d.Id">
@@ -87,5 +88,8 @@ else
     ];
 
     protected override async Task OnInitializedAsync()
-        => _devis = await Ventes.ListerDevisAsync() ?? new();
+    {
+        await Devise.ChargerAsync();
+        _devis = await Ventes.ListerDevisAsync() ?? new();
+    }
 }

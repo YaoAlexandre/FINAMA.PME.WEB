@@ -14,6 +14,8 @@ public sealed class PermissionHandler(PermissionsWeb permissions) : Authorizatio
     {
         if (context.User.Identity?.IsAuthenticated != true) return;
         if (context.User.IsInRole("SuperAdmin")) { context.Succeed(requirement); return; }
+        // Équipe support en session support chez un client : mêmes droits que le super-admin dans l'entreprise
+        if (context.User.IsInRole("Support") && context.User.HasClaim(c => c.Type == "support_id")) { context.Succeed(requirement); return; }
 
         var accordees = await permissions.ChargerAsync();
         if (requirement.Permissions.Any(accordees.Contains))
@@ -44,6 +46,7 @@ public static class PolicesPermissions
             P("FinJournee", "caisse.finjournee");
             P("Stock", "stock.consulter", "stock.gerer");
             o.AddPolicy("SuperAdmin", p => p.RequireRole("SuperAdmin"));
+            o.AddPolicy("EquipeFinama", p => p.RequireRole("SuperAdmin", "Support"));
         });
 
         return services;

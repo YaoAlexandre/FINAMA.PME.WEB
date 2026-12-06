@@ -80,12 +80,33 @@ public record PlanOption(int Valeur, string Libelle);
 public static class PlansAbonnement
 {
     // À ALIGNER sur les valeurs réelles de l'enum PlanAbonnement côté API.
+    public const int Essai = 0;
+
+    /// <summary>Formules payantes (débloquent les fonctions réservées).</summary>
     public static readonly List<PlanOption> Liste = new()
     {
         new(1, "Starter"),
         new(2, "Pro"),
         new(3, "Business")
     };
+
+    /// <summary>Essai + formules payantes : prolonger une démo sans rien débloquer.</summary>
+    public static readonly List<PlanOption> AvecEssai = new[] { new PlanOption(Essai, "Essai (rien n'est débloqué)") }.Concat(Liste).ToList();
+
+    /// <summary>Valeur de l'API (« Trial », « Starter »…) → numéro de formule.</summary>
+    public static int Valeur(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) || string.Equals(plan, "Essai", StringComparison.OrdinalIgnoreCase)
+        ? Essai
+        : Liste.FirstOrDefault(p => p.Libelle.Equals(plan, StringComparison.OrdinalIgnoreCase))?.Valeur ?? Liste[0].Valeur;
+
+    /// <summary>Libellé affiché : « Trial » devient « Essai ».</summary>
+    public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? "Essai" : plan ?? "";
+}
+
+/// <summary>Correction directe de la formule et de la date de fin (aucun paiement).</summary>
+public class ModifierEcheanceRequest
+{
+    public int Plan { get; set; }
+    public DateTime DateFin { get; set; }
 }
 
 public class DashboardStatsDto
@@ -153,3 +174,23 @@ public record MessageClientsRequest(string Sujet, string Message, string Cible, 
 public record DestinatairesMessageDto(int Entreprises, int Destinataires);
 
 public record ResultatMessageDto(int Envoyes, int Echecs, List<string> EchecsEmails);
+
+// ===== Équipe Finama (comptes sans entreprise : super-administrateurs et support) =====
+
+public record MembreEquipeDto(Guid Id, string Prenom, string Nom, string Email, string Role, bool EstActif, DateTime? DerniereConnexion, bool EstMoi);
+
+public class CreerMembreEquipeRequest
+{
+    public string Prenom { get; set; } = "";
+    public string Nom { get; set; } = "";
+    public string Email { get; set; } = "";
+    public int Role { get; set; } = RolesEquipe.Support;
+}
+
+public static class RolesEquipe
+{
+    public const int Support = 98;
+    public const int SuperAdmin = 99;
+    public static int Valeur(string role) => role == "SuperAdmin" ? SuperAdmin : Support;
+    public static string Libelle(string role) => role == "SuperAdmin" ? "Super-administrateur" : "Support";
+}

@@ -142,7 +142,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        _estSuperAdmin = (await AuthState.GetAuthenticationStateAsync()).User.IsInRole("SuperAdmin");
+        var u = (await AuthState.GetAuthenticationStateAsync()).User;
+        _estSuperAdmin = u.IsInRole("SuperAdmin") || (u.IsInRole("Support") && !u.HasClaim(c => c.Type == "support_id"));
         await Permissions.ChargerAsync();
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/finama-push.js");
         await Rafraichir();

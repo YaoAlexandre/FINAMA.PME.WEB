@@ -125,6 +125,10 @@ else if (Module == "COMMERCE")
             <i class="bi bi-people nav-icon"></i>
             <span>Clients & fidélité</span>
         </NavLink>
+        <NavLink href="/commerce/commandes" class="nav-item">
+            <i class="bi bi-bag-check nav-icon"></i>
+            <span>Commandes</span>
+        </NavLink>
         <NavLink href="/commerce/livraisons" class="nav-item">
             <i class="bi bi-bicycle nav-icon"></i>
             <span>Livraisons</span>
@@ -224,7 +228,7 @@ else if (Module == "ADMIN")
         </AuthorizeView>
     </div>
 
-    <AuthorizeView Roles="SuperAdmin">
+    <AuthorizeView Roles="SuperAdmin,Support" Context="equipe">
         <Authorized>
             <div class="nav-section mt-3 pt-3 border-top border-secondary border-opacity-25">
                 <span class="nav-section-label text-warning fw-bold">Administration SaaS</span>
@@ -240,22 +244,35 @@ else if (Module == "ADMIN")
                     <i class="bi bi-person-check nav-icon text-warning"></i>
                     <span>Demandes d'accès</span>
                 </NavLink>
+                @if (equipe.User.IsInRole("SuperAdmin"))
+                {
                 <NavLink href="/superadmin/paiements" class="nav-item">
                     <i class="bi bi-cash-coin nav-icon text-warning"></i>
                     <span>Paiements</span>
                 </NavLink>
+                }
                 <NavLink href="/superadmin/activite" class="nav-item">
                     <i class="bi bi-activity nav-icon text-warning"></i>
                     <span>Activité des clients</span>
                 </NavLink>
+                @if (equipe.User.IsInRole("SuperAdmin"))
+                {
                 <NavLink href="/superadmin/message" class="nav-item">
                     <i class="bi bi-megaphone nav-icon text-warning"></i>
                     <span>Message aux clients</span>
                 </NavLink>
+                }
                 <NavLink href="/superadmin/journal" class="nav-item">
                     <i class="bi bi-clock-history nav-icon text-warning"></i>
                     <span>Journal des actions</span>
                 </NavLink>
+                @if (equipe.User.IsInRole("SuperAdmin"))
+                {
+                <NavLink href="/superadmin/equipe" class="nav-item">
+                    <i class="bi bi-people-fill nav-icon text-warning"></i>
+                    <span>Équipe Finama</span>
+                </NavLink>
+                }
             </div>
         </Authorized>
     </AuthorizeView>

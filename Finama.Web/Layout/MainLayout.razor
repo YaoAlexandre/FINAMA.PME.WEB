@@ -3,6 +3,7 @@
 @inject ILocalStorage Stockage
 @inject IAuthService AuthApi
 @inject IEntrepriseService EntrepriseApi
+@inject DeviseEntreprise DeviseEntreprise
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ModulesService Modules
@@ -123,6 +124,10 @@
 
     <main class="main-content">
         <BandeauSupport />
+        @if (!Modules.Actuels.SansEntreprise)
+        {
+            <BandeauEssai FinEssai="Modules.Actuels.FinEssai" />
+        }
         <div class="topbar px-4">
             <button class="btn-menu" @onclick="ToggleSidebar" aria-label="Afficher ou masquer le menu">
                 <i class="bi bi-list fs-4"></i>

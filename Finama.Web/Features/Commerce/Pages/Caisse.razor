@@ -17,6 +17,7 @@
 @inject ImagesArticlesService Images
 @inject ModulesService Modules
 @inject IParametresCommerceService ParametresApi
+@inject DeviseEntreprise Devise
 
 <div class="pos-wrapper d-flex flex-column bg-light">
     <!-- EN-TÊTE -->
@@ -96,7 +97,7 @@
                         }
                     </select>
 
-                    <label class="form-label fw-bold small">Fond de caisse (FCFA)</label>
+                    <label class="form-label fw-bold small">Fond de caisse (@Devise.Symbole)</label>
                     <input type="number" class="form-control font-monospace mb-4" @bind="_fondDeCaisse" min="0" />
 
                     <button class="btn btn-success w-100 fw-bold py-2" @onclick="OuvrirSession" disabled="@(_enCoursAction || _caisseChoisieId == Guid.Empty)">
@@ -196,7 +197,11 @@
                                             @if (art.GereStock)
                                             {
                                                 var etat = EtatStock(art);
-                                                <span class="badge font-monospace @etat.Classe">@etat.Libelle</span>
+                                                <span class="badge font-monospace text-wrap text-start mw-100 @etat.Classe">@etat.Libelle</span>
+                                                @if (art.StockReserve > 0)
+                                                {
+                                                    <span class="d-block small text-muted mt-1"><i class="bi bi-bag-check me-1"></i>@art.StockReserve.ToString("0.###") réservé@(art.StockReserve > 1 ? "s" : "")</span>
+                                                }
                                             }
                                             else
                                             {
@@ -270,19 +275,19 @@
                     @* LIVRAISON : visible dès le ticket, pas seulement dans la fenêtre de paiement *@
                     @if (_livraison)
                     {
-                        <div class="d-flex justify-content-between align-items-center bg-info bg-opacity-10 border border-info-subtle rounded-2 px-2 py-1 mt-2">
-                            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none small text-body" @onclick="OuvrirPaiement" disabled="@(!_panier.Any())"
+                        <div class="pos-livraison mt-2">
+                            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none small text-body flex-grow-1" @onclick="OuvrirPaiement" disabled="@(!_panier.Any())"
                                     title="Choisir le livreur, l'adresse et les frais">
-                                <i class="bi bi-bicycle text-info me-1"></i><strong>Livraison</strong> :
-                                @if (Livreur is { } lv) { <span>@lv.Nom</span> } else { <span class="text-danger">livreur à choisir</span> }
+                                <i class="bi bi-bicycle me-1"></i><strong>Livraison</strong>
+                                @if (Livreur is { } lv) { <span> · @lv.Nom</span> } else { <span class="text-muted"> · choisir le livreur <i class="bi bi-chevron-right small"></i></span> }
                                 @if (!string.IsNullOrWhiteSpace(_lieuLivraison)) { <span class="text-muted"> · @_lieuLivraison</span> }
                             </button>
-                            <button class="btn btn-sm btn-link text-danger p-0" title="Annuler la livraison" @onclick="() => BasculerLivraison(false)"><i class="bi bi-x-circle"></i></button>
+                            <button class="btn btn-sm btn-link text-muted p-0" title="Annuler la livraison" @onclick="() => BasculerLivraison(false)"><i class="bi bi-x-lg"></i></button>
                         </div>
                     }
                     else if (_livreurChoisiCommeClient is null)
                     {
-                        <button class="btn btn-sm btn-outline-info w-100 mt-2" disabled="@_horsLigne" @onclick="LivrerDepuisTicket"
+                        <button class="btn btn-sm pos-btn-livraison w-100 mt-2" disabled="@_horsLigne" @onclick="LivrerDepuisTicket"
                                 title="@(_horsLigne ? "Indisponible hors connexion" : "La vente sera livrée par un livreur")">
                             <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
                         </button>
@@ -296,6 +301,19 @@
                     </button>
                 </div>
 
+                @* COMMANDE EN COURS DE VENTE : ses articles lui sont déjà réservés *@
+                @if (_commande is not null)
+                {
+                    <div class="alert alert-light border py-2 small mb-2 d-flex justify-content-between align-items-center gap-2">
+                        <span>
+                            <i class="bi bi-bag-check me-1"></i>Vente de la commande <strong>@_commande.Numero</strong>
+                            @if (_commande.ClientNom is { } nomClient) { <span> · @nomClient</span> }
+                            <span class="d-block text-muted">Encaissez pour terminer : la réservation sera levée.</span>
+                        </span>
+                        <button class="btn btn-sm btn-link p-0 text-nowrap" title="Le ticket devient une vente normale ; la commande reste en attente" @onclick="LacherCommande">Détacher</button>
+                    </div>
+                }
+
                 <!-- DERNIÈRE VENTE : rendu, réimpression, partage -->
                 @if (_dernierRecu != null)
                 {
@@ -305,7 +323,7 @@
                                 Ticket <strong>@_dernierRecu.Ticket.NumeroTicket</strong> validé
                                 @if (_dernierRecu.Ticket.RenduMonnaie > 0)
                                 {
-                                    <span class="d-block fs-6 mt-1">Rendu : <strong class="font-monospace">@_dernierRecu.Ticket.RenduMonnaie.ToString("N0") FCFA</strong></span>
+                                    <span class="d-block fs-6 mt-1">Rendu : <strong class="font-monospace">@_dernierRecu.Ticket.RenduMonnaie.ToString("N0") @Devise.Symbole</strong></span>
                                 }
                             </span>
                             <button class="btn-close btn-sm" @onclick="() => _dernierRecu = null" aria-label="Masquer"></button>
@@ -350,10 +368,10 @@
                                     <tr @key="ligne.ProduitId">
                                         <td>
                                             <div class="fw-bold small text-truncate" style="max-width: 150px;">@ligne.Designation</div>
-                                            <span class="text-muted small font-monospace text-nowrap">@ligne.PrixUnitaire.ToString("N0") F@(ligne.Unite)</span>
+                                            <span class="text-muted small font-monospace text-nowrap">@ligne.PrixUnitaire.ToString("N0") @Devise.Court@(ligne.Unite)</span>
                                             <button class="btn btn-sm py-0 px-1 ms-1 @(ligne.ARemise ? "btn-warning" : "btn-outline-secondary border-0")"
                                                     title="Remise sur cet article" @onclick="() => OuvrirRemise(ligne)">
-                                                @if (ligne.ARemise) { <span class="small fw-bold">@ligne.LibelleRemise</span> }
+                                                @if (ligne.ARemise) { <span class="small fw-bold">@ligne.LibelleRemise(Devise.Court)</span> }
                                                 else { <i class="bi bi-percent"></i> }
                                             </button>
                                         </td>
@@ -389,24 +407,34 @@
 
                 @if (_panier.Any())
                 {
-                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <button class="btn btn-sm btn-outline-warning fw-bold" @onclick="() => OuvrirRemise(null)">
-                            <i class="bi bi-percent me-1"></i>Remise sur le ticket
+                    @* Actions du ticket : tuiles de même taille, tons doux *@
+                    <div class="pos-actions mb-2 @(_commande is null ? "" : "seule")">
+                        <button type="button" class="pos-action a-remise @(TotalRemisePanier > 0 ? "actif" : "")" @onclick="() => OuvrirRemise(null)">
+                            <i class="bi bi-percent"></i><span>Remise</span>
                         </button>
-                        @if (TotalRemisePanier > 0)
+                        @if (_commande is null)
                         {
-                            <span class="small text-nowrap">
-                                Remise : <strong class="font-monospace text-warning-emphasis">-@TotalRemisePanier.ToString("N0") F</strong>
-                                @if (_gerantRemise is not null) { <span class="text-muted"> · validée par @_gerantRemise</span> }
-                            </span>
+                            <button type="button" class="pos-action a-commande" disabled="@(_horsLigne || _enregistrementCommande)" @onclick="EnregistrerCommande"
+                                    title="@(Modules.Actuels.AbonnementPayant ? "Réserver ces articles pour le client : il paiera plus tard, à la caisse" : "Abonnement payant")">
+                                @if (_enregistrementCommande) { <span class="spinner-border spinner-border-sm"></span> }
+                                else { <i class="bi @(Modules.Actuels.AbonnementPayant ? "bi-bag-plus" : "bi-lock")"></i> }
+                                <span>Réserver</span>
+                            </button>
                         }
                     </div>
+                    @if (TotalRemisePanier > 0)
+                    {
+                        <div class="small text-muted mb-2">
+                            Remise : <strong class="font-monospace text-body">-@TotalRemisePanier.ToString("N0") @Devise.Court</strong>
+                            @if (_gerantRemise is not null) { <span> · validée par @_gerantRemise</span> }
+                        </div>
+                    }
                 }
 
                 <div class="bg-light p-3 rounded-3 mb-2 d-none d-md-block">
                     <div class="d-flex justify-content-between align-items-center gap-2">
                         <span class="fw-bold fs-5 text-nowrap">NET À PAYER :</span>
-                        <span class="fw-bold text-success fs-3 font-monospace text-nowrap">@TotalPanier.ToString("N0") FCFA</span>
+                        <span class="fw-bold text-success fs-3 font-monospace text-nowrap">@TotalPanier.ToString("N0") @Devise.Symbole</span>
                     </div>
                 </div>
 
@@ -433,7 +461,7 @@
                 </span>
                 <span class="ms-3 lh-sm">
                     <span class="d-block small opacity-75">Net à payer</span>
-                    <strong class="font-monospace fs-5">@TotalPanier.ToString("N0") F</strong>
+                    <strong class="font-monospace fs-5">@TotalPanier.ToString("N0") @Devise.Court</strong>
                 </span>
             </a>
             <button class="btn btn-success fw-bold px-4" disabled="@(!_panier.Any())" @onclick="OuvrirPaiement">
@@ -455,16 +483,16 @@
                 </div>
                 <div class="modal-body">
                     <div class="small text-muted mb-2">
-                        @if (_remiseLigne is null) { <span>Sur les @_panier.Count article(s) du ticket — @BrutRemise.ToString("N0") F</span> }
-                        else { <span>@_remiseLigne.Designation — @_remiseLigne.MontantBrut.ToString("N0") F</span> }
+                        @if (_remiseLigne is null) { <span>Sur les @_panier.Count article(s) du ticket — @BrutRemise.ToString("N0") @Devise.Court</span> }
+                        else { <span>@_remiseLigne.Designation — @_remiseLigne.MontantBrut.ToString("N0") @Devise.Court</span> }
                     </div>
 
                     <div class="btn-group w-100 mb-2" role="group">
                         <button class="btn btn-sm @(!_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(false)">En %</button>
-                        <button class="btn btn-sm @(_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(true)">En FCFA</button>
+                        <button class="btn btn-sm @(_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(true)">En @Devise.Symbole</button>
                     </div>
 
-                    <label class="form-label fw-bold small">@(_remiseEnMontant ? "Montant à enlever (FCFA)" : "Remise (%)")</label>
+                    <label class="form-label fw-bold small">@(_remiseEnMontant ? $"Montant à enlever ({Devise.Symbole})" : "Remise (%)")</label>
                     <input type="number" class="form-control form-control-lg font-monospace text-center" min="0"
                            max="@(_remiseEnMontant ? BrutRemise : _remiseMax)" step="@(_remiseEnMontant ? "50" : "0.5")"
                            @bind="_remiseSaisie" @bind:event="oninput" />
@@ -480,7 +508,7 @@
                     @if ((_remiseSaisie ?? 0) > 0)
                     {
                         <div class="small mt-2">
-                            Nouveau montant : <strong class="font-monospace">@(Math.Max(0, BrutRemise - (_remiseEnMontant ? (_remiseSaisie ?? 0) : Math.Round(BrutRemise * (_remiseSaisie ?? 0) / 100m, 0))).ToString("N0")) F</strong>
+                            Nouveau montant : <strong class="font-monospace">@(Math.Max(0, BrutRemise - (_remiseEnMontant ? (_remiseSaisie ?? 0) : Math.Round(BrutRemise * (_remiseSaisie ?? 0) / 100m, 0))).ToString("N0")) @Devise.Court</strong>
                             @if (_remiseEnMontant) { <span class="text-muted"> (soit @RemiseSaisieEnPourcent.ToString("0.##") %)</span> }
                         </div>
                     }
@@ -520,125 +548,143 @@
 <!-- MODALE PAIEMENT -->
 @if (_afficherPaiement)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.6); z-index: 2000;">
+    @* Fenêtre volontairement sobre : une seule couleur d'action (Valider), le reste en tons neutres *@
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.45); z-index: 2000;">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Paiement — @TotalPanier.ToString("N0") FCFA</h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="FermerPaiement"></button>
+            <div class="modal-content border-0 shadow pay-modale">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <div class="text-muted small">Net à payer</div>
+                        <div class="fs-3 fw-bold font-monospace pay-total">@TotalPanier.ToString("N0") <span class="fs-6 fw-normal text-muted">@Devise.Symbole</span></div>
+                    </div>
+                    <button type="button" class="btn-close align-self-start" @onclick="FermerPaiement"></button>
                 </div>
-                <div class="modal-body p-4">
-                    @* Livraison : la vente reste au nom du client, le livreur l'emporte *@
-                    <div class="border rounded-3 p-2 mb-3 @(_livraison ? "border-primary bg-primary-subtle bg-opacity-25" : "")">
-                        <div class="btn-group w-100" role="group" aria-label="Type de vente">
-                            <button type="button" class="btn @(_livraison ? "btn-outline-secondary" : "btn-success")" @onclick="() => BasculerLivraison(false)">
-                                <i class="bi bi-shop me-1"></i>Sur place
-                            </button>
-                            <button type="button" class="btn @(_livraison ? "btn-info" : "btn-outline-info")" disabled="@_horsLigne" @onclick="() => BasculerLivraison(true)">
-                                <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
-                            </button>
-                        </div>
-                        @if (_horsLigne) { <div class="text-muted small mt-1">Livraison indisponible hors connexion.</div> }
-                        @if (_livraison)
-                        {
+                <div class="modal-body pt-3">
+                    @* Sur place / livraison *@
+                    <div class="pay-choix mb-3" role="radiogroup" aria-label="Type de vente">
+                        <button type="button" role="radio" aria-checked="@(!_livraison)" class="@(_livraison ? "" : "actif")" @onclick="() => BasculerLivraison(false)">
+                            <i class="bi @(_livraison ? "bi-circle" : "bi-check-circle-fill") pay-coche"></i>
+                            <span><i class="bi bi-shop me-1"></i>Sur place<small>Le client emporte</small></span>
+                        </button>
+                        <button type="button" role="radio" aria-checked="@_livraison" class="@(_livraison ? "actif" : "")" disabled="@_horsLigne" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => BasculerLivraison(true)">
+                            <i class="bi @(_livraison ? "bi-check-circle-fill" : "bi-circle") pay-coche"></i>
+                            <span><i class="bi bi-bicycle me-1"></i>Livraison<small>Un livreur apporte</small></span>
+                        </button>
+                    </div>
+
+                    @if (_livraison)
+                    {
+                        <div class="mb-3">
                             @if (_livreurs is null)
                             {
-                                <div class="small text-muted mt-2"><span class="spinner-border spinner-border-sm me-1"></span>Chargement des livreurs…</div>
+                                <div class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Chargement des livreurs…</div>
                             }
                             else if (_livreurs.Count == 0)
                             {
-                                <div class="small text-muted mt-2">
-                                    Aucun livreur enregistré. Dans <a href="commerce/clients">Clients</a>, créez sa fiche et cochez « C'est un livreur ».
-                                </div>
+                                <div class="small text-muted">Aucun livreur. Créez sa fiche dans <a href="commerce/clients">Clients</a> (« C'est un livreur »).</div>
                             }
                             else
                             {
-                                <div class="row g-2 mt-1">
-                                    <div class="col-12">
-                                        <select class="form-select form-select-sm" value="@_livreurId" @onchange="e => ChoisirLivreur(Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty)">
-                                            <option value="@Guid.Empty">— Choisir le livreur —</option>
-                                            @foreach (var l in _livreurs)
-                                            {
-                                                <option value="@l.Id">@l.Nom@(l.SoldeLivreur > 0 ? $" · doit {l.SoldeLivreur:N0}" : "")</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-sm-8">
-                                        <input class="form-control form-control-sm" maxlength="150" placeholder="Lieu / quartier de livraison" @bind="_lieuLivraison" />
-                                    </div>
-                                    <div class="col-sm-4">
-                                        <div class="input-group input-group-sm">
-                                            <input type="number" min="0" class="form-control text-end" placeholder="Frais" title="Frais de livraison (information imprimée sur le ticket, non ajoutée au total)" @bind="_fraisLivraison" />
-                                            <span class="input-group-text">F</span>
-                                        </div>
+                                <select class="form-select mb-2" value="@_livreurId" @onchange="e => ChoisirLivreur(Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty)">
+                                    <option value="@Guid.Empty">Choisir le livreur…</option>
+                                    @foreach (var l in _livreurs)
+                                    {
+                                        <option value="@l.Id">@l.Nom</option>
+                                    }
+                                </select>
+                                <div class="d-flex gap-2">
+                                    <input class="form-control" maxlength="150" placeholder="Quartier" @bind="_lieuLivraison" />
+                                    <div class="input-group" style="max-width: 130px;">
+                                        <input type="number" min="0" class="form-control text-end" placeholder="Frais" title="Frais de livraison (imprimés sur le ticket, non ajoutés au total)" @bind="_fraisLivraison" />
+                                        <span class="input-group-text">F</span>
                                     </div>
                                 </div>
-                                @if (Livreur is { } lv)
+                                @if (Livreur is { } lv && APlafond(lv))
                                 {
-                                    <div class="small text-muted mt-2">
-                                        Si le client paie au livreur, choisissez <strong>Payé au livreur</strong> : le montant s'ajoute à ce que doit @lv.Nom
-                                        (il peut encore prendre <strong>@DisponibleLivreur(lv).ToString("N0")</strong>).
-                                        @if (_client is null) { <span>Recherchez aussi le client pour que son nom figure sur le ticket.</span> }
-                                    </div>
+                                    <div class="small text-muted mt-1">@lv.Nom peut encore prendre @DisponibleLivreur(lv).ToString("N0") @Devise.Court</div>
                                 }
                             }
-                        }
-                    </div>
+                        </div>
+                    }
 
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <button class="btn btn-outline-success" @onclick="() => AjouterPaiement(ModePaiementPos.Especes)"><i class="bi bi-cash me-1"></i>Espèces</button>
-                        <button class="btn btn-outline-primary" @onclick="() => AjouterPaiement(ModePaiementPos.Carte)"><i class="bi bi-credit-card me-1"></i>Carte</button>
-                        <button class="btn btn-outline-warning" @onclick="() => AjouterPaiement(ModePaiementPos.MobileMoney)"><i class="bi bi-phone me-1"></i>Mobile Money</button>
+                    @* Modes de paiement : même style pour tous *@
+                    <div class="small text-muted mb-1">Paiement</div>
+                    <div class="pay-modes mb-3">
+                        <button class="m-especes @(AModePaiement(ModePaiementPos.Especes) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Especes)"><i class="bi bi-cash"></i>Espèces</button>
+                        <button class="m-mobile @(AModePaiement(ModePaiementPos.MobileMoney) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.MobileMoney)"><i class="bi bi-phone"></i>Mobile Money</button>
+                        <button class="m-carte @(AModePaiement(ModePaiementPos.Carte) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Carte)"><i class="bi bi-credit-card"></i>Carte</button>
                         @if (Livreur is not null)
                         {
-                            <button class="btn btn-outline-info" disabled="@_horsLigne" @onclick="PayerAuLivreur"><i class="bi bi-bicycle me-1"></i>Payé au livreur</button>
+                            <button class="m-livreur @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="PayerAuLivreur"><i class="bi bi-bicycle"></i>Au livreur</button>
                         }
-                        else
+                        else if (_client is not null)
                         {
-                            <button class="btn btn-outline-secondary" disabled="@(_client == null || _horsLigne)" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text me-1"></i>Crédit client</button>
+                            <button class="m-credit @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text"></i>Crédit</button>
                         }
-                        <button class="btn btn-outline-secondary" disabled="@(_client == null || _horsLigne)" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => AjouterPaiement(ModePaiementPos.Points)"><i class="bi bi-star me-1"></i>Points</button>
+                        @if (_client is not null)
+                        {
+                            <button class="m-points @(AModePaiement(ModePaiementPos.Points) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Points)"><i class="bi bi-star"></i>Points</button>
+                        }
                     </div>
 
                     @foreach (var p in _paiements)
                     {
                         <div class="input-group mb-2" @key="p">
-                            <span class="input-group-text" style="min-width: 130px;">@LibellePaiement(p.Mode)</span>
+                            <span class="input-group-text bg-white" style="min-width: 120px;">@LibellePaiement(p.Mode)</span>
                             <input type="number" class="form-control font-monospace text-end" min="0" @bind="p.Montant" @bind:event="oninput" />
                             @if (p.Mode == ModePaiementPos.MobileMoney || p.Mode == ModePaiementPos.Carte)
                             {
-                                <input type="text" class="form-control" placeholder="Référence" @bind="p.Reference" />
+                                <input type="text" class="form-control" placeholder="Réf." @bind="p.Reference" />
                             }
-                            <button class="btn btn-outline-danger" @onclick="() => _paiements.Remove(p)"><i class="bi bi-x"></i></button>
+                            <button class="btn btn-outline-secondary" title="Retirer" @onclick="() => _paiements.Remove(p)"><i class="bi bi-x"></i></button>
                         </div>
                     }
 
-                    <div class="bg-light rounded-3 p-3 mt-3 font-monospace">
-                        <div class="d-flex justify-content-between"><span>Total reçu</span><strong>@TotalPaye.ToString("N0")</strong></div>
-                        @if (Reste > 0)
+                    @if (_paiements.Any())
+                    {
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-2 mt-2">
+                            @if (Rendu > 0)
+                            {
+                                <span class="text-muted">Monnaie à rendre</span>
+                                <strong class="font-monospace fs-5 @(RenduPossible ? "" : "text-danger")">@Rendu.ToString("N0") @Devise.Court</strong>
+                            }
+                            else if (Reste > 0)
+                            {
+                                <span class="text-muted">Reste à payer</span>
+                                <strong class="font-monospace fs-5">@Reste.ToString("N0") @Devise.Court</strong>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Montant reçu</span>
+                                <strong class="font-monospace fs-5"><i class="bi bi-check2 text-success me-1"></i>@TotalPaye.ToString("N0") @Devise.Court</strong>
+                            }
+                        </div>
+                        @if (Rendu > 0 && !RenduPossible)
                         {
-                            <div class="d-flex justify-content-between text-danger"><span>Reste à payer</span><strong>@Reste.ToString("N0")</strong></div>
+                            <div class="small text-danger">La monnaie ne peut être rendue que sur les espèces.</div>
                         }
-                        @if (Rendu > 0)
-                        {
-                            <div class="d-flex justify-content-between @(RenduPossible ? "text-success" : "text-danger")"><span>Rendu monnaie</span><strong>@Rendu.ToString("N0")</strong></div>
-                        }
-                    </div>
+                    }
 
-                    <div class="mt-3">
-                        <label class="form-label small fw-semibold mb-1" for="note-ticket">Note sur le ticket <span class="text-muted fw-normal">(facultatif)</span></label>
-                        @if (Modules.Actuels.AbonnementPayant)
-                        {
-                            <input id="note-ticket" class="form-control form-control-sm" maxlength="200" @bind="_noteVente"
-                                   placeholder="Ex : livraison au dépôt de Cocody" />
-                        }
-                        else
-                        {
-                            <VerrouAbonnement Texte="Ajoutez une information libre sur le ticket du client." />
-                        }
-                    </div>
+                    @* Note : repliée par défaut *@
+                    @if (_noteOuverte || !string.IsNullOrWhiteSpace(_noteVente))
+                    {
+                        <div class="mt-3">
+                            @if (Modules.Actuels.AbonnementPayant)
+                            {
+                                <input id="note-ticket" class="form-control form-control-sm" maxlength="200" @bind="_noteVente" placeholder="Note imprimée sur le ticket" />
+                            }
+                            else
+                            {
+                                <VerrouAbonnement Texte="Ajoutez une information libre sur le ticket du client." />
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="btn btn-link btn-sm text-muted text-decoration-none px-0 mt-2" @onclick="() => _noteOuverte = true"><i class="bi bi-plus me-1"></i>Ajouter une note au ticket</button>
+                    }
                 </div>
-                <div class="modal-footer bg-light">
+                <div class="modal-footer border-0 pt-0">
                     <button class="btn btn-light" @onclick="FermerPaiement">Retour</button>
                     <button class="btn btn-success fw-bold px-4" @onclick="ValiderVente" disabled="@(!PaiementValide || _enCoursEncaissement)">
                         @if (_enCoursEncaissement) { <span class="spinner-border spinner-border-sm me-1"></span> }
@@ -662,11 +708,11 @@
                 </div>
                 <div class="modal-body p-4">
                     <p class="text-muted small">Comptez votre caisse et saisissez les montants réels. Le système calcule l'écart après la clôture.</p>
-                    <label class="form-label fw-bold small">Espèces comptées (FCFA)</label>
+                    <label class="form-label fw-bold small">Espèces comptées (@Devise.Symbole)</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declEspeces" />
-                    <label class="form-label fw-bold small">Total des paiements par carte (FCFA)</label>
+                    <label class="form-label fw-bold small">Total des paiements par carte (@Devise.Symbole)</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declCarte" />
-                    <label class="form-label fw-bold small">Total Mobile Money (FCFA)</label>
+                    <label class="form-label fw-bold small">Total Mobile Money (@Devise.Symbole)</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declMobile" />
                     <label class="form-label fw-bold small">Commentaire</label>
                     <input type="text" class="form-control" @bind="_commentaireCloture" />
@@ -777,6 +823,49 @@
 
         .ticket-impression { display: block !important; position: static; }
     }
+    /* Fenêtre de paiement : tons neutres, une seule couleur d'action */
+    .pay-modale .pay-total { color: #1e8a5a; }
+    /* Sur place / Livraison : deux cartes à cocher, le choix actif est évident */
+    .pay-modale .pay-choix { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .pay-modale .pay-choix button { display: flex; align-items: center; gap: .6rem; text-align: left; border: 1px solid var(--bs-border-color); background: var(--bs-body-bg, #fff);
+        color: var(--bs-secondary-color); border-radius: .6rem; padding: .6rem .75rem; font-weight: 500; transition: border-color .15s, background .15s; }
+    .pay-modale .pay-choix button small { display: block; font-weight: 400; font-size: .75rem; color: var(--bs-secondary-color); }
+    .pay-modale .pay-choix .pay-coche { font-size: 1.15rem; color: var(--bs-border-color); }
+    .pay-modale .pay-choix button:hover:not(:disabled) { border-color: #2f9e6a; }
+    .pay-modale .pay-choix button.actif { border: 2px solid #2f9e6a; padding: calc(.6rem - 1px) calc(.75rem - 1px); background: #eef8f2; color: var(--bs-body-color); }
+    .pay-modale .pay-choix button.actif .pay-coche { color: #2f9e6a; }
+    .pay-modale .pay-choix button:disabled { opacity: .5; }
+    [data-bs-theme=dark] .pay-modale .pay-choix button.actif { background: rgba(47,158,106,.15); }
+    /* Chaque mode garde sa couleur, en version pâle ; plus marquée quand il est utilisé */
+    .pay-modale .pay-modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .5rem; }
+    .pay-modale .pay-modes button { --c: #6c757d; --f: rgba(108,117,125,.06); display: flex; flex-direction: column; align-items: center; gap: .15rem;
+        border: 1px solid var(--bs-border-color); background: var(--f); color: var(--bs-body-color); border-radius: .6rem; padding: .55rem .25rem; font-size: .875rem; transition: background .15s, border-color .15s; }
+    .pay-modale .pay-modes button i { font-size: 1.2rem; color: var(--c); }
+    .pay-modale .pay-modes .m-especes { --c: #2f9e6a; --f: rgba(47,158,106,.07); }
+    .pay-modale .pay-modes .m-mobile  { --c: #d9930d; --f: rgba(217,147,13,.08); }
+    .pay-modale .pay-modes .m-carte   { --c: #3d7fd9; --f: rgba(61,127,217,.07); }
+    .pay-modale .pay-modes .m-livreur { --c: #1f9bb0; --f: rgba(31,155,176,.07); }
+    .pay-modale .pay-modes .m-credit  { --c: #8a63c9; --f: rgba(138,99,201,.07); }
+    .pay-modale .pay-modes .m-points  { --c: #c9a227; --f: rgba(201,162,39,.08); }
+    .pay-modale .pay-modes button:hover:not(:disabled) { border-color: var(--c); }
+    .pay-modale .pay-modes button.actif { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); background: var(--f); font-weight: 600; }
+    .pay-modale .pay-modes button:disabled { opacity: .45; }
+    [data-bs-theme=dark] .pay-modale .pay-total { color: #5fd09a; }
+    /* Panneau du ticket : actions en tuiles égales, livraison en tons doux */
+    .pos-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .pos-actions.seule { grid-template-columns: 1fr; }
+    .pos-action { --c: #6c757d; --f: rgba(108,117,125,.06); display: flex; align-items: center; justify-content: center; gap: .4rem;
+        border: 1px solid var(--bs-border-color); background: var(--f); color: var(--bs-body-color); border-radius: .6rem; padding: .45rem .5rem; font-size: .875rem; transition: border-color .15s; }
+    .pos-action i { color: var(--c); }
+    .pos-action:hover:not(:disabled) { border-color: var(--c); }
+    .pos-action:disabled { opacity: .5; }
+    .pos-action.a-remise { --c: #d9930d; --f: rgba(217,147,13,.07); }
+    .pos-action.a-commande { --c: #3d7fd9; --f: rgba(61,127,217,.07); }
+    .pos-action.actif { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); font-weight: 600; }
+    .pos-livraison { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--bs-border-color); background: rgba(31,155,176,.06); border-radius: .5rem; padding: .35rem .6rem; }
+    .pos-livraison .bi-bicycle, .pos-btn-livraison .bi-bicycle { color: #1f9bb0; }
+    .pos-btn-livraison { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg, #fff); color: var(--bs-body-color); border-radius: .5rem; }
+    .pos-btn-livraison:hover:not(:disabled) { border-color: #1f9bb0; background: rgba(31,155,176,.06); }
 </style>
 
 <!-- VENTES FAITES HORS CONNEXION -->

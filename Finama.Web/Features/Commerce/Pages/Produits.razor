@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ImagesArticlesService Images
+@inject DeviseEntreprise Devise
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
@@ -278,11 +279,11 @@
                         }
 
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Prix d'achat (FCFA)</label>
+                            <label class="form-label fw-bold small">Prix d'achat (@Devise.Symbole)</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixAchat" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Prix de vente TTC (FCFA) *</label>
+                            <label class="form-label fw-bold small">Prix de vente TTC (@Devise.Symbole) *</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixVenteTtc" />
                         </div>
                         <div class="col-md-4">
@@ -353,6 +354,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
         _parametres = await ParametresApi.GetParametresAsync() ?? new ParametresCommerceDto();
         _categories = await CatalogueApi.GetCategoriesAsync();
         if (_parametres.UtiliseLivres) _editeurs = await CatalogueApi.GetEditeursAsync();

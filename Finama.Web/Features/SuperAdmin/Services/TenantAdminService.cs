@@ -9,6 +9,7 @@ public interface ITenantAdminService
     Task<DashboardStatsDto?> ObtenirStatsAsync();
     Task<ResultatApi> ChangerStatutTenantAsync(Guid tenantId, bool actif);
     Task<ResultatApi> ActiverAbonnementAsync(Guid tenantId, ActiverAbonnementRequest request);
+    Task<ResultatApi> ModifierEcheanceAsync(Guid tenantId, ModifierEcheanceRequest request);
     Task<ResultatApi> InitialiserComptabiliteAsync(Guid tenantId);
 
     // Utilisateurs
@@ -45,6 +46,13 @@ public interface ITenantAdminService
 
     // Journal des actions
     Task<List<JournalAdminDto>> ObtenirJournalAsync(DateTime? duUtc, DateTime? auUtc, string? recherche);
+
+    // Équipe Finama
+    Task<List<MembreEquipeDto>> ObtenirEquipeAsync();
+    Task<ResultatApi> AjouterMembreEquipeAsync(CreerMembreEquipeRequest request);
+    Task<ResultatApi> ChangerRoleMembreAsync(Guid id, int role);
+    Task<ResultatApi> ChangerStatutMembreAsync(Guid id, bool actif);
+    Task<ResultatApi> ReinitialiserMembreAsync(Guid id);
 }
 
 public class TenantAdminService : ITenantAdminService
@@ -67,6 +75,10 @@ public class TenantAdminService : ITenantAdminService
     public async Task<ResultatApi> ActiverAbonnementAsync(Guid tenantId, ActiverAbonnementRequest request)
         => await LireAsync(await _http.PostAsJsonAsync($"{Base}/tenants/{tenantId}/abonnement", request),
             "Abonnement activé.");
+
+    public async Task<ResultatApi> ModifierEcheanceAsync(Guid tenantId, ModifierEcheanceRequest request)
+        => await LireAsync(await _http.PutAsJsonAsync($"{Base}/tenants/{tenantId}/echeance", request),
+            "Formule et date de fin mises à jour.");
 
     public async Task<ResultatApi> InitialiserComptabiliteAsync(Guid tenantId)
         => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/initialiser-comptabilite", null),
@@ -159,6 +171,21 @@ public class TenantAdminService : ITenantAdminService
     }
 
     // Lit le message renvoyé par l'API ({ message } ou { Message }) en succès comme en erreur.
+    public async Task<List<MembreEquipeDto>> ObtenirEquipeAsync()
+        => await _http.GetFromJsonAsync<List<MembreEquipeDto>>($"{Base}/equipe") ?? new();
+
+    public async Task<ResultatApi> AjouterMembreEquipeAsync(CreerMembreEquipeRequest request)
+        => await LireAsync(await _http.PostAsJsonAsync($"{Base}/equipe", request), "Compte créé.");
+
+    public async Task<ResultatApi> ChangerRoleMembreAsync(Guid id, int role)
+        => await LireAsync(await _http.PutAsJsonAsync($"{Base}/equipe/{id}/role", new { Role = role }), "Rôle modifié.");
+
+    public async Task<ResultatApi> ChangerStatutMembreAsync(Guid id, bool actif)
+        => await LireAsync(await _http.PutAsync($"{Base}/equipe/{id}/statut?actif={actif.ToString().ToLower()}", null), "Statut modifié.");
+
+    public async Task<ResultatApi> ReinitialiserMembreAsync(Guid id)
+        => await LireAsync(await _http.PostAsync($"{Base}/equipe/{id}/reinitialiser-mot-de-passe", null), "Mot de passe réinitialisé.");
+
     private static async Task<ResultatApi> LireAsync(HttpResponseMessage reponse, string messageParDefaut)
     {
         string? message = null;

@@ -6,6 +6,7 @@
 @inject IMagasinsService MagasinsApi
 @inject IJSRuntime JS
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
 
 <PageTitle>Fin de journée — Finama</PageTitle>
 
@@ -334,6 +335,7 @@ else if (_journal is { } j)
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
         _magasins = (await MagasinsApi.GetMagasinsAsync())
             .Where(m => m.EstActif && m.Type == TypeMagasin.PointDeVente)
             .OrderByDescending(m => m.EstPrincipal).ThenBy(m => m.Nom)
@@ -401,7 +403,7 @@ else if (_journal is { } j)
     }
 
 
-    private static string Fcfa(decimal montant) => $"{montant:N0} F";
+    private string Fcfa(decimal montant) => Devise.MontantCourt(montant);
 
     private static string CouleurEcart(decimal? ecart) => ecart switch
     {

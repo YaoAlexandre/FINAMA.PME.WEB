@@ -3,6 +3,7 @@
 @inject DevisApiService Api
 @inject NavigationManager Nav
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
 
 <div class="page-wrapper position-relative">
     <!-- En-tête standardisé Finama -->
@@ -63,7 +64,7 @@
                                 <tr>
                                     <td class="ps-4 font-monospace small fw-bold text-secondary">@art.Code</td>
                                     <td class="fw-bold text-dark">@art.Designation</td>
-                                    <td class="text-end fw-semibold">@art.PrixUnitaireHT.ToString("N0") XOF</td>
+                                    <td class="text-end fw-semibold">@art.PrixUnitaireHT.ToString("N0") @Devise.Symbole</td>
                                     <td class="text-center">
                                         <span class="badge bg-light text-dark border">@art.TauxTVA %</span>
                                     </td>
@@ -138,6 +139,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
         // Simulation chargement (à lier à ton DevisApiService plus tard)
         _articles = new List<ArticleDto> {
             new() { Id = Guid.NewGuid(), Code = "PREST-IT", Designation = "Prestation Conseil / Développement .NET", PrixUnitaireHT = 250000, TauxTVA = 18 },

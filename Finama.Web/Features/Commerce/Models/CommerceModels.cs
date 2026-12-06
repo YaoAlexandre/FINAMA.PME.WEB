@@ -39,6 +39,10 @@ public class ProduitCommerceDto
 
     public decimal TauxTva { get; set; } = 18m;
     public decimal StockActuel { get; set; }
+    /// <summary>Quantité bloquée par des commandes en attente (abonnés payants).</summary>
+    public decimal StockReserve { get; set; }
+    /// <summary>Ce qui peut encore être vendu ou commandé : stock − réservé.</summary>
+    [JsonIgnore] public decimal StockDisponible => StockActuel - StockReserve;
     public decimal SeuilReappro { get; set; }
 
     [JsonIgnore]
@@ -112,6 +116,8 @@ public class CreerVentePosRequest
     public decimal FraisLivraison { get; set; }
     /// <summary>Validation du gérant pour une remise au-delà du seuil (valable pour ce ticket seulement).</summary>
     public string? JetonRemise { get; set; }
+    /// <summary>Vente finale d'une commande réservée : la réservation est levée et la commande passe « Vendue ».</summary>
+    public Guid? CommandeId { get; set; }
 }
 
 public class LigneVentePosDto
@@ -176,6 +182,8 @@ public class ClientCommerceDto
     public string? Telephone { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
+    public string? Canal { get; set; }
+    public string? Commentaire { get; set; }
     public string? Nif { get; set; }
     public decimal PlafondCredit { get; set; }
     public decimal SoldeCredit { get; set; }
@@ -194,6 +202,8 @@ public class SaveClientCommerceRequest
     public string? Telephone { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
+    public string? Canal { get; set; }
+    public string? Commentaire { get; set; }
     public string? Nif { get; set; }
     public decimal PlafondCredit { get; set; }
     public bool EstLivreur { get; set; }
@@ -446,4 +456,66 @@ public enum StatutInventaire
     Ouvert = 0,
     Cloture = 1,
     Annule = 2
+}
+
+// ── Import depuis Excel (clients, articles et stock) ──
+
+public class LigneImportDto
+{
+    public int Ligne { get; set; }
+    /// <summary>ok, existant, doublon, erreur (aperçu) ; cree, ajoute, ignore, erreur (après confirmation).</summary>
+    public string Statut { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public string? Details { get; set; }
+    public string? Message { get; set; }
+    /// <summary>Contenu de la ligne : champ → texte (modifiable à l'écran).</summary>
+    public Dictionary<string, string?>? Valeurs { get; set; }
+}
+
+public class ResultatImportDto
+{
+    public bool Confirme { get; set; }
+    public int NbLignes { get; set; }
+    public int NbACreer { get; set; }
+    public int NbExistants { get; set; }
+    public int NbErreurs { get; set; }
+    public int NbEnregistrees { get; set; }
+    public List<string> ColonnesReconnues { get; set; } = new();
+    public List<LigneImportDto> Lignes { get; set; } = new();
+    public string? Avertissement { get; set; }
+    public List<ChampImportDto> Champs { get; set; } = new();
+    public string? NomFichier { get; set; }
+}
+
+public class ChampImportDto
+{
+    public string Cle { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public bool Obligatoire { get; set; }
+    public bool Nombre { get; set; }
+}
+
+public class LigneSaisieImport
+{
+    public int Ligne { get; set; }
+    public Dictionary<string, string?> Valeurs { get; set; } = new();
+}
+
+public class ImportLignesRequest
+{
+    public string? NomFichier { get; set; }
+    public List<LigneSaisieImport> Lignes { get; set; } = new();
+    public int NbExclues { get; set; }
+}
+
+public class ImportHistoriqueDto
+{
+    public DateTime DateImport { get; set; }
+    public string? Par { get; set; }
+    public string? NomFichier { get; set; }
+    public int NbLignes { get; set; }
+    public int NbEnregistrees { get; set; }
+    public int NbIgnorees { get; set; }
+    public int NbErreurs { get; set; }
+    public string? Details { get; set; }
 }

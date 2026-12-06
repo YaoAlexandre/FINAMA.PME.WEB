@@ -1,6 +1,6 @@
 @page "/superadmin/demandes-acces"
 @using Finama.Web.Shared
-@attribute [Authorize(Roles = "SuperAdmin")]
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 

@@ -1,3 +1,4 @@
+@inject DeviseEntreprise Devise
 @* Ticket de caisse : invisible à l'écran, seul élément imprimé (styles @media print de la page Caisse).
    Largeur (58/80 mm), taille du texte, en-tête et pied libres : réglages du reçu (Paramètres de la caisse). *@
 
@@ -63,7 +64,7 @@
     }
     <div class="t-ligne"><span>Total HT</span><span>@Recu.Ticket.TotalHT.ToString("N0")</span></div>
     <div class="t-ligne"><span>TVA</span><span>@Recu.Ticket.TotalTVA.ToString("N0")</span></div>
-    <div class="t-ligne t-total"><span>TOTAL TTC</span><span>@Recu.Ticket.TotalTTC.ToString("N0") FCFA</span></div>
+    <div class="t-ligne t-total"><span>TOTAL TTC</span><span>@Recu.Ticket.TotalTTC.ToString("N0") @Devise.Symbole</span></div>
 
     <div class="t-sep"></div>
     @foreach (var p in Recu.Paiements)

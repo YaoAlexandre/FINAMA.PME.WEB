@@ -1,6 +1,6 @@
 @page "/superadmin/tableau-de-bord"
 @using System.Globalization
-@attribute [Authorize(Roles = "SuperAdmin")]
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
@@ -143,7 +143,7 @@
                         var jours = Math.Max(0, (int)Math.Ceiling((e.AbonnementExpireAt - DateTime.UtcNow).TotalDays));
                         <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
                             <div class="flex-grow-1">
-                                <div class="fw-semibold">@e.Entreprise <span class="badge bg-light text-dark fw-normal ms-1">@e.Plan</span></div>
+                                <div class="fw-semibold">@e.Entreprise <span class="badge bg-light text-dark fw-normal ms-1">@PlansAbonnement.Libelle(e.Plan)</span></div>
                                 <div class="small text-muted">@e.Email @(string.IsNullOrEmpty(e.Telephone) ? "" : " · " + e.Telephone)</div>
                             </div>
                             <span class="badge @(jours <= 7 ? "bg-danger" : "bg-warning text-dark")">

@@ -11,7 +11,9 @@ public partial class Caisse
     private decimal? _fraisLivraison;
 
     private ClientCommerceDto? Livreur => _livraison ? _livreurs?.FirstOrDefault(l => l.Id == _livreurId) : null;
-    private decimal DisponibleLivreur(ClientCommerceDto l) => Math.Max(0, l.PlafondLivreur - l.SoldeLivreur);
+    /// <summary>Plafond facultatif : 0 = pas de limite.</summary>
+    private static bool APlafond(ClientCommerceDto l) => l.PlafondLivreur > 0;
+    private decimal DisponibleLivreur(ClientCommerceDto l) => APlafond(l) ? Math.Max(0, l.PlafondLivreur - l.SoldeLivreur) : decimal.MaxValue;
 
     private async Task BasculerLivraison(bool active)
     {

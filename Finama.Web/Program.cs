@@ -16,6 +16,7 @@ var baseUrl = builder.Configuration["FinamaApi:BaseUrl"] ?? "https://localhost:4
 
 // ─── État applicatif ──────────────────────────────────────────────────────────
 builder.Services.AddScoped<AppState>();
+builder.Services.AddScoped<Finama.Web.Core.DeviseEntreprise>();
 
 // ─── HttpClient unique, authentifié par AuthHeaderHandler (Bearer + X-Device-Id + refresh auto) ───
 builder.Services.AddTransient<AuthHeaderHandler>();
@@ -54,6 +55,7 @@ builder.Services.AddScoped<IStocksService, StocksService>();
 builder.Services.AddScoped<IParametresCommerceService, ParametresCommerceService>();
 builder.Services.AddScoped<IMagasinsService, MagasinsService>();
 builder.Services.AddScoped<ICaisseService, CaisseService>();
+builder.Services.AddScoped<ICommandesService, CommandesService>();
 builder.Services.AddScoped<IClientsCommerceService, ClientsCommerceService>();
 builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<ModulesService>();

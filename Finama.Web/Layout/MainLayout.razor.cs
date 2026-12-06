@@ -229,6 +229,7 @@ public partial class MainLayout
         _userNom = await AuthApi.GetUserNomAsync() ?? "";
         _entrepriseNom = await AuthApi.GetEntrepriseNomAsync() ?? "";
 
+        await DeviseEntreprise.ChargerAsync();
         var baseDevise = await AuthApi.GetDeviseSymboleAsync() ?? "XOF";
         _listeDevises = await EntrepriseApi.GetDevisesActivesAsync();
 

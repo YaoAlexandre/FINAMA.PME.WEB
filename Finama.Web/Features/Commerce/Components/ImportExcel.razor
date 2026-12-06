@@ -1,0 +1,502 @@
+@using System.Net.Http.Headers
+@using Finama.Web.Features.Commerce.Models
+@inject HttpClient Http
+@inject ExportService Export
+@inject NotificationService Notif
+
+@*
+    Import depuis Excel, vérifié avant l'enregistrement :
+     1. le fichier est lu et vérifié (rien n'est enregistré) ;
+     2. chaque ligne s'affiche, modifiable, avec une case pour l'exclure ; « Revérifier » relance les contrôles ;
+     3. « Enregistrer » envoie exactement les lignes affichées et cochées.
+    <ImportExcel @bind-Visible="_import" Titre="Importer des clients" UrlModele="api/commerce/clients/import/modele"
+                 NomModele="Modele_import_clients.xlsx" UrlImport="api/commerce/clients/import" Element="client" OnTermine="Charger" />
+    ChildContent : options (magasin…) ; ParametresSupplementaires : « &magasinId=… » (un changement relance la vérification).
+*@
+@if (Visible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.35);">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable @(_lignes.Count > 0 ? "modal-xl" : "modal-lg")">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-arrow-up me-2" style="color:#3c8a5a;"></i>@Titre</h5>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="Fermer" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body">
+                    @if (_final is not null)
+                    {
+                        @* ───── Import enregistré ───── *@
+                        <div class="rounded-4 p-3 mb-3" style="background:#eef7f1;border:1px solid #d3eadb;">
+                            <div class="fw-semibold" style="color:#2f6b45;"><i class="bi bi-check-circle-fill me-1"></i>Import enregistré</div>
+                            <div class="small text-muted mt-1">
+                                @_final.NbEnregistrees @(Element)(s) enregistré(s).
+                                @if (_final.NbExistants > 0) { <span> @_final.NbExistants déjà présent(s). </span> }
+                                @if (_final.NbErreurs > 0) { <span style="color:#9a4a4a;"> @_final.NbErreurs ligne(s) en erreur, non importée(s). </span> }
+                                @if (_nbExclues > 0) { <span> @_nbExclues ligne(s) exclue(s). </span> }
+                                <span>L'import est noté dans l'historique.</span>
+                            </div>
+                        </div>
+                        <TableauResultatImport Lignes="_final.Lignes" Element="@Element" />
+                    }
+                    else if (_lignes.Count == 0)
+                    {
+                        @* ───── Choix du fichier ───── *@
+                        <ol class="small text-muted ps-3 mb-3">
+                            <li>
+                                Téléchargez le
+                                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @onclick="TelechargerModele" disabled="@_modeleEnCours">modèle Excel</button>
+                                et remplissez-le, ou utilisez votre propre fichier si ses colonnes portent des noms proches.
+                            </li>
+                            <li>Choisissez le fichier (.xlsx) : ses lignes s'affichent, rien n'est encore enregistré.</li>
+                            <li>Vérifiez-les : corrigez une valeur ou décochez une ligne si besoin, puis enregistrez.</li>
+                        </ol>
+
+                        @ChildContent
+
+                        <label class="d-flex align-items-center gap-3 border rounded-4 p-3 mb-3" role="button"
+                               style="border-style:dashed !important;background:#fafcfb;">
+                            <i class="bi bi-file-earmark-excel fs-3" style="color:#3c8a5a;"></i>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold">Choisir un fichier Excel</div>
+                                <div class="small text-muted">Format .xlsx, 5 Mo au maximum</div>
+                            </div>
+                            @if (_enCours) { <span class="spinner-border spinner-border-sm text-success"></span> }
+                            <InputFile OnChange="Choisir" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="d-none" disabled="@_enCours" />
+                        </label>
+
+                        @if (_historique.Count > 0)
+                        {
+                            <div class="small fw-semibold text-muted mb-1"><i class="bi bi-clock-history me-1"></i>Derniers imports</div>
+                            <div class="border rounded-3 small">
+                                @foreach (var h in _historique)
+                                {
+                                    <div class="px-3 py-2 border-bottom">
+                                        <span class="fw-semibold">@h.DateImport.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                        <span class="text-muted"> · @(h.Par ?? "—")@(string.IsNullOrEmpty(h.NomFichier) ? "" : $" · {h.NomFichier}")</span>
+                                        <div class="text-muted">
+                                            @h.NbEnregistrees enregistré(s) sur @h.NbLignes ligne(s)@(h.NbIgnorees > 0 ? $", {h.NbIgnorees} déjà présent(s)" : "")@(h.NbErreurs > 0 ? $", {h.NbErreurs} erreur(s)" : "")
+                                            @if (!string.IsNullOrEmpty(h.Details)) { <span> · @h.Details</span> }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        @* ───── Vérification ligne par ligne ───── *@
+                        @ChildContent
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="small text-muted me-1"><i class="bi bi-file-earmark-excel me-1"></i>@_nomFichier</span>
+                            <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("ok")">@NbACreer à créer</span>
+                            @if (NbExistants > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("existant")">@NbExistants déjà présent(s)</span> }
+                            @if (NbErreurs > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("erreur")">@NbErreurs erreur(s)</span> }
+                            @if (_nbExcluesCourantes > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("exclue")">@_nbExcluesCourantes exclue(s)</span> }
+                            <button type="button" class="btn btn-link btn-sm ms-auto p-0" @onclick="ChangerFichier" disabled="@_enCours">Choisir un autre fichier</button>
+                        </div>
+                        @if (!string.IsNullOrEmpty(_avertissement)) { <div class="small text-muted mb-2">@_avertissement</div> }
+
+                        @if (_modifie)
+                        {
+                            <div class="rounded-3 p-2 px-3 small mb-2" style="background:#fdf6e7;color:#8a6a1f;border:1px solid #f1e3bf;">
+                                <i class="bi bi-pencil me-1"></i>Vous avez modifié des lignes : cliquez sur « Revérifier » pour mettre à jour les contrôles avant d'enregistrer.
+                            </div>
+                        }
+
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn @(_filtre == null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">Toutes (@_lignes.Count)</button>
+                                @if (NbErreurs > 0) { <button class="btn @(_filtre == "erreur" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("erreur"))">Erreurs</button> }
+                                @if (NbExistants > 0) { <button class="btn @(_filtre == "existant" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("existant"))">Déjà présents</button> }
+                            </div>
+                            @if (NbErreurs > 0)
+                            {
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="ExclureErreurs" title="Décoche toutes les lignes en erreur">
+                                    <i class="bi bi-x-square me-1"></i>Exclure les lignes en erreur
+                                </button>
+                            }
+                        </div>
+
+                        <div class="border rounded-3 overflow-auto" style="max-height: 50vh;">
+                            <table class="table table-sm align-middle mb-0 small" style="min-width: @(280 + Champs.Count * 150)px;">
+                                <thead class="table-light" style="position:sticky;top:0;z-index:1;">
+                                    <tr>
+                                        <th class="ps-2" style="width:34px;">
+                                            <input type="checkbox" class="form-check-input" checked="@ToutesCochees" @onchange="e => CocherTout((bool)(e.Value ?? false))" title="Tout cocher ou décocher" />
+                                        </th>
+                                        <th style="width:48px;">Ligne</th>
+                                        <th style="min-width:180px;">Contrôle</th>
+                                        @foreach (var c in Champs)
+                                        {
+                                            <th>@c.Libelle@(c.Obligatoire ? " *" : "")</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var l in LignesPage)
+                                    {
+                                        <tr @key="l.Ligne" style="@(l.Inclure ? "" : "opacity:.45;")">
+                                            <td class="ps-2"><input type="checkbox" class="form-check-input" checked="@l.Inclure" @onchange="e => Basculer(l, (bool)(e.Value ?? false))" /></td>
+                                            <td class="text-muted font-monospace">@l.Ligne</td>
+                                            <td style="max-width:240px;">
+                                                @if (!l.Inclure)
+                                                {
+                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("exclue")">Exclue</span>
+                                                }
+                                                else if (l.Verifiee)
+                                                {
+                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut(l.Statut)">@LibelleStatut(l.Statut)</span>
+                                                    @if (!string.IsNullOrEmpty(l.Message)) { <div class="mt-1" style="color:@(l.Statut == "erreur" ? "#9a4a4a" : "#6b7280");">@l.Message</div> }
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("modifie")">À revérifier</span>
+                                                }
+                                            </td>
+                                            @foreach (var c in Champs)
+                                            {
+                                                var cle = c.Cle;
+                                                <td>
+                                                    <input class="form-control form-control-sm @(c.Nombre ? "text-end font-monospace" : "")" value="@l.Valeurs.GetValueOrDefault(cle)"
+                                                           disabled="@(!l.Inclure || _enCours)" maxlength="500"
+                                                           @onchange="e => Modifier(l, cle, e.Value?.ToString())" />
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (NbPages > 1)
+                        {
+                            <div class="d-flex align-items-center justify-content-end gap-2 mt-2 small">
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => _page--" disabled="@(_page <= 1)"><i class="bi bi-chevron-left"></i></button>
+                                <span>Page @_page / @NbPages</span>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => _page++" disabled="@(_page >= NbPages)"><i class="bi bi-chevron-right"></i></button>
+                            </div>
+                        }
+                    }
+
+                    @if (_erreur is not null)
+                    {
+                        <div class="rounded-3 p-2 px-3 small mt-3" style="background:#fbeeee;color:#9a4a4a;border:1px solid #f1d6d6;">
+                            <i class="bi bi-exclamation-circle me-1"></i>@_erreur
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer border-0">
+                    @if (_final is not null)
+                    {
+                        <button class="btn btn-success px-4" @onclick="Fermer">Fermer</button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">Annuler</button>
+                        @if (_lignes.Count > 0)
+                        {
+                            @if (_modifie)
+                            {
+                                <button class="btn btn-primary px-4" @onclick="() => VerifierAsync(false)" disabled="@_enCours">
+                                    @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                    <i class="bi bi-arrow-repeat me-1"></i>Revérifier
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-success px-4" @onclick="DemanderEnregistrement" disabled="@(_enCours || (NbACreer == 0 && NbAjouts == 0))">
+                                    @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                    @LibelleEnregistrer
+                                </button>
+                            }
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public string Titre { get; set; } = "Importer depuis Excel";
+    [Parameter, EditorRequired] public string UrlModele { get; set; } = "";
+    [Parameter] public string NomModele { get; set; } = "Modele.xlsx";
+    /// <summary>Base des routes : POST {UrlImport} (fichier), POST {UrlImport}/lignes, GET {UrlImport}/historique.</summary>
+    [Parameter, EditorRequired] public string UrlImport { get; set; } = "";
+    /// <summary>Paramètres ajoutés aux URL (« &magasinId=… ») ; un changement relance la vérification.</summary>
+    [Parameter] public string? ParametresSupplementaires { get; set; }
+    /// <summary>Mot singulier pour les libellés : « client », « article ».</summary>
+    [Parameter] public string Element { get; set; } = "ligne";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnTermine { get; set; }
+
+    private const int TaillePage = 50;
+
+    private sealed class LigneEdition
+    {
+        public int Ligne { get; init; }
+        public bool Inclure { get; set; } = true;
+        public Dictionary<string, string?> Valeurs { get; init; } = new();
+        public string Statut { get; set; } = "";
+        public string? Message { get; set; }
+        public bool Verifiee { get; set; } = true;
+    }
+
+    private ConfirmDialog _confirm = default!;
+    private List<LigneEdition> _lignes = new();
+    private List<ChampImportDto> Champs = new();
+    private List<ImportHistoriqueDto> _historique = new();
+    private ResultatImportDto? _final;
+    private string? _nomFichier;
+    private string? _avertissement;
+    private string? _erreur;
+    private bool _enCours;
+    private bool _modeleEnCours;
+    private bool _modifie;
+    private bool _ouvert;
+    private string? _filtre;
+    private int _page = 1;
+    private int _nbExclues;
+    private int _nbExcluesCourantes => _lignes.Count(l => !l.Inclure);
+    private string? _parametresAnalyses;
+
+    private IEnumerable<LigneEdition> Incluses => _lignes.Where(l => l.Inclure);
+    private int NbACreer => Incluses.Count(l => l.Verifiee && l.Statut == "ok");
+    private int NbExistants => Incluses.Count(l => l.Verifiee && l.Statut is "existant" or "doublon");
+    private int NbErreurs => Incluses.Count(l => l.Verifiee && l.Statut == "erreur");
+    private int NbAjouts => Incluses.Count(l => l.Verifiee && l.Statut == "existant" && l.Message?.Contains('+') == true);
+    private bool ToutesCochees => _lignes.Count > 0 && _lignes.All(l => l.Inclure);
+
+    private IEnumerable<LigneEdition> LignesFiltrees => _filtre switch
+    {
+        "erreur" => _lignes.Where(l => l.Statut == "erreur"),
+        "existant" => _lignes.Where(l => l.Statut is "existant" or "doublon"),
+        _ => _lignes
+    };
+    private int NbPages => Math.Max(1, (int)Math.Ceiling(LignesFiltrees.Count() / (double)TaillePage));
+    private IEnumerable<LigneEdition> LignesPage => LignesFiltrees.Skip((Math.Min(_page, NbPages) - 1) * TaillePage).Take(TaillePage);
+
+    private string LibelleEnregistrer
+    {
+        get
+        {
+            var n = NbACreer;
+            if (n == 0 && NbAjouts > 0) return $"Ajouter le stock de {NbAjouts} {Element}(s)";
+            return n > 0 ? $"Enregistrer {n} {Element}(s)" : "Enregistrer";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Visible) { _ouvert = false; Reinitialiser(); return; }
+        if (!_ouvert)
+        {
+            _ouvert = true;
+            await ChargerHistoriqueAsync();
+        }
+        // Option changée (magasin, articles déjà présents) : les lignes affichées sont revérifiées
+        if (_lignes.Count > 0 && _final is null && !_enCours && ParametresSupplementaires != _parametresAnalyses)
+            await VerifierAsync(false);
+    }
+
+    private void Reinitialiser()
+    {
+        _lignes = new(); Champs = new(); _final = null; _nomFichier = null; _avertissement = null; _erreur = null;
+        _filtre = null; _page = 1; _modifie = false; _parametresAnalyses = null; _nbExclues = 0;
+    }
+
+    private async Task ChargerHistoriqueAsync()
+    {
+        try { _historique = await Http.GetFromJsonAsync<List<ImportHistoriqueDto>>($"{UrlImport}/historique") ?? new(); }
+        catch { _historique = new(); }
+    }
+
+    private async Task TelechargerModele()
+    {
+        _modeleEnCours = true;
+        try
+        {
+            var erreur = await Export.TelechargerAsync(UrlModele, NomModele);
+            if (erreur is not null) Notif.Erreur(erreur, "Modèle Excel");
+        }
+        finally { _modeleEnCours = false; }
+    }
+
+    private void ChangerFichier() { var h = _historique; Reinitialiser(); _historique = h; }
+
+    // 1. Lecture du fichier
+    private async Task Choisir(InputFileChangeEventArgs e)
+    {
+        _erreur = null;
+        var f = e.File;
+        if (!f.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            _erreur = f.Name.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+                ? "Ouvrez ce fichier dans Excel et enregistrez-le au format .xlsx (Fichier → Enregistrer sous)."
+                : "Choisissez un fichier Excel au format .xlsx.";
+            return;
+        }
+        if (f.Size > 5 * 1024 * 1024) { _erreur = "Fichier trop lourd : 5 Mo au maximum."; return; }
+
+        _enCours = true;
+        try
+        {
+            byte[] octets;
+            await using (var flux = f.OpenReadStream(5 * 1024 * 1024))
+            using (var ms = new MemoryStream())
+            {
+                await flux.CopyToAsync(ms);
+                octets = ms.ToArray();
+            }
+
+            using var contenu = new ByteArrayContent(octets);
+            contenu.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            using var formulaire = new MultipartFormDataContent { { contenu, "fichier", f.Name } };
+            var parametres = ParametresSupplementaires;
+            using var r = await Http.PostAsync($"{UrlImport}?x=1{parametres}", formulaire);
+            if (!r.IsSuccessStatusCode) { _erreur = await MessageErreurAsync(r); return; }
+
+            var resultat = await r.Content.ReadFromJsonAsync<ResultatImportDto>();
+            if (resultat is null) { _erreur = "Réponse illisible."; return; }
+            _nomFichier = f.Name;
+            Champs = resultat.Champs;
+            _lignes = resultat.Lignes.Select(l => new LigneEdition
+            {
+                Ligne = l.Ligne,
+                Valeurs = l.Valeurs is null ? new() : new Dictionary<string, string?>(l.Valeurs),
+                Statut = l.Statut,
+                Message = l.Message
+            }).ToList();
+            _avertissement = resultat.Avertissement;
+            _parametresAnalyses = parametres;
+            _modifie = false;
+            _page = 1;
+            _filtre = NbErreurs > 0 ? "erreur" : null;
+        }
+        catch { _erreur = "Lecture ou envoi impossible : vérifiez votre connexion."; }
+        finally { _enCours = false; }
+    }
+
+    // 2. Modifications à l'écran
+    private void Modifier(LigneEdition l, string cle, string? valeur)
+    {
+        var v = string.IsNullOrWhiteSpace(valeur) ? null : valeur.Trim();
+        if (l.Valeurs.GetValueOrDefault(cle) == v) return;
+        l.Valeurs[cle] = v;
+        l.Verifiee = false;
+        _modifie = true;
+    }
+
+    private void Basculer(LigneEdition l, bool inclure)
+    {
+        if (l.Inclure == inclure) return;
+        l.Inclure = inclure;
+        // Une ligne recochée a pu changer de statut (doublons du fichier) : revérification demandée
+        if (inclure) { l.Verifiee = false; _modifie = true; }
+    }
+
+    private void CocherTout(bool inclure) { foreach (var l in _lignes) Basculer(l, inclure); }
+
+    private void ExclureErreurs() { foreach (var l in _lignes.Where(l => l.Statut == "erreur")) l.Inclure = false; _filtre = null; _page = 1; }
+
+    private void Filtrer(string? filtre) { _filtre = filtre; _page = 1; }
+
+    // 3. Revérification ou enregistrement des lignes cochées
+    private async Task DemanderEnregistrement()
+    {
+        var details = $"{NbACreer} {Element}(s) à créer"
+                      + (NbAjouts > 0 ? $", {NbAjouts} stock(s) à compléter" : "")
+                      + (NbErreurs > 0 ? $". {NbErreurs} ligne(s) en erreur ne seront pas importées" : "")
+                      + (_nbExcluesCourantes > 0 ? $". {_nbExcluesCourantes} ligne(s) exclue(s)" : "") + ".";
+        await _confirm.ExecuterAsync(details, "Enregistrer l'import ?", "Enregistrer", ConfirmationType.Question, () => VerifierAsync(true));
+    }
+
+    private async Task VerifierAsync(bool confirmer)
+    {
+        var incluses = Incluses.ToList();
+        if (incluses.Count == 0) { _erreur = "Aucune ligne cochée."; return; }
+
+        _enCours = true; _erreur = null;
+        StateHasChanged();
+        try
+        {
+            var requete = new ImportLignesRequest
+            {
+                NomFichier = _nomFichier,
+                NbExclues = _nbExcluesCourantes,
+                Lignes = incluses.Select(l => new LigneSaisieImport { Ligne = l.Ligne, Valeurs = l.Valeurs }).ToList()
+            };
+            var parametres = ParametresSupplementaires;
+            using var r = await Http.PostAsJsonAsync($"{UrlImport}/lignes?confirmer={(confirmer ? "true" : "false")}{parametres}", requete);
+            if (!r.IsSuccessStatusCode) { _erreur = await MessageErreurAsync(r); return; }
+
+            var resultat = await r.Content.ReadFromJsonAsync<ResultatImportDto>();
+            if (resultat is null) { _erreur = "Réponse illisible."; return; }
+            _parametresAnalyses = parametres;
+            _avertissement = resultat.Avertissement;
+
+            if (confirmer)
+            {
+                _nbExclues = _nbExcluesCourantes;
+                _final = resultat;
+                if (resultat.NbEnregistrees > 0) Notif.Succes($"{resultat.NbEnregistrees} {Element}(s) importé(s).", "Import terminé");
+                await OnTermine.InvokeAsync();
+                return;
+            }
+
+            var parLigne = resultat.Lignes.ToDictionary(l => l.Ligne);
+            foreach (var l in incluses)
+            {
+                if (!parLigne.TryGetValue(l.Ligne, out var v)) continue;
+                l.Statut = v.Statut;
+                l.Message = v.Message;
+                l.Verifiee = true;
+            }
+            _modifie = false;
+            if (_filtre == "erreur" && NbErreurs == 0) _filtre = null;
+        }
+        catch { _erreur = "Envoi impossible : vérifiez votre connexion."; }
+        finally { _enCours = false; }
+    }
+
+    private static async Task<string> MessageErreurAsync(HttpResponseMessage r)
+    {
+        string? message = null;
+        try { message = (await r.Content.ReadFromJsonAsync<ReponseMessage>())?.Message; } catch { }
+        return message ?? ((int)r.StatusCode == 403 ? "Votre profil ne permet pas cet import." : $"Import refusé (code {(int)r.StatusCode}).");
+    }
+
+    private async Task Fermer()
+    {
+        _ouvert = false;
+        Reinitialiser();
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    internal static string LibelleStatut(string s) => s switch
+    {
+        "ok" => "À créer",
+        "existant" => "Déjà présent",
+        "doublon" => "Doublon",
+        "cree" => "Créé",
+        "ajoute" => "Stock ajouté",
+        "ignore" => "Ignoré",
+        "erreur" => "Erreur",
+        _ => s
+    };
+
+    internal static string StyleStatut(string s) => s switch
+    {
+        "ok" or "cree" => "background:#eef7f1;color:#2f6b45;border:1px solid #d3eadb;",
+        "existant" or "ajoute" => "background:#eef4fb;color:#2f5f8a;border:1px solid #d6e4f3;",
+        "erreur" => "background:#fbeeee;color:#9a4a4a;border:1px solid #f1d6d6;",
+        "modifie" => "background:#fdf6e7;color:#8a6a1f;border:1px solid #f1e3bf;",
+        _ => "background:#f4f4f5;color:#6b7280;border:1px solid #e5e7eb;"
+    };
+
+    private sealed class ReponseMessage { public string? Message { get; set; } }
+}

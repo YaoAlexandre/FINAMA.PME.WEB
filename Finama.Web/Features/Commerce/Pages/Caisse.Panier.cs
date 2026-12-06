@@ -16,16 +16,16 @@ public partial class Caisse
     // ── Panier ──
     private void AjouterAuPanier(ProduitCommerceDto art)
     {
-        if (art.GereStock && art.StockActuel <= 0 && !_horsLigne)
+        if (art.GereStock && Disponible(art) <= 0 && !_horsLigne)
         {
-            Notif.Erreur($"« {art.Designation} » est en rupture de stock.", "Rupture");
+            Notif.Erreur(art.StockReserve > 0 && art.StockActuel > 0 ? $"« {art.Designation} » : tout le stock est réservé par des commandes." : $"« {art.Designation} » est en rupture de stock.", "Rupture");
             return;
         }
 
         var existant = _panier.FirstOrDefault(p => p.ProduitId == art.Id);
         if (existant != null)
         {
-            if (art.GereStock && existant.Quantite + 1 > art.StockActuel && !_horsLigne)
+            if (art.GereStock && existant.Quantite + 1 > Disponible(art) && !_horsLigne)
             {
                 Notif.Avertir("Impossible d'ajouter plus que le stock disponible.", "Stock limité");
                 return;
@@ -40,7 +40,7 @@ public partial class Caisse
                 Designation = art.Designation,
                 PrixUnitaire = art.PrixVenteTtc,
                 Quantite = 1,
-                StockMax = art.GereStock && !_horsLigne ? art.StockActuel : 1_000_000m,
+                StockMax = art.GereStock && !_horsLigne ? Disponible(art) : 1_000_000m,
                 Vrac = art.EstVrac || (art.Unite ?? 0) != 0,   // quantité décimale : poids, litres, mètres, heures
                 Unite = UniteSuffixe(art)
             });
@@ -94,6 +94,7 @@ public partial class Caisse
         _livreurChoisiCommeClient = null;
         ReinitialiserLivraison();
         ReinitialiserRemise();
+        _commande = null;
     }
 
     // ── Client ──
@@ -131,10 +132,14 @@ public partial class Caisse
         // Une nouvelle vente = une nouvelle clé d'idempotence ; une remise validée par le gérant garde la sienne (jeton lié au ticket)
         if (_jetonRemise is null) _clientRequestId = Guid.NewGuid();
         _paiements.Clear();
+        _noteOuverte = false;
         _afficherPaiement = true;
     }
 
     private void FermerPaiement() => _afficherPaiement = false;
+
+    private bool _noteOuverte;
+    private bool AModePaiement(ModePaiementPos mode) => _paiements.Any(p => p.Mode == mode);
 
     private void AjouterPaiement(ModePaiementPos mode)
     {
@@ -154,7 +159,7 @@ public partial class Caisse
         var auLivreur = _paiements.Where(p => p.Mode == ModePaiementPos.Credit).Sum(p => p.Montant);
         if (livreur is not null && auLivreur > DisponibleLivreur(livreur))
         {
-            Notif.Avertir($"{livreur.Nom} peut encore prendre {DisponibleLivreur(livreur):N0} FCFA (plafond). Encaissez d'abord ce qu'il doit, ou augmentez son plafond.", "Plafond du livreur");
+            Notif.Avertir($"{livreur.Nom} peut encore prendre {DisponibleLivreur(livreur):N0} {Devise.Symbole} (plafond). Encaissez d'abord ce qu'il doit, ou augmentez son plafond.", "Plafond du livreur");
             return;
         }
 
@@ -176,6 +181,7 @@ public partial class Caisse
                     RemiseMontant = l.RemiseFixe > 0 ? l.RemiseFixe : null
                 }).ToList(),
                 JetonRemise = _jetonRemise,
+                CommandeId = _commande?.Id,
                 Paiements = paiementsRetenus.Select(p => new PaiementPosDto
                 {
                     Mode = p.Mode,
@@ -204,6 +210,11 @@ public partial class Caisse
 
             if (horsLigne)
             {
+                if (_commande is not null)
+                {
+                    Notif.Avertir($"Hors connexion, la commande {_commande.Numero} ne peut pas être vendue (ses articles restent réservés). Réessayez une fois la connexion revenue.", "Hors connexion");
+                    return;
+                }
                 if (livreur is not null)
                 {
                     Notif.Avertir("Hors connexion, une vente ne peut pas être confiée à un livreur. Réessayez une fois la connexion revenue.", "Hors connexion");
@@ -249,6 +260,7 @@ public partial class Caisse
             _panier.Clear();
             ReinitialiserRemise();
             _paiements.Clear();
+            _commande = null;
             _client = null;
             _noteVente = null;
             ReinitialiserLivraison();

@@ -227,6 +227,7 @@
     private bool _peutDevis;      // module Gestion commerciale ouvert + rôle Commercial
     private bool _peutAdmin;
     private bool _estSuperAdmin;
+    private bool _estEquipe;
 
     private TableauBordCommerceDto? _tb;
     private bool _tbIndisponible;
@@ -248,6 +249,7 @@
         _peutCommerce = (await Auth.AuthorizeAsync(utilisateur, "Commercial")).Succeeded;
         _peutAdmin = (await Auth.AuthorizeAsync(utilisateur, "AdminTenant")).Succeeded;
         _estSuperAdmin = utilisateur.IsInRole("SuperAdmin");
+        _estEquipe = _estSuperAdmin || utilisateur.IsInRole("Support");
 
         // Modules de l'abonnement : on combine avec les droits du rôle
         var modules = await ModulesAbonnement.ChargerAsync();
@@ -316,6 +318,7 @@
         {
             d.Add(new("COMMERCE", "Ouvrir la caisse", "/commerce/caisse", "bi-receipt", "vendre vente encaisser ticket pos caisse"));
             d.Add(new("COMMERCE", "Clients & fidélité", "/commerce/clients", "bi-people", "client fidélité points crédit créance"));
+            d.Add(new("COMMERCE", "Commandes", "/commerce/commandes", "bi-bag-check", "commande réserver réservation mettre de côté client plus tard"));
             d.Add(new("COMMERCE", "Livraisons", "/commerce/livraisons", "bi-bicycle", "livraison livreur coursier domicile versement rapporter"));
             d.Add(new("COMMERCE", "Articles & services", "/commerce/produits", "bi-box-seam", "produit article service catalogue prix code-barres"));
             d.Add(new("COMMERCE", "Catégories", "/commerce/categories", "bi-tags", "catégorie rayon famille champs caractéristiques"));
@@ -339,15 +342,16 @@
                 d.Add(new("ADMIN", "Classes comptables OHADA", "/configuration/classes-comptables", "bi-gear-wide-connected", "classes ohada comptables configuration"));
         }
 
-        if (_estSuperAdmin)
+        if (_estEquipe)
         {
             d.Add(new("ADMIN", "Tableau de bord SaaS", "/superadmin/tableau-de-bord", "bi-speedometer2", "tableau bord saas statistiques inscriptions conversion revenu"));
             d.Add(new("ADMIN", "Gestion des PME", "/superadmin/tenants", "bi-building-gear", "pme entreprises tenants abonnements"));
             d.Add(new("ADMIN", "Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check", "demandes accès inscription essai"));
-            d.Add(new("ADMIN", "Paiements", "/superadmin/paiements", "bi-cash-coin", "paiements abonnements encaissements chiffre affaires"));
+            if (_estSuperAdmin) d.Add(new("ADMIN", "Paiements", "/superadmin/paiements", "bi-cash-coin", "paiements abonnements encaissements chiffre affaires"));
             d.Add(new("ADMIN", "Activité des clients", "/superadmin/activite", "bi-activity", "activité clients inactifs relance usage"));
-            d.Add(new("ADMIN", "Message aux clients", "/superadmin/message", "bi-megaphone", "message clients annonce e-mail envoi groupé newsletter"));
+            if (_estSuperAdmin) d.Add(new("ADMIN", "Message aux clients", "/superadmin/message", "bi-megaphone", "message clients annonce e-mail envoi groupé newsletter"));
             d.Add(new("ADMIN", "Journal des actions", "/superadmin/journal", "bi-clock-history", "journal historique actions audit traçabilité"));
+            if (_estSuperAdmin) d.Add(new("ADMIN", "Équipe Finama", "/superadmin/equipe", "bi-people-fill", "équipe finama support super administrateur comptes"));
         }
 
         _destinations = d;
@@ -435,25 +439,27 @@
         }
 
         // Administration
-        if (_peutAdmin)
+        if (_peutAdmin || _estEquipe)
         {
-            var admin = new List<ActionRapide>
+            var admin = new List<ActionRapide>();
+            if (_peutAdmin)
             {
-                new("Utilisateurs", "/utilisateurs", "bi-people", true),
-                new("Profils & permissions", "/administration/profils", "bi-ui-checks-grid"),
-                new("Mon entreprise", "/entreprise", "bi-building")
-            };
-            if (_peutCompta)
-                admin.Add(new("Classes OHADA", "/configuration/classes-comptables", "bi-gear-wide-connected"));
-            if (_estSuperAdmin)
+                admin.Add(new("Utilisateurs", "/utilisateurs", "bi-people", true));
+                admin.Add(new("Profils & permissions", "/administration/profils", "bi-ui-checks-grid"));
+                admin.Add(new("Mon entreprise", "/entreprise", "bi-building"));
+                if (_peutCompta)
+                    admin.Add(new("Classes OHADA", "/configuration/classes-comptables", "bi-gear-wide-connected"));
+            }
+            if (_estEquipe)
             {
-                admin.Add(new("Tableau de bord SaaS", "/superadmin/tableau-de-bord", "bi-speedometer2"));
+                admin.Add(new("Tableau de bord SaaS", "/superadmin/tableau-de-bord", "bi-speedometer2", !_peutAdmin));
                 admin.Add(new("Demandes d'accès", "/superadmin/demandes-acces", "bi-person-check"));
                 admin.Add(new("Gestion des PME", "/superadmin/tenants", "bi-building-gear"));
-                admin.Add(new("Paiements", "/superadmin/paiements", "bi-cash-coin"));
+                if (_estSuperAdmin) admin.Add(new("Paiements", "/superadmin/paiements", "bi-cash-coin"));
                 admin.Add(new("Activité des clients", "/superadmin/activite", "bi-activity"));
-                admin.Add(new("Message aux clients", "/superadmin/message", "bi-megaphone"));
+                if (_estSuperAdmin) admin.Add(new("Message aux clients", "/superadmin/message", "bi-megaphone"));
                 admin.Add(new("Journal des actions", "/superadmin/journal", "bi-clock-history"));
+                if (_estSuperAdmin) admin.Add(new("Équipe Finama", "/superadmin/equipe", "bi-people-fill"));
             }
             cartes.Add(new("ADMIN", "Administration", "Utilisateurs, profils, entreprise et paramètres",
                 "bi-gear", "bg-warning bg-opacity-10 text-warning", "btn-warning", admin, new()));

@@ -6,6 +6,7 @@
 @inject ApiClient Api
 @inject IJSRuntime JS
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
 
 <PageTitle>Étiquettes — Finama</PageTitle>
 
@@ -108,7 +109,7 @@
                                         <span class="text-muted d-block">QR : @codeArticle</span>
                                     }
                                 </td>
-                                <td class="text-end font-monospace text-nowrap">@a.PrixVenteTTC.ToString("N0") F@(UniteSuffixe(a))</td>
+                                <td class="text-end font-monospace text-nowrap">@a.PrixVenteTTC.ToString("N0") @Devise.Court@(UniteSuffixe(a))</td>
                                 <td class="text-center">
                                     @if (_selection.TryGetValue(a.Id, out var nb))
                                     {
@@ -150,7 +151,7 @@
             </div>
             @if (_afficherPrix)
             {
-                <div class="etq-prix">@article.PrixVenteTTC.ToString("N0") F@(UniteSuffixe(article))</div>
+                <div class="etq-prix">@article.PrixVenteTTC.ToString("N0") @Devise.Court@(UniteSuffixe(article))</div>
             }
         </div>
     }
@@ -240,7 +241,7 @@
     private string TaillePage => _format switch { "R5030" => "50mm 30mm", "R4025" => "40mm 25mm", _ => "A4" };
     private string MargePage => _format == "A4" ? "15.1mm 7.2mm" : "0";
 
-    protected override async Task OnInitializedAsync() => await Charger();
+    protected override async Task OnInitializedAsync() { await Devise.ChargerAsync(); await Charger(); }
 
     private async Task Charger()
     {

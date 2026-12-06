@@ -1,0 +1,29 @@
+@using Finama.Web.Features.Commerce.Models
+
+@* Résultat d'un import enregistré : une ligne par ligne du fichier, en lecture seule. *@
+<div class="border rounded-3 overflow-auto" style="max-height: 50vh;">
+    <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light" style="position:sticky;top:0;">
+            <tr><th class="ps-3" style="width:60px;">Ligne</th><th>@(char.ToUpper(Element[0]) + Element[1..])</th><th style="width:130px;">Statut</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Lignes.Take(1000))
+            {
+                <tr>
+                    <td class="ps-3 text-muted font-monospace">@l.Ligne</td>
+                    <td>
+                        <div class="fw-semibold">@l.Libelle</div>
+                        @if (!string.IsNullOrEmpty(l.Details)) { <div class="text-muted">@l.Details</div> }
+                        @if (!string.IsNullOrEmpty(l.Message)) { <div style="color:@(l.Statut == "erreur" ? "#9a4a4a" : "#6b7280");">@l.Message</div> }
+                    </td>
+                    <td><span class="badge rounded-pill fw-normal" style="@ImportExcel.StyleStatut(l.Statut)">@ImportExcel.LibelleStatut(l.Statut)</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public List<LigneImportDto> Lignes { get; set; } = new();
+    [Parameter] public string Element { get; set; } = "ligne";
+}

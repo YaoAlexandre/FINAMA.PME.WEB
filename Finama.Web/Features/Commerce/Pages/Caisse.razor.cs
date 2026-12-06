@@ -83,6 +83,7 @@ public partial class Caisse
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
                 try { _afficherImages = await Stockage.LireAsync(ClesStockage.CaisseImages) != "0"; } catch { }
         _ = Images.ChargerAsync().ContinueWith(_ => InvokeAsync(StateHasChanged));
         _chargementSession = true;
@@ -193,6 +194,7 @@ public partial class Caisse
         {
             _caisseLibelle = _caisses.FirstOrDefault(c => c.Id == _session.CaisseId)?.Libelle ?? "Caisse";
             await ChargerArticles();
+            if (CommandeAOuvrir is { } commandeId) await OuvrirCommandeAsync(commandeId);
         }
         else
         {

@@ -2,6 +2,7 @@
 @page "/commercial/devis"
 @inject VentesApiService Ventes
 @inject NavigationManager Nav
+@inject DeviseEntreprise Devise
 
 <PageTitle>Devis — Finama</PageTitle>
 
@@ -65,7 +66,7 @@
                             <td class="text-muted small">@d.Libelle</td>
                             <td class="small text-nowrap">@d.DateCreation.ToLocalTime().ToString("dd/MM/yyyy")</td>
                             <td class="small text-nowrap @(Bientot(d) ? "text-danger fw-bold" : "")">@d.DateExpiration?.ToString("dd/MM/yyyy")</td>
-                            <td class="text-end font-monospace fw-bold text-nowrap">@d.TotalTTC.ToString("N0") F</td>
+                            <td class="text-end font-monospace fw-bold text-nowrap">@d.TotalTTC.ToString("N0") @Devise.Court</td>
                             <td class="text-center">
                                 <BadgeStatutDevis Statut="d.Statut" />
                                 @if (!string.IsNullOrEmpty(d.FactureNumero))
@@ -105,6 +106,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        await Devise.ChargerAsync();
         _statut = StatutQuery;
         await Charger();
     }

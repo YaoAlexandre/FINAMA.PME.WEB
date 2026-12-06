@@ -32,5 +32,10 @@ public static class RolesFinama
 
     public static Profil? ParCode(string? code) => Attribuables.FirstOrDefault(r => r.Code == code);
 
-    public static string Libelle(string? code) => code == "SuperAdmin" ? "Super Admin Plateforme" : ParCode(code)?.Libelle ?? code ?? "";
+    public static string Libelle(string? code) => code switch
+    {
+        "SuperAdmin" => "Super Admin Plateforme",
+        "Support" => "Support Finama",
+        _ => ParCode(code)?.Libelle ?? code ?? ""
+    };
 }

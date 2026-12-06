@@ -9,6 +9,7 @@
 @inject ILocalStorage Stockage
 @inject IJSRuntime JS
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
 
 <div class="d-inline-flex flex-wrap align-items-center gap-1 no-print" @onclick:stopPropagation="true">
     @if (!_ouvert)
@@ -118,7 +119,7 @@
         var texte = new System.Text.StringBuilder();
         if (!string.IsNullOrWhiteSpace(_entreprise)) texte.AppendLine(_entreprise);
         texte.AppendLine($"Reçu du ticket {NumeroTicket}" + (DateVente != default ? $" du {DateVente.ToLocalTime():dd/MM/yyyy HH:mm}" : ""));
-        if (Total > 0) texte.AppendLine($"TOTAL : {Total:N0} FCFA");
+        if (Total > 0) texte.AppendLine($"TOTAL : {Total:N0} {Devise.Symbole}");
         if (!string.IsNullOrEmpty(lien)) texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");
         texte.Append("Merci de votre visite !");
         return texte.ToString();

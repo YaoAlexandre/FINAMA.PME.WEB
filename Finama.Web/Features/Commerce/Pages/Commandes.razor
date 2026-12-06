@@ -1,0 +1,229 @@
+@page "/commerce/commandes"
+@using Finama.Web
+@inject ICommandesService CommandesApi
+@inject ErreursCommerce ErreurCommerce
+@inject NotificationService Notif
+@inject NavigationManager Nav
+@inject ModulesService Modules
+@inject DeviseEntreprise Devise
+
+@* Commandes : articles réservés pour un client avant la vente finale. Le stock ne bouge pas,
+   mais ce qui est réservé n'est plus disponible pour les autres ventes. La vente finale se fait à la caisse. *@
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bag-check text-success me-2"></i>Commandes</h3>
+        <p class="text-muted small mb-0">Articles réservés pour un client, vendus plus tard à la caisse</p>
+    </div>
+    <a href="/commerce/caisse" class="btn btn-success"><i class="bi bi-bag-plus me-1"></i>Nouvelle commande</a>
+</div>
+
+@if (!Modules.Actuels.AbonnementPayant)
+{
+    <div class="alert alert-info d-flex gap-2 align-items-start">
+        <i class="bi bi-lock fs-5"></i>
+        <div>
+            <strong>Fonction de l'abonnement payant.</strong>
+            Réservez des articles pour un client (ils ne sont plus vendus à quelqu'un d'autre), puis encaissez quand il revient ou quand le livreur part.
+        </div>
+    </div>
+}
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        <div class="btn-group btn-group-sm">
+            <button class="btn @(_statut == StatutCommande.EnAttente ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.EnAttente)">En attente</button>
+            <button class="btn @(_statut == StatutCommande.Vendue ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Vendue)">Vendues</button>
+            <button class="btn @(_statut == StatutCommande.Annulee ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Annulee)">Annulées</button>
+            <button class="btn @(_statut is null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">Toutes</button>
+        </div>
+        <input class="form-control form-control-sm ms-auto" style="max-width: 260px;" placeholder="Client, numéro, article…" @bind="_recherche" @bind:event="oninput" />
+    </div>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><span class="spinner-border text-success"></span></div>
+}
+else if (!Affichees.Any())
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-bag fs-1 d-block mb-2 opacity-50"></i>
+        @(_statut == StatutCommande.EnAttente ? "Aucune commande en attente." : "Aucune commande.")
+        <div class="small mt-2">À la caisse, remplissez le ticket puis cliquez sur « Réserver (commande) ».</div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var c in Affichees)
+        {
+            <div class="col-md-6 col-xl-4" @key="c.Id">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold">@(c.ClientNom ?? "Client non précisé")</div>
+                                <div class="small text-muted">
+                                    <span class="font-monospace">@c.Numero</span> · @c.DateCommande.ToLocalTime().ToString("dd/MM HH:mm")
+                                    @if (!string.IsNullOrWhiteSpace(c.ClientTelephone)) { <span> · @c.ClientTelephone</span> }
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill @ClasseStatut(c.Statut)">@LibelleStatut(c.Statut)</span>
+                        </div>
+
+                        <ul class="list-unstyled small mb-2">
+                            @foreach (var l in c.Lignes)
+                            {
+                                <li class="d-flex justify-content-between">
+                                    <span><strong class="font-monospace">@l.Quantite.ToString("0.###")</strong> × @l.Libelle</span>
+                                    <span class="font-monospace text-muted">@((l.Quantite * l.PrixUnitaireTTC).ToString("N0"))</span>
+                                </li>
+                            }
+                        </ul>
+
+                        @if (c.LivreurNom is not null || !string.IsNullOrWhiteSpace(c.LieuLivraison))
+                        {
+                            <div class="small text-muted mb-1"><i class="bi bi-bicycle me-1"></i>@(c.LivreurNom ?? "Livraison") @(string.IsNullOrWhiteSpace(c.LieuLivraison) ? "" : $"· {c.LieuLivraison}")</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(c.Note))
+                        {
+                            <div class="small text-muted fst-italic mb-1"><i class="bi bi-chat-left-text me-1"></i>@c.Note</div>
+                        }
+                        @if (c.Statut == StatutCommande.Vendue && c.NumeroTicket is not null)
+                        {
+                            <div class="small text-muted mb-1"><i class="bi bi-receipt me-1"></i>Ticket @c.NumeroTicket @(c.DateCloture is { } d ? $"· {d.ToLocalTime():dd/MM HH:mm}" : "")</div>
+                        }
+                        @if (c.Statut == StatutCommande.Annulee && !string.IsNullOrWhiteSpace(c.MotifAnnulation))
+                        {
+                            <div class="small text-muted mb-1"><i class="bi bi-x-circle me-1"></i>@c.MotifAnnulation</div>
+                        }
+
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                            <span class="small text-nowrap">Total : <strong class="font-monospace">@((c.TotalEstime + c.FraisLivraison).ToString("N0")) @Devise.Court</strong></span>
+                            @if (c.Statut == StatutCommande.EnAttente)
+                            {
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <button class="btn btn-sm btn-light text-muted" title="Annuler : les articles redeviennent disponibles" @onclick="() => DemanderAnnulation(c)">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-success text-nowrap" @onclick="() => Vendre(c)">
+                                        Vendre
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@* ANNULATION : motif facultatif *@
+@if (_aAnnuler is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>Annuler la commande @_aAnnuler.Numero ?</h5>
+                    <button class="btn-close" @onclick="() => _aAnnuler = null" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small mb-3">Les articles réservés pour <strong>@(_aAnnuler.ClientNom ?? "ce client")</strong> redeviennent disponibles à la vente.</p>
+                    <label class="form-label small fw-bold">Motif (facultatif)</label>
+                    <input class="form-control" maxlength="200" placeholder="Ex. : le client ne viendra pas" @bind="_motif" />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light" @onclick="() => _aAnnuler = null" disabled="@_enCours">Retour</button>
+                    <button class="btn btn-danger fw-bold" @onclick="Annuler" disabled="@_enCours">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Annuler la commande
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CommandeDto> _commandes = new();
+    private StatutCommande? _statut = StatutCommande.EnAttente;
+    private string _recherche = "";
+    private bool _chargement = true;
+    private bool _enCours;
+    private CommandeDto? _aAnnuler;
+    private string? _motif;
+
+    private IEnumerable<CommandeDto> Affichees
+    {
+        get
+        {
+            var r = _recherche.Trim();
+            if (r.Length == 0) return _commandes;
+            return _commandes.Where(c =>
+                c.Numero.Contains(r, StringComparison.OrdinalIgnoreCase)
+                || (c.ClientNom?.Contains(r, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (c.ClientTelephone?.Contains(r, StringComparison.OrdinalIgnoreCase) ?? false)
+                || c.Lignes.Any(l => l.Libelle.Contains(r, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
+    protected override async Task OnInitializedAsync() { await Devise.ChargerAsync(); await Charger(); }
+
+    private async Task Charger()
+    {
+        _chargement = true;
+        _commandes = await CommandesApi.ListerAsync(_statut);
+        if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement des commandes");
+        _chargement = false;
+    }
+
+    private async Task Filtrer(StatutCommande? statut)
+    {
+        _statut = statut;
+        await Charger();
+    }
+
+    private void Vendre(CommandeDto c) => Nav.NavigateTo($"/commerce/caisse?commande={c.Id}");
+
+    private void DemanderAnnulation(CommandeDto c)
+    {
+        _aAnnuler = c;
+        _motif = null;
+    }
+
+    private async Task Annuler()
+    {
+        if (_aAnnuler is null) return;
+        _enCours = true;
+        try
+        {
+            var resultat = await CommandesApi.AnnulerAsync(_aAnnuler.Id, string.IsNullOrWhiteSpace(_motif) ? null : _motif.Trim());
+            if (resultat is null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Annulation impossible");
+                return;
+            }
+            Notif.Succes($"Commande {resultat.Numero} annulée : les articles sont de nouveau disponibles.", "Commande annulée");
+            _aAnnuler = null;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+
+    private static string LibelleStatut(StatutCommande s) => s switch
+    {
+        StatutCommande.EnAttente => "En attente",
+        StatutCommande.Vendue => "Vendue",
+        _ => "Annulée"
+    };
+
+    private static string ClasseStatut(StatutCommande s) => s switch
+    {
+        StatutCommande.EnAttente => "bg-warning-subtle text-warning-emphasis",
+        StatutCommande.Vendue => "bg-success-subtle text-success-emphasis",
+        _ => "bg-secondary-subtle text-secondary-emphasis"
+    };
+}

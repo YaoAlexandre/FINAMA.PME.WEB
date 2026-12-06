@@ -88,14 +88,14 @@ public partial class Caisse
         var saisie = Math.Round(_remiseSaisie ?? 0, _remiseEnMontant ? 0 : 2);
         if (saisie < 0 || (_remiseEnMontant && saisie > BrutRemise))
         {
-            Notif.Avertir($"La remise doit être comprise entre 0 et {BrutRemise:N0} F.", "Remise");
+            Notif.Avertir($"La remise doit être comprise entre 0 et {BrutRemise:N0} {Devise.Court}.", "Remise");
             return;
         }
         var pct = RemiseSaisieEnPourcent;
         if (pct > _remiseMax)
         {
             Notif.Avertir(_remiseEnMontant
-                ? $"{saisie:N0} F représente {pct:0.##} % : le maximum autorisé est {_remiseMax:0.##} % ({Math.Floor(BrutRemise * _remiseMax / 100m):N0} F)."
+                ? $"{saisie:N0} {Devise.Court} représente {pct:0.##} % : le maximum autorisé est {_remiseMax:0.##} % ({Math.Floor(BrutRemise * _remiseMax / 100m):N0} {Devise.Court})."
                 : $"La remise doit être comprise entre 0 et {_remiseMax:0.##} %.", "Remise");
             return;
         }
@@ -166,7 +166,7 @@ public partial class Caisse
         _afficherRemise = false;
         _remiseMotDePasse = null;
         if (saisie > 0)
-            Notif.Succes($"Remise de {(_remiseEnMontant ? $"{saisie:N0} F" : $"{saisie:0.##} %")} appliquée{(_remiseLigne is null ? " sur le ticket" : $" sur « {_remiseLigne.Designation} »")}.", "Remise");
+            Notif.Succes($"Remise de {(_remiseEnMontant ? $"{saisie:N0} {Devise.Court}" : $"{saisie:0.##} %")} appliquée{(_remiseLigne is null ? " sur le ticket" : $" sur « {_remiseLigne.Designation} »")}.", "Remise");
     }
 
     private void RetirerRemises()

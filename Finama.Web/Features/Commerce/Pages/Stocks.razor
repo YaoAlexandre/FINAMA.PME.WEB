@@ -4,6 +4,9 @@
 @inject IStocksService StocksApi
 @inject ErreursCommerce ErreurCommerce
 @inject NotificationService Notif
+@inject DeviseEntreprise Devise
+@inject IMagasinsService MagasinsApi
+@inject PermissionsWeb Permissions
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
@@ -15,6 +18,13 @@
             <i class="bi bi-plus-circle fs-6"></i>
             <span>Entrée de stock</span>
         </button>
+        @if (_peutImporter)
+        {
+        <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirImport" title="Importer vos articles et leur stock depuis Excel">
+            <i class="bi bi-file-earmark-arrow-up fs-6"></i>
+            <span>Importer</span>
+        </button>
+        }
         <BoutonExportExcel Url="api/exports/stocks" NomFichier="@($"Stock_{DateTime.Today:yyyy-MM-dd}.xlsx")"
                            Classe="btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm" Desactive="@(_chargement || !_stocks.Any())" />
         <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="ChargerStocks" disabled="@_chargement">
@@ -188,7 +198,7 @@
                                        min="0" step="@(art.EstVrac ? "0.001" : "1")" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small">Coût unitaire (FCFA)</label>
+                                <label class="form-label fw-bold small">Coût unitaire (@Devise.Symbole)</label>
                                 <input type="number" class="form-control font-monospace" min="0" @bind="_nouvelleEntree.CoutUnitaire" />
                                 <div class="form-text">Prix d'achat de la fiche article, modifiable.</div>
                             </div>
@@ -304,8 +314,58 @@
 
 <ScannerCamera @ref="_scanner" OnCode="SurCodeCamera" Titre="Scanner l'article reçu" />
 
+<ImportExcel @bind-Visible="_import" Titre="Importer des articles et leur stock"
+             UrlModele="api/commerce/stock/import/modele" NomModele="Modele_import_stock.xlsx"
+             UrlImport="api/commerce/stock/import" Element="article"
+             ParametresSupplementaires="@ParametresImport" OnTermine="ApresImport">
+    <div class="row g-2 mb-3">
+        @if (_magasinsImport.Count > 1)
+        {
+            <div class="col-md-6">
+                <label class="form-label small fw-medium mb-1">Magasin qui reçoit le stock</label>
+                <select class="form-select form-select-sm" @bind="_magasinImport">
+                    @foreach (var m in _magasinsImport)
+                    {
+                        <option value="@m.Id">@m.Nom@(m.EstPrincipal ? " (principal)" : "")</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="@(_magasinsImport.Count > 1 ? "col-md-6" : "col-12")">
+            <label class="form-label small fw-medium mb-1">Articles déjà dans Finama</label>
+            <select class="form-select form-select-sm" @bind="_existantsImport">
+                <option value="ignorer">Les ignorer (ne rien changer)</option>
+                <option value="ajouter">Ajouter la quantité du fichier à leur stock</option>
+            </select>
+        </div>
+    </div>
+</ImportExcel>
+
 @code {
     private ScannerCamera _scanner = default!;
+
+    // ---- Import depuis Excel ----
+    private bool _import;
+    private bool _peutImporter;   // import Excel : droit « gérer le stock »
+    private List<MagasinDto> _magasinsImport = new();
+    private Guid _magasinImport;
+    private string _existantsImport = "ignorer";
+    private string ParametresImport => $"&existants={_existantsImport}" + (_magasinImport != Guid.Empty ? $"&magasinId={_magasinImport}" : "");
+
+    private async Task OuvrirImport()
+    {
+        _existantsImport = "ignorer";
+        try
+        {
+            _magasinsImport = (await MagasinsApi.GetMagasinsAsync()).Where(m => m.EstActif).OrderByDescending(m => m.EstPrincipal).ThenBy(m => m.Nom).ToList();
+            var actif = await MagasinsApi.GetMagasinActifIdAsync();
+            _magasinImport = actif is { } a && _magasinsImport.Any(m => m.Id == a) ? a : _magasinsImport.FirstOrDefault()?.Id ?? Guid.Empty;
+        }
+        catch { _magasinsImport = new(); _magasinImport = Guid.Empty; }
+        _import = true;
+    }
+
+    private async Task ApresImport() => await ChargerDonneesInitiales();
 
     // Le code lu sélectionne l'article (code-barres, ISBN ou référence)
     private void SurCodeCamera(string code)
@@ -355,6 +415,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Devise.ChargerAsync();
+        try { await Permissions.ChargerAsync(); _peutImporter = Permissions.A("stock.gerer"); } catch { }
         await ChargerDonneesInitiales();
     }
 

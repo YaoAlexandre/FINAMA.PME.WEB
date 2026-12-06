@@ -14,11 +14,13 @@ namespace Finama.Web.Features.Commerce.Pages;
 public partial class Caisse
 {
     // ── Utilitaires ──
-    private static (string Classe, string Libelle) EtatStock(ProduitCommerceDto a)
+    private (string Classe, string Libelle) EtatStock(ProduitCommerceDto a)
     {
-        var q = a.StockActuel.ToString("0.###");
-        if (a.StockActuel <= 0) return ("stock-rupture", "Rupture");
-        if (a.StockAlerte > 0 && a.StockActuel <= a.StockAlerte) return ("stock-bas", $"Stock bas : {q}");
+        // Ce qui est réservé par des commandes n'est plus vendable : on affiche le disponible (la réserve s'affiche à part)
+        var dispo = Disponible(a);
+        var q = dispo.ToString("0.###");
+        if (dispo <= 0) return ("stock-rupture", a.StockReserve > 0 && a.StockActuel > 0 ? "Tout réservé" : "Rupture");
+        if (a.StockAlerte > 0 && dispo <= a.StockAlerte) return ("stock-bas", $"Stock bas : {q}");
         return ("stock-ok", $"Stock : {q}");
     }
 
@@ -73,7 +75,7 @@ public partial class Caisse
         public decimal RemiseEquivalentePourcent => RemiseFixe > 0
             ? (MontantBrut == 0 ? 0 : Math.Round(RemiseFixe / MontantBrut * 100m, 2, MidpointRounding.AwayFromZero))
             : RemisePourcent;
-        public string LibelleRemise => RemiseFixe > 0 ? $"-{RemiseFixe:N0} F" : $"-{RemisePourcent:0.##} %";
+        public string LibelleRemise(string devise) => RemiseFixe > 0 ? $"-{RemiseFixe:N0} {devise}" : $"-{RemisePourcent:0.##} %";
     }
 
 }
