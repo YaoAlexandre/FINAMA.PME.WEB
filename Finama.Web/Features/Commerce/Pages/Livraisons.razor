@@ -1,0 +1,314 @@
+@page "/commerce/livraisons"
+@using Finama.Web
+@inject IClientsCommerceService ClientsApi
+@inject ErreursCommerce ErreurCommerce
+@inject NotificationService Notif
+
+@* Toutes les livraisons au même endroit : qui livre quoi, où, et l'argent que chaque livreur doit rapporter. *@
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bicycle text-success me-2"></i>Livraisons</h3>
+        <p class="text-muted small mb-0">Ventes confiées à un livreur et argent à rapporter</p>
+    </div>
+    <a href="/commerce/caisse" class="btn btn-success"><i class="bi bi-receipt me-1"></i>Nouvelle vente à livrer</a>
+</div>
+
+<!-- Filtres -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+        <div>
+            <label class="form-label small fw-bold mb-1">Du</label>
+            <input type="date" class="form-control form-control-sm" value="@_du.ToString("yyyy-MM-dd")" @onchange="e => ChangerPeriode(e.Value?.ToString(), true)" />
+        </div>
+        <div>
+            <label class="form-label small fw-bold mb-1">Au</label>
+            <input type="date" class="form-control form-control-sm" value="@_au.ToString("yyyy-MM-dd")" @onchange="e => ChangerPeriode(e.Value?.ToString(), false)" />
+        </div>
+        <div style="min-width: 200px;">
+            <label class="form-label small fw-bold mb-1">Livreur</label>
+            <select class="form-select form-select-sm" value="@_livreurId" @onchange="ChangerLivreur">
+                <option value="@Guid.Empty">Tous les livreurs</option>
+                @foreach (var l in _livreurs)
+                {
+                    <option value="@l.Id">@l.Nom</option>
+                }
+            </select>
+        </div>
+        <div class="form-check form-switch mb-1">
+            <input class="form-check-input" type="checkbox" id="aRapporter" @bind="_seulementARapporter" />
+            <label class="form-check-label small" for="aRapporter">Seulement « payé au livreur »</label>
+        </div>
+        <div class="btn-group btn-group-sm ms-auto">
+            <button class="btn btn-outline-secondary" @onclick="() => Periode(0)">Aujourd'hui</button>
+            <button class="btn btn-outline-secondary" @onclick="() => Periode(6)">7 jours</button>
+            <button class="btn btn-outline-secondary" @onclick="() => Periode(29)">30 jours</button>
+        </div>
+    </div>
+</div>
+
+<!-- Ce que chaque livreur doit rapporter (solde actuel, toutes périodes confondues) -->
+@if (_livreurs.Any())
+{
+    <div class="row g-3 mb-4">
+        @foreach (var l in _livreurs.Where(l => _livreurId == Guid.Empty || l.Id == _livreurId))
+        {
+            var periode = Valides.Where(x => x.LivreurId == l.Id).ToList();
+            <div class="col-sm-6 col-xl-4" @key="l.Id">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold"><i class="bi bi-bicycle text-info me-1"></i>@l.Nom</div>
+                                @if (!string.IsNullOrWhiteSpace(l.Telephone)) { <a class="small" href="tel:@l.Telephone">@l.Telephone</a> }
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-muted">Doit rapporter</div>
+                                <div class="fs-5 fw-bold font-monospace @(l.SoldeLivreur > 0 ? "text-danger" : "text-success")">@l.SoldeLivreur.ToString("N0")</div>
+                            </div>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            Sur la période : <strong>@periode.Count</strong> livraison(s)
+                            · payé au livreur <strong>@periode.Sum(x => x.MontantLivreur).ToString("N0")</strong>
+                            @if (periode.Sum(x => x.FraisLivraison) > 0) { <span> · frais <strong>@periode.Sum(x => x.FraisLivraison).ToString("N0")</strong></span> }
+                        </div>
+                        @if (l.SoldeLivreur > 0)
+                        {
+                            <AuthorizeView Policy="FinJournee" Context="finJournee">
+                                <Authorized>
+                                    <button class="btn btn-sm btn-warning fw-bold w-100" @onclick="() => OuvrirEncaissement(l)">
+                                        <i class="bi bi-cash-coin me-1"></i>Encaisser son versement
+                                    </button>
+                                </Authorized>
+                            </AuthorizeView>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (!_chargement)
+{
+    <div class="alert alert-light border small mb-4">
+        <i class="bi bi-info-circle me-1"></i>Aucun livreur enregistré. Dans <a href="/commerce/clients">Clients & fidélité</a>, créez sa fiche et cochez « C'est un livreur ».
+    </div>
+}
+
+<!-- Liste des livraisons -->
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="bg-light text-uppercase">
+                <tr>
+                    <th class="ps-3">Date</th>
+                    <th>Client</th>
+                    <th>Adresse</th>
+                    <th>Livreur</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Frais</th>
+                    <th class="text-end pe-3">Payé au livreur</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_chargement)
+                {
+                    <tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-success"></div></td></tr>
+                }
+                else if (!Affichees.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-bicycle fs-1 d-block mb-2 opacity-50"></i>Aucune livraison sur cette période.
+                    </td></tr>
+                }
+                else
+                {
+                    @foreach (var l in Affichees)
+                    {
+                        var annulee = l.Statut == 2;
+                        <tr @key="l.VenteId" class="@(annulee ? "text-muted text-decoration-line-through" : "")">
+                            <td class="ps-3 text-nowrap">
+                                @l.DateVente.ToLocalTime().ToString("dd/MM HH:mm")
+                                <div class="text-muted font-monospace">@l.NumeroTicket</div>
+                            </td>
+                            <td>
+                                <strong>@(l.ClientNom ?? "Client non renseigné")</strong>
+                                @if (!string.IsNullOrWhiteSpace(l.ClientTelephone)) { <div><a href="tel:@l.ClientTelephone">@l.ClientTelephone</a></div> }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(l.LieuLivraison) ? "—" : l.LieuLivraison)</td>
+                            <td class="text-nowrap"><i class="bi bi-bicycle text-info me-1"></i>@(l.LivreurNom ?? "—")</td>
+                            <td class="text-end font-monospace">@l.TotalTTC.ToString("N0")</td>
+                            <td class="text-end font-monospace">@(l.FraisLivraison > 0 ? l.FraisLivraison.ToString("N0") : "—")</td>
+                            <td class="text-end pe-3 font-monospace">
+                                @if (annulee) { <span class="badge bg-secondary">Annulée</span> }
+                                else if (l.MontantLivreur > 0) { <span class="text-danger fw-bold">@l.MontantLivreur.ToString("N0")</span> }
+                                else { <span class="text-success">payé au magasin</span> }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            @if (!_chargement && Affichees.Any())
+            {
+                var valides = Affichees.Where(l => l.Statut != 2).ToList();
+                <tfoot class="bg-light fw-bold">
+                    <tr>
+                        <td class="ps-3" colspan="4">@valides.Count livraison(s)</td>
+                        <td class="text-end font-monospace">@valides.Sum(l => l.TotalTTC).ToString("N0")</td>
+                        <td class="text-end font-monospace">@valides.Sum(l => l.FraisLivraison).ToString("N0")</td>
+                        <td class="text-end pe-3 font-monospace text-danger">@valides.Sum(l => l.MontantLivreur).ToString("N0")</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@if (_aEncaisser is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-warning-subtle">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-bicycle me-2"></i>Versement — @_aEncaisser.Nom</h5>
+                    <button type="button" class="btn-close" @onclick="FermerEncaissement" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded mb-3">
+                        <span class="text-muted">Argent des livraisons à rapporter</span>
+                        <span class="fs-4 fw-bold font-monospace text-danger">@_aEncaisser.SoldeLivreur.ToString("N0")</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Montant reçu *</label>
+                            <ChampMontant @bind-Value="_encaissement.Montant" />
+                            <div class="form-text">Tout ou une partie de ce qu'il doit.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Mode</label>
+                            <select class="form-select" @bind="_encaissement.Mode">
+                                <option value="@ModePaiementPos.Especes">Espèces</option>
+                                <option value="@ModePaiementPos.MobileMoney">Mobile Money</option>
+                                <option value="@ModePaiementPos.Carte">Carte / virement</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Référence <span class="text-muted fw-normal">(facultatif)</span></label>
+                            <input class="form-control" maxlength="100" @bind="_encaissement.Reference" placeholder="Ex. : livraisons du 03/12, n° de transaction…" />
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-info-circle me-1"></i>Cet argent est enregistré à part : il n'entre pas dans le comptage de la caisse à la clôture.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-light" @onclick="FermerEncaissement" disabled="@_enCours">Annuler</button>
+                    <button class="btn btn-warning fw-bold px-4" @onclick="Encaisser" disabled="@_enCours">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Encaisser
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ClientCommerceDto> _livreurs = new();
+    private List<LivraisonCommerceDto> _livraisons = new();
+    private DateTime _du = DateTime.Today, _au = DateTime.Today;
+    private Guid _livreurId;
+    private bool _seulementARapporter;
+    private bool _chargement = true;
+    private bool _enCours;
+    private ClientCommerceDto? _aEncaisser;
+    private EncaisserCreditCommerceRequest _encaissement = new();
+
+    private IEnumerable<LivraisonCommerceDto> Valides => _livraisons.Where(l => l.Statut != 2);
+    private IEnumerable<LivraisonCommerceDto> Affichees => _seulementARapporter
+        ? _livraisons.Where(l => l.Statut != 2 && l.MontantLivreur > 0)
+        : _livraisons;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ChargerLivreurs();
+        await ChargerLivraisons();
+    }
+
+    private async Task ChargerLivreurs()
+        => _livreurs = (await ClientsApi.RechercherClientsAsync(null, livreurs: true)).Where(l => l.EstActif || l.SoldeLivreur > 0).OrderBy(l => l.Nom).ToList();
+
+    private async Task ChargerLivraisons()
+    {
+        _chargement = true;
+        _livraisons = await ClientsApi.ToutesLivraisonsAsync(_livreurId == Guid.Empty ? null : _livreurId, _du, _au);
+        if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement des livraisons");
+        _chargement = false;
+    }
+
+    private async Task ChangerPeriode(string? valeur, bool debut)
+    {
+        if (!DateTime.TryParse(valeur, out var d)) return;
+        if (debut) { _du = d; if (_au < d) _au = d; }
+        else { _au = d; if (_du > d) _du = d; }
+        await ChargerLivraisons();
+    }
+
+    private async Task Periode(int joursAvant)
+    {
+        _au = DateTime.Today;
+        _du = _au.AddDays(-joursAvant);
+        await ChargerLivraisons();
+    }
+
+    private async Task ChangerLivreur(ChangeEventArgs e)
+    {
+        _livreurId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        await ChargerLivraisons();
+    }
+
+    private void OuvrirEncaissement(ClientCommerceDto l)
+    {
+        _aEncaisser = l;
+        _encaissement = new EncaisserCreditCommerceRequest { Montant = l.SoldeLivreur, Livraison = true };
+    }
+
+    private void FermerEncaissement()
+    {
+        if (_enCours) return;
+        _aEncaisser = null;
+    }
+
+    private async Task Encaisser()
+    {
+        if (_aEncaisser is not { } livreur) return;
+        if (_encaissement.Montant <= 0)
+        {
+            Notif.Avertir("Saisissez le montant reçu.", "Vérifiez la saisie");
+            return;
+        }
+        if (_encaissement.Montant > livreur.SoldeLivreur)
+        {
+            Notif.Avertir($"{livreur.Nom} doit {livreur.SoldeLivreur:N0} : le montant ne peut pas être plus élevé.", "Vérifiez la saisie");
+            return;
+        }
+
+        _enCours = true;
+        try
+        {
+            var reglement = await ClientsApi.EncaisserCreditAsync(livreur.Id, _encaissement);
+            if (reglement is null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Encaissement impossible");
+                return;
+            }
+            Notif.Succes(reglement.SoldeApres > 0
+                ? $"{reglement.Montant:N0} encaissés. {livreur.Nom} doit encore {reglement.SoldeApres:N0}."
+                : $"{reglement.Montant:N0} encaissés. {livreur.Nom} ne doit plus rien pour les livraisons.");
+            _aEncaisser = null;
+        }
+        finally { _enCours = false; }
+
+        await ChargerLivreurs();
+    }
+}

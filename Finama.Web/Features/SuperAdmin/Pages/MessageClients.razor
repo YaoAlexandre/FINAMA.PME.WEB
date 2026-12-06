@@ -1,0 +1,163 @@
+@page "/superadmin/message"
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Message aux clients | Administration Finama</PageTitle>
+
+<div class="container-fluid py-3 px-2 px-md-4" style="max-width: 900px;">
+    <div class="mb-4">
+        <h3 class="mb-1 fw-bold text-dark">Message aux clients</h3>
+        <p class="text-muted small mb-0">
+            Un e-mail envoyé à l'administrateur de chaque entreprise : nouveauté, maintenance prévue, promotion...
+            Chaque message commence par « Bonjour [prénom], » et se termine par « L'équipe Finama ».
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm p-3 p-md-4">
+        <label class="form-label small fw-bold">Destinataires</label>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            @foreach (var (code, libelle) in Cibles)
+            {
+                <button type="button" class="btn btn-sm rounded-pill @(cible == code ? "btn-dark" : "btn-outline-secondary")"
+                        @onclick="() => ChoisirCible(code)" disabled="@envoiEnCours">@libelle</button>
+            }
+        </div>
+        <div class="small mb-3 @(compte?.Destinataires == 0 ? "text-danger" : "text-muted")">
+            @if (compte is null) { <span>Calcul...</span> }
+            else { <span><b>@compte.Destinataires</b> destinataire(s) dans <b>@compte.Entreprises</b> entreprise(s) active(s)</span> }
+        </div>
+
+        <label class="form-label small fw-bold" for="sujet">Sujet</label>
+        <input id="sujet" class="form-control mb-3" maxlength="150" @bind="sujet" @bind:event="oninput"
+               placeholder="Ex. : Nouveau sur Finama : l'impression des étiquettes" disabled="@envoiEnCours" />
+
+        <label class="form-label small fw-bold" for="message">Message</label>
+        <textarea id="message" class="form-control" rows="9" maxlength="5000" @bind="message" @bind:event="oninput"
+                  placeholder="Écrivez votre message. Laissez une ligne vide pour changer de paragraphe." disabled="@envoiEnCours"></textarea>
+        <div class="form-text d-flex justify-content-between">
+            <span>Texte simple, sans mise en forme.</span>
+            <span>@(message?.Length ?? 0) / 5 000</span>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4">
+            <button class="btn btn-outline-primary" @onclick="EnvoyerTest" disabled="@(envoiEnCours || !Valide)">
+                <i class="bi bi-envelope-check me-1"></i> M'envoyer un test
+            </button>
+            <button class="btn btn-primary" @onclick="DemanderEnvoi" disabled="@(envoiEnCours || !Valide || !(compte?.Destinataires > 0))">
+                @if (envoiEnCours) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                else { <i class="bi bi-send me-1"></i> }
+                Envoyer à @(compte?.Destinataires ?? 0) destinataire(s)
+            </button>
+        </div>
+        @if (envoiEnCours && !envoiTest)
+        {
+            <div class="small text-muted text-end mt-2">
+                Envoi en cours, environ @DureeEstimee. Gardez cette page ouverte.
+            </div>
+        }
+    </div>
+
+    @if (dernierResultat is not null)
+    {
+        <div class="alert @(dernierResultat.Echecs == 0 ? "alert-success" : "alert-warning") mt-3">
+            <b>@dernierResultat.Envoyes e-mail(s) envoyé(s)</b>
+            @if (dernierResultat.Echecs > 0)
+            {
+                <span>, @dernierResultat.Echecs en échec : @string.Join(", ", dernierResultat.EchecsEmails)</span>
+            }
+        </div>
+    }
+</div>
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private ConfirmDialog _confirm = default!;
+
+    private static readonly (string Code, string Libelle)[] Cibles =
+    [
+        ("tous", "Tous les clients"),
+        ("essai", "En essai"),
+        ("payants", "Abonnés payants"),
+        ("expires", "Abonnement expiré"),
+    ];
+
+    private string cible = "tous";
+    private DestinatairesMessageDto? compte;
+    private string? sujet;
+    private string? message;
+    private bool envoiEnCours;
+    private bool envoiTest;
+    private ResultatMessageDto? dernierResultat;
+
+    private bool Valide => (sujet?.Trim().Length ?? 0) >= 3 && (message?.Trim().Length ?? 0) >= 10;
+
+    private string DureeEstimee
+    {
+        get
+        {
+            var secondes = Math.Max(1, (int)Math.Ceiling((compte?.Destinataires ?? 0) * 0.7));
+            return secondes < 60 ? $"{secondes} s" : $"{(int)Math.Ceiling(secondes / 60.0)} min";
+        }
+    }
+
+    protected override Task OnInitializedAsync() => Compter();
+
+    private async Task ChoisirCible(string code)
+    {
+        cible = code;
+        await Compter();
+    }
+
+    private async Task Compter()
+    {
+        compte = null;
+        try { compte = await TenantService.CompterDestinatairesAsync(cible); }
+        catch (Exception) { Notif.Erreur("Impossible de compter les destinataires."); }
+    }
+
+    private Task EnvoyerTest() => Envoyer(test: true);
+
+    private Task DemanderEnvoi() => _confirm.ExecuterAsync(
+        $"« {sujet?.Trim()} » partira maintenant vers {compte?.Destinataires} destinataire(s). Un envoi ne peut pas être annulé.",
+        "Envoyer le message ?", "Envoyer", ConfirmationType.Question,
+        () => Envoyer(test: false));
+
+    private async Task Envoyer(bool test)
+    {
+        envoiEnCours = true;
+        envoiTest = test;
+        dernierResultat = null;
+        try
+        {
+            var (resultat, erreur) = await TenantService.EnvoyerMessageClientsAsync(
+                new MessageClientsRequest(sujet!.Trim(), message!.Trim(), cible, test));
+            if (resultat is null)
+            {
+                Notif.Erreur(erreur ?? "L'envoi a échoué.");
+                return;
+            }
+
+            if (test)
+            {
+                if (resultat.Envoyes > 0) Notif.Succes("Le test est parti vers votre adresse. Vérifiez votre boîte de réception.", "Test envoyé");
+                else Notif.Erreur("Le test n'a pas pu partir.");
+            }
+            else
+            {
+                dernierResultat = resultat;
+                if (resultat.Echecs == 0)
+                {
+                    Notif.Succes($"{resultat.Envoyes} e-mail(s) envoyé(s).", "Message envoyé");
+                    sujet = message = null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Notif.Erreur($"Erreur de communication : {ex.Message}. Consultez le journal avant de renvoyer, une partie a pu partir.");
+        }
+        finally { envoiEnCours = false; }
+    }
+}

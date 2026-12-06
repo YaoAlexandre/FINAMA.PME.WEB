@@ -1,0 +1,140 @@
+@page "/superadmin/journal"
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Journal des actions | Administration Finama</PageTitle>
+
+<div class="container-fluid py-3 px-2 px-md-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1 fw-bold text-dark">Journal des actions</h3>
+            <p class="text-muted small mb-0">Qui a fait quoi dans l'administration : approbations, abonnements, paiements, suppressions, messages...</p>
+        </div>
+        <button class="btn btn-outline-primary btn-sm px-3 align-self-sm-center" @onclick="Charger" disabled="@chargement">
+            <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm p-3 mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label class="form-label small fw-bold mb-1">Rechercher</label>
+                <input class="form-control form-control-sm" placeholder="Entreprise, action, e-mail..." @bind="recherche" @bind:event="oninput"
+                       @onkeyup="@(e => e.Key == "Enter" ? Charger() : Task.CompletedTask)" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold mb-1">Période</label>
+                <select class="form-select form-select-sm" @bind="periode" @bind:after="Charger">
+                    <option value="7">7 derniers jours</option>
+                    <option value="30">30 derniers jours</option>
+                    <option value="90">3 derniers mois</option>
+                    <option value="0">Tout</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <button class="btn btn-sm btn-primary w-100" @onclick="Charger" disabled="@chargement"><i class="bi bi-search me-1"></i>Filtrer</button>
+            </div>
+        </div>
+    </div>
+
+    @if (lignes is null)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+            <p class="text-muted mb-0">Chargement...</p>
+        </div>
+    }
+    else if (lignes.Count == 0)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <i class="bi bi-clock-history fs-1 text-muted mb-2"></i>
+            <h5 class="fw-normal">Aucune action sur cette période</h5>
+            <p class="text-muted small mb-0">Les actions faites dans l'administration s'afficheront ici.</p>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="list-group list-group-flush">
+                @foreach (var groupe in lignes.GroupBy(l => l.DateAction.ToLocalTime().Date))
+                {
+                    <div class="list-group-item bg-light small fw-semibold text-secondary py-1">@JourLisible(groupe.Key)</div>
+                    @foreach (var l in groupe)
+                    {
+                        var (icone, couleur) = Style(l.Action);
+                        <div class="list-group-item d-flex gap-3 align-items-start">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-@couleur-subtle text-@couleur"
+                                 style="width: 34px; height: 34px;">
+                                <i class="bi @icone"></i>
+                            </div>
+                            <div class="flex-grow-1" style="min-width: 0;">
+                                <div class="d-flex flex-wrap justify-content-between gap-1">
+                                    <span><b>@l.Action</b>@if (!string.IsNullOrEmpty(l.Cible)) { <span> · @l.Cible</span> }</span>
+                                    <span class="small text-muted">@l.DateAction.ToLocalTime().ToString("HH:mm")@(string.IsNullOrEmpty(l.Par) ? "" : " · " + l.Par)</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(l.Details))
+                                {
+                                    <div class="small text-muted text-break">@l.Details</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            @if (lignes.Count >= 300)
+            {
+                <div class="card-footer bg-transparent small text-muted">Seules les 300 actions les plus récentes sont affichées : affinez la recherche ou la période.</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<JournalAdminDto>? lignes;
+    private string? recherche;
+    private int periode = 30;
+    private bool chargement;
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger()
+    {
+        chargement = true;
+        try
+        {
+            DateTime? du = periode > 0 ? DateTime.UtcNow.AddDays(-periode) : null;
+            lignes = await TenantService.ObtenirJournalAsync(du, null, recherche);
+        }
+        catch (Exception)
+        {
+            lignes ??= new();
+            Notif.Erreur("Impossible de charger le journal. Vérifiez votre connexion puis actualisez.");
+        }
+        finally { chargement = false; }
+    }
+
+    private static string JourLisible(DateTime jour)
+    {
+        var aujourdhui = DateTime.Now.Date;
+        if (jour == aujourdhui) return "Aujourd'hui";
+        if (jour == aujourdhui.AddDays(-1)) return "Hier";
+        return jour.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+    }
+
+    private static (string Icone, string Couleur) Style(string action) => action switch
+    {
+        var a when a.StartsWith("Demande approuvée") => ("bi-check-lg", "success"),
+        var a when a.StartsWith("Demande refusée") => ("bi-x-lg", "danger"),
+        var a when a.StartsWith("Abonnement") => ("bi-calendar2-check", "primary"),
+        var a when a.StartsWith("Paiement") => ("bi-cash-coin", "warning"),
+        var a when a.Contains("supprimé") => ("bi-trash3", "danger"),
+        var a when a.Contains("suspendue") || a.Contains("désactivé") => ("bi-pause-circle", "danger"),
+        var a when a.Contains("réactivée") || a.Contains("activé") => ("bi-play-circle", "success"),
+        var a when a.StartsWith("Message") => ("bi-megaphone", "info"),
+        var a when a.Contains("relancé") => ("bi-send", "warning"),
+        var a when a.StartsWith("Accès support") => ("bi-headset", "warning"),
+        var a when a.StartsWith("Mot de passe") => ("bi-key", "secondary"),
+        _ => ("bi-pencil", "secondary")
+    };
+}

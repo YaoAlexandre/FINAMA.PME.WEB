@@ -1,0 +1,121 @@
+@page "/comptabilite/tva"
+@using System.Globalization
+@inject ApiClient Api
+@inject NotificationService Notif
+
+<PageTitle>Déclaration de TVA — Finama</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-percent me-2 text-primary"></i>Déclaration de TVA</h1>
+        <p class="text-muted small mb-0">TVA collectée sur vos ventes, TVA récupérable sur vos achats, et le montant à reverser à l'État.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-end">
+        <div><label class="form-label small fw-bold mb-1">Mois</label>
+            <input type="month" class="form-control form-control-sm" style="width: 170px" value="@_mois.ToString("yyyy-MM")" @onchange="ChangerMois" /></div>
+        <BoutonExportExcel Url="@($"api/exports/tva?du={Du:yyyy-MM-dd}&au={Au:yyyy-MM-dd}")" NomFichier="@($"TVA_{_mois:yyyy-MM}.xlsx")"
+                           Libelle="Exporter" Classe="btn-outline-success btn-sm" Desactive="@(_d is null)" />
+    </div>
+</div>
+
+@if (_d is null)
+{
+    <div class="card border-0 shadow-sm p-5 text-center"><div class="spinner-border text-primary mx-auto"></div></div>
+}
+else
+{
+    @foreach (var a in _d.Avertissements)
+    {
+        <div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i>@a</div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Chiffre d'affaires HT</span><span class="fs-5 fw-bold">@M(_d.ChiffreAffairesHT)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">TVA collectée</span><span class="fs-5 fw-bold">@M(_d.TvaCollectee)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">TVA déductible</span><span class="fs-5 fw-bold">@M(_d.TvaDeductible)</span>
+            @if (_d.CreditAnterieur > 0) { <span class="small text-muted">+ crédit antérieur @M(_d.CreditAnterieur)</span> }</div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100">
+            @if (_d.CreditAReporter > 0)
+            {
+                <span class="text-muted small">Crédit de TVA à reporter</span><span class="fs-5 fw-bold text-success">@M(_d.CreditAReporter)</span>
+            }
+            else
+            {
+                <span class="text-muted small">TVA à payer</span><span class="fs-5 fw-bold text-danger">@M(_d.TvaAPayer)</span>
+            }
+        </div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100"><div class="card-header bg-transparent fw-semibold small">TVA collectée (443)</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var l in _d.DetailCollectee) { <li class="list-group-item d-flex justify-content-between"><span>@l.Compte @l.Libelle</span><b>@M(l.Montant)</b></li> }
+                    @if (_d.DetailCollectee.Count == 0) { <li class="list-group-item text-muted">Aucune</li> }
+                </ul></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100"><div class="card-header bg-transparent fw-semibold small">TVA déductible (445)</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var l in _d.DetailDeductible) { <li class="list-group-item d-flex justify-content-between"><span>@l.Compte @l.Libelle</span><b>@M(l.Montant)</b></li> }
+                    @if (_d.DetailDeductible.Count == 0) { <li class="list-group-item text-muted">Aucune</li> }
+                </ul></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2 small">
+            @if (_d.LiquidationReference is not null)
+            {
+                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Liquidation comptabilisée : écriture <b>@_d.LiquidationReference</b>.</span>
+            }
+            else
+            {
+                <span>Après le dépôt, passez l'écriture de liquidation : elle solde les comptes de TVA du mois vers « TVA due » (4441) ou « crédit à reporter » (4449).</span>
+                <button class="btn btn-sm btn-primary ms-auto" @onclick="Liquider" disabled="@(_enCours || (_d.TvaCollectee == 0 && _d.TvaDeductible == 0))">Passer l'écriture de liquidation</button>
+            }
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private ConfirmDialog _confirm = default!;
+    private DateTime _mois = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1);
+    private DeclarationTvaDto? _d;
+    private bool _enCours;
+
+    private DateTime Du => _mois;
+    private DateTime Au => _mois.AddMonths(1).AddDays(-1);
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task ChangerMois(ChangeEventArgs e)
+    {
+        if (DateTime.TryParseExact($"{e.Value}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) { _mois = d; await Charger(); }
+    }
+
+    private async Task Charger()
+    {
+        _d = null;
+        var r = await Api.GetAsync<DeclarationTvaDto>($"api/tva/declaration?du={Du:yyyy-MM-dd}&au={Au:yyyy-MM-dd}");
+        if (r.Succes) _d = r.Donnees; else Notif.Erreur(r.Message);
+    }
+
+    private Task Liquider() => _confirm.ExecuterAsync(
+        $"Une écriture d'opérations diverses sera passée et validée au {Au:dd/MM/yyyy}.",
+        "Passer l'écriture de liquidation ?", "Passer l'écriture", ConfirmationType.Question, async () =>
+        {
+            _enCours = true;
+            try
+            {
+                var r = await Api.PostAsync<DeclarationTvaDto>($"api/tva/liquider?du={Du:yyyy-MM-dd}&au={Au:yyyy-MM-dd}", null);
+                if (r.Succes && r.Donnees is not null) { _d = r.Donnees; Notif.Succes("Écriture de liquidation passée."); } else Notif.Erreur(r.Message);
+            }
+            finally { _enCours = false; }
+        });
+
+    private static string M(decimal v) => v == 0 ? "—" : v.ToString("N0", Fr);
+}

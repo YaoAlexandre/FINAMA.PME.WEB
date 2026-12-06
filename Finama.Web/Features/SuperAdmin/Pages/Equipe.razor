@@ -1,0 +1,241 @@
+@page "/superadmin/equipe"
+@using Finama.Web.Shared
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Équipe Finama | Administration Finama</PageTitle>
+
+<div class="container-fluid py-4 px-2 px-md-4" style="max-width: 1000px;">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Équipe Finama</h3>
+            <p class="text-muted small mb-0">Comptes de l'équipe : super-administrateurs et agents du support.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm px-3" @onclick="Charger" disabled="@_chargement">
+                <i class="bi bi-arrow-clockwise me-1"></i> Actualiser
+            </button>
+            <button class="btn btn-primary btn-sm px-3" @onclick="OuvrirAjout">
+                <i class="bi bi-person-plus me-1"></i> Ajouter un membre
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="rounded-4 p-3 h-100" style="background:#f3f0fb; border:1px solid #e4dcf5;">
+                <div class="fw-semibold mb-1" style="color:#5b4a8a;"><i class="bi bi-shield-lock me-1"></i>Super-administrateur</div>
+                <div class="small text-muted">Accès complet : abonnements payants, paiements, suspension et suppression, messages aux clients, équipe.</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="rounded-4 p-3 h-100" style="background:#eef6fb; border:1px solid #d6e8f3;">
+                <div class="fw-semibold mb-1" style="color:#2f6a8a;"><i class="bi bi-headset me-1"></i>Support</div>
+                <div class="small text-muted">Aide les clients : mode support, prolongation d'essai, demandes d'accès, mots de passe, activité et journal. Ne voit pas les paiements et ne supprime rien.</div>
+            </div>
+        </div>
+    </div>
+
+    @if (_chargement && _membres.Count == 0)
+    {
+        <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Chargement…</div>
+    }
+    else if (_membres.Count == 0)
+    {
+        <div class="text-center text-muted py-5">Aucun membre.</div>
+    }
+    else
+    {
+        <div class="list-group shadow-sm rounded-4 overflow-hidden">
+            @foreach (var m in _membres)
+            {
+                <div class="list-group-item py-3 d-flex flex-column flex-md-row gap-2 align-items-md-center @(m.EstActif ? "" : "bg-light")">
+                    <div class="d-flex align-items-center gap-3 flex-grow-1">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
+                             style="width:40px;height:40px;@StyleRole(m.Role)">
+                            @Initiales(m)
+                        </div>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark">
+                                @m.Prenom @m.Nom
+                                @if (m.EstMoi) { <span class="badge rounded-pill bg-light text-muted border ms-1">vous</span> }
+                            </div>
+                            <div class="small text-muted text-truncate">@m.Email</div>
+                            <div class="small mt-1">
+                                <span class="badge rounded-pill border me-1" style="@StyleRole(m.Role)">@RolesEquipe.Libelle(m.Role)</span>
+                                @if (!m.EstActif)
+                                {
+                                    <span class="badge rounded-pill border me-1" style="background:#fbeeee;color:#9a4a4a;border-color:#f1d6d6 !important;">Désactivé</span>
+                                }
+                                <span class="text-muted">
+                                    @(m.DerniereConnexion.HasValue ? $"Dernière connexion le {m.DerniereConnexion.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "Jamais connecté")
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!m.EstMoi)
+                    {
+                        <div class="btn-group btn-group-sm align-self-start align-self-md-center">
+                            <button class="btn btn-outline-secondary" title="@TitreRole(m)" @onclick="() => DemanderChangementRole(m)" disabled="@_occupe">
+                                <i class="bi bi-arrow-left-right me-1"></i>@(m.Role == "SuperAdmin" ? "Passer en support" : "Passer super-admin")
+                            </button>
+                            <button class="btn btn-outline-secondary" title="Envoyer un nouveau mot de passe temporaire" @onclick="() => DemanderReinitialisation(m)" disabled="@_occupe">
+                                <i class="bi bi-key"></i>
+                            </button>
+                            <button class="btn @(m.EstActif ? "btn-outline-danger" : "btn-outline-success")" title="@(m.EstActif ? "Désactiver" : "Réactiver")"
+                                    @onclick="() => DemanderBascule(m)" disabled="@_occupe">
+                                <i class="bi @(m.EstActif ? "bi-pause-circle" : "bi-play-circle")"></i>
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@if (_ajout is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.35);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Ajouter un membre</h5>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _ajout = null" disabled="@_occupe"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Prénom</label>
+                            <input class="form-control" @bind="_ajout.Prenom" maxlength="100" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Nom</label>
+                            <input class="form-control" @bind="_ajout.Nom" maxlength="100" />
+                        </div>
+                    </div>
+                    <label class="form-label small fw-medium">E-mail</label>
+                    <input type="email" class="form-control mb-3" @bind="_ajout.Email" @bind:event="oninput" maxlength="200" />
+
+                    <label class="form-label small fw-medium">Rôle</label>
+                    <div class="d-flex flex-column gap-2 mb-2">
+                        @foreach (var (valeur, titre, aide) in ChoixRoles)
+                        {
+                            var choisi = _ajout.Role == valeur;
+                            <div class="border rounded-3 p-2 px-3 d-flex align-items-start gap-2" role="button"
+                                 style="@(choisi ? "background:#eef4fb;border-color:#b9d3ec !important;" : "")"
+                                 @onclick="() => _ajout.Role = valeur">
+                                <i class="bi @(choisi ? "bi-check-circle-fill text-primary" : "bi-circle text-muted") mt-1"></i>
+                                <div>
+                                    <div class="fw-semibold small">@titre</div>
+                                    <div class="small text-muted">@aide</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-text">Un mot de passe temporaire est envoyé par e-mail ; il devra être changé à la première connexion.</div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-light" @onclick="() => _ajout = null" disabled="@_occupe">Annuler</button>
+                    <button class="btn btn-primary" @onclick="Ajouter" disabled="@(_occupe || !AjoutValide)">
+                        @if (_occupe) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Créer le compte
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private ConfirmDialog _confirm = default!;
+    private List<MembreEquipeDto> _membres = new();
+    private bool _chargement;
+    private bool _occupe;
+    private CreerMembreEquipeRequest? _ajout;
+
+    private static readonly (int Valeur, string Titre, string Aide)[] ChoixRoles =
+    {
+        (RolesEquipe.Support, "Support", "Aide les clients, prolonge les essais. Pas de paiements ni de suppression."),
+        (RolesEquipe.SuperAdmin, "Super-administrateur", "Accès complet à l'administration de Finama.")
+    };
+
+    private bool AjoutValide => _ajout is not null && !string.IsNullOrWhiteSpace(_ajout.Prenom)
+                                && _ajout.Email.Contains('@') && _ajout.Email.Trim().Length >= 5;
+
+    protected override async Task OnInitializedAsync() => await Charger();
+
+    private async Task Charger()
+    {
+        _chargement = true;
+        try { _membres = await TenantService.ObtenirEquipeAsync(); }
+        catch (Exception ex) { Notif.Erreur($"Erreur de chargement : {ex.Message}"); }
+        finally { _chargement = false; }
+    }
+
+    private void OuvrirAjout() => _ajout = new CreerMembreEquipeRequest();
+
+    private async Task Ajouter()
+    {
+        if (_ajout is null) return;
+        _occupe = true;
+        try
+        {
+            var r = await TenantService.AjouterMembreEquipeAsync(_ajout);
+            if (!r.Succes) { Notif.Erreur(r.Message); return; }
+            Notif.Succes(r.Message, "Terminé");
+            _ajout = null;
+            await Charger();
+        }
+        finally { _occupe = false; }
+    }
+
+    private Task DemanderChangementRole(MembreEquipeDto m)
+    {
+        var versSuperAdmin = m.Role != "SuperAdmin";
+        var message = versSuperAdmin
+            ? $"{m.Prenom} aura un accès complet : paiements, suppression, équipe."
+            : $"{m.Prenom} ne verra plus les paiements et ne pourra plus supprimer ni gérer l'équipe.";
+        return _confirm.ExecuterAsync(message + " Le changement s'applique à sa prochaine connexion.",
+            versSuperAdmin ? "Passer en super-administrateur ?" : "Passer en support ?", "Confirmer", ConfirmationType.Question,
+            () => Executer(() => TenantService.ChangerRoleMembreAsync(m.Id, versSuperAdmin ? RolesEquipe.SuperAdmin : RolesEquipe.Support)));
+    }
+
+    private Task DemanderReinitialisation(MembreEquipeDto m)
+        => _confirm.ExecuterAsync($"Un nouveau mot de passe temporaire sera envoyé à {m.Email}. L'ancien ne fonctionnera plus.",
+            "Réinitialiser le mot de passe ?", "Réinitialiser", ConfirmationType.Question,
+            () => Executer(() => TenantService.ReinitialiserMembreAsync(m.Id)));
+
+    private Task DemanderBascule(MembreEquipeDto m)
+        => m.EstActif
+            ? _confirm.ExecuterAsync($"{m.Prenom} ne pourra plus se connecter.", "Désactiver ce compte ?", "Désactiver", ConfirmationType.Danger,
+                () => Executer(() => TenantService.ChangerStatutMembreAsync(m.Id, false)))
+            : _confirm.ExecuterAsync($"{m.Prenom} pourra de nouveau se connecter.", "Réactiver ce compte ?", "Réactiver", ConfirmationType.Question,
+                () => Executer(() => TenantService.ChangerStatutMembreAsync(m.Id, true)));
+
+    private async Task Executer(Func<Task<ResultatApi>> action)
+    {
+        _occupe = true;
+        try
+        {
+            var r = await action();
+            if (!r.Succes) { Notif.Erreur(r.Message); return; }
+            Notif.Succes(r.Message, "Terminé");
+            await Charger();
+        }
+        finally { _occupe = false; StateHasChanged(); }
+    }
+
+    private static string TitreRole(MembreEquipeDto m)
+        => m.Role == "SuperAdmin" ? "Limiter aux droits du support" : "Donner l'accès complet";
+
+    private static string StyleRole(string role) => role == "SuperAdmin"
+        ? "background:#f3f0fb;color:#5b4a8a;border-color:#e4dcf5 !important;"
+        : "background:#eef6fb;color:#2f6a8a;border-color:#d6e8f3 !important;";
+
+    private static string Initiales(MembreEquipeDto m)
+        => $"{(m.Prenom.Length > 0 ? m.Prenom[0] : ' ')}{(m.Nom.Length > 0 ? m.Nom[0] : ' ')}".Trim().ToUpperInvariant();
+}

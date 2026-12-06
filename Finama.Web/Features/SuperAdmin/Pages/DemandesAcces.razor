@@ -1,0 +1,416 @@
+@page "/superadmin/demandes-acces"
+@using Finama.Web.Shared
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Demandes d'accès | Administration Finama</PageTitle>
+
+<div class="container-fluid py-3 px-2 px-md-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1 fw-bold text-dark">Demandes d'accès</h3>
+            <p class="text-muted small mb-0">Approuver une demande crée l'entreprise, son plan comptable et envoie les identifiants au demandeur.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm px-3" href="/superadmin/tenants">
+                <i class="bi bi-buildings me-1"></i> Entreprises
+            </a>
+            <button class="btn btn-outline-primary btn-sm px-3" @onclick="ChargerDemandes" disabled="@chargement">
+                <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
+            </button>
+        </div>
+    </div>
+
+    @if (demandes is null)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+            <p class="text-muted mb-0">Chargement des demandes...</p>
+        </div>
+    }
+    else
+    {
+        <ul class="nav nav-pills mb-3 gap-1">
+            <li class="nav-item">
+                <button class="nav-link @(onglet == Onglet.EnAttente ? "active" : "")" @onclick="() => { onglet = Onglet.EnAttente; _page = 1; }">
+                    À traiter @if (NbEnAttente > 0) { <span class="badge bg-danger ms-1">@NbEnAttente</span> }
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(onglet == Onglet.Traitees ? "active" : "")" @onclick="() => { onglet = Onglet.Traitees; _page = 1; }">
+                    Traitées <span class="opacity-75 ms-1">@(demandes.Count - NbEnAttente)</span>
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(onglet == Onglet.ARelancer ? "active" : "")" @onclick="OuvrirRelances">
+                    À relancer @if (prospects?.Count > 0) { <span class="badge bg-warning text-dark ms-1">@prospects.Count</span> }
+                </button>
+            </li>
+        </ul>
+
+        @if (onglet == Onglet.ARelancer)
+        {
+            <p class="text-muted small">
+                Entreprises inscrites dont personne ne s'est encore connecté. La relance envoie un e-mail d'encouragement
+                avec de nouveaux identifiants (le mot de passe temporaire est renouvelé). Une relance au plus toutes les 24 h.
+            </p>
+
+            @if (prospects is null)
+            {
+                <div class="card border-0 shadow-sm p-5 text-center">
+                    <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+                    <p class="text-muted mb-0">Chargement...</p>
+                </div>
+            }
+            else if (prospects.Count == 0)
+            {
+                <div class="card border-0 shadow-sm p-5 text-center">
+                    <i class="bi bi-emoji-smile fs-1 text-muted mb-2"></i>
+                    <h5 class="fw-normal">Personne à relancer</h5>
+                    <p class="text-muted small mb-0">Tous les inscrits se sont déjà connectés au moins une fois.</p>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var p in prospects)
+                    {
+                        var recente = p.DerniereRelance is { } dr && DateTime.UtcNow - dr < TimeSpan.FromHours(24);
+                        <div class="card border-0 shadow-sm p-3">
+                            <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+                                <div>
+                                    <div class="fw-bold text-dark">@p.Entreprise</div>
+                                    <div class="small">@(string.IsNullOrEmpty(p.Contact) ? "—" : p.Contact)</div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-envelope me-1"></i>@p.Email
+                                        @if (!string.IsNullOrEmpty(p.Telephone))
+                                        {
+                                            <span class="ms-2"><i class="bi bi-telephone me-1"></i>@p.Telephone</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Inscrit le @p.DateInscription.ToLocalTime().ToString("dd/MM/yyyy")
+                                        (il y a @JoursDepuis(p.DateInscription))
+                                        · @(p.NbRelances == 0 ? "jamais relancé" : $"{p.NbRelances} relance(s), dernière le {p.DerniereRelance!.Value.ToLocalTime():dd/MM à HH:mm}")
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-start">
+                                    <button class="btn btn-sm btn-warning px-3" disabled="@(recente || _relanceEnCours == p.TenantId)"
+                                            title="@(recente ? "Déjà relancé il y a moins de 24 h" : "")"
+                                            @onclick="() => DemanderRelance(p)">
+                                        @if (_relanceEnCours == p.TenantId)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1"></span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-send me-1"></i>
+                                        }
+                                        Relancer par e-mail
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else if (!Affichees.Any())
+        {
+            <div class="card border-0 shadow-sm p-5 text-center">
+                <i class="bi bi-inbox fs-1 text-muted mb-2"></i>
+                <h5 class="fw-normal">@(onglet == Onglet.EnAttente ? "Aucune demande à traiter" : "Aucune demande traitée")</h5>
+                <p class="text-muted small mb-0">
+                    @(onglet == Onglet.EnAttente ? "Les nouvelles demandes apparaîtront ici." : "Les demandes approuvées ou refusées apparaîtront ici.")
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm d-none d-md-block overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light border-bottom">
+                            <tr class="text-secondary small">
+                                <th>Entreprise</th>
+                                <th>Contact</th>
+                                <th>Coordonnées</th>
+                                <th>Message</th>
+                                <th>Reçue le</th>
+                                <th class="text-end">@(onglet == Onglet.EnAttente ? "Actions" : "Décision")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in AfficheesPage)
+                            {
+                                <tr>
+                                    <td class="fw-bold text-dark">@d.NomEntreprise</td>
+                                    <td>@d.PrenomContact @d.NomContact</td>
+                                    <td>
+                                        <div class="small"><i class="bi bi-envelope text-muted me-1"></i>@d.Email</div>
+                                        @if (!string.IsNullOrEmpty(d.Telephone))
+                                        {
+                                            <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@d.Telephone</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="text-truncate d-inline-block" style="max-width:220px" title="@d.Message">
+                                            @(string.IsNullOrWhiteSpace(d.Message) ? "—" : d.Message)
+                                        </span>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark fw-normal">@d.DateDemande.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></td>
+                                    <td class="text-end">@Boutons(d)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="d-md-none d-flex flex-column gap-3">
+                @foreach (var d in AfficheesPage)
+                {
+                    <div class="card border-0 shadow-sm p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold text-dark mb-0">@d.NomEntreprise</h5>
+                            <span class="badge bg-light text-dark fw-normal small">@d.DateDemande.ToLocalTime().ToString("dd/MM/yy HH:mm")</span>
+                        </div>
+                        <div class="mb-2">
+                            <div class="fw-semibold">@d.PrenomContact @d.NomContact</div>
+                            <div class="small text-muted"><i class="bi bi-envelope me-1"></i>@d.Email</div>
+                            @if (!string.IsNullOrEmpty(d.Telephone))
+                            {
+                                <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@d.Telephone</div>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(d.Message))
+                        {
+                            <div class="p-2 bg-light rounded small text-secondary mb-3"><i class="bi bi-chat-quote me-1"></i>@d.Message</div>
+                        }
+                        <div class="d-flex justify-content-end">@Boutons(d)</div>
+                    </div>
+                }
+            </div>
+
+            <div class="mt-3">
+                <Pagination Page="PageCourante" PageSize="_taille" TotalItems="Affichees.Count()" Unite="demandes"
+                            OnPageChange="p => _page = p" OnPageSizeChange="ChangerTaille" PageSizes="@(new[] { 10, 20, 50 })" />
+            </div>
+        }
+    }
+</div>
+
+@* ===== Fenêtre : refus motivé ===== *@
+@if (demandeARefuser is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold">Refuser la demande</h5>
+                        <span class="small text-muted">@demandeARefuser.NomEntreprise · @demandeARefuser.Email</span>
+                    </div>
+                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => demandeARefuser = null" disabled="@refusBusy"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small fw-bold">Motif du refus <span class="fw-normal text-muted">(facultatif)</span></label>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @foreach (var m in MotifsFrequents)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @onclick="() => motifRefus = m">@m</button>
+                        }
+                    </div>
+                    <textarea class="form-control" rows="3" maxlength="500" @bind="motifRefus" @bind:event="oninput"
+                              placeholder="Ex. : Nous n'avons pas pu joindre votre entreprise pour vérifier la demande."></textarea>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="envoyerRefus" @bind="envoyerMailRefus" />
+                        <label class="form-check-label" for="envoyerRefus">Prévenir le prospect par e-mail</label>
+                    </div>
+                    <div class="form-text">
+                        @(envoyerMailRefus
+                            ? (string.IsNullOrWhiteSpace(motifRefus) ? "Un e-mail poli lui annonce le refus, sans motif." : "Le motif sera écrit dans l'e-mail.")
+                            : "Aucun e-mail : le motif reste visible seulement ici.")
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => demandeARefuser = null" disabled="@refusBusy">Annuler</button>
+                    <button class="btn btn-danger" @onclick="ConfirmerRefus" disabled="@refusBusy">
+                        @if (refusBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                        Refuser la demande
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private enum Onglet { EnAttente, Traitees, ARelancer }
+    private List<ProspectARelancerDto>? prospects;
+    private Guid? _relanceEnCours;
+
+    private async Task OuvrirRelances()
+    {
+        onglet = Onglet.ARelancer;
+        await ChargerProspects();
+    }
+
+    private async Task ChargerProspects()
+    {
+        try { prospects = await TenantService.ObtenirProspectsARelancerAsync(); }
+        catch (Exception)
+        {
+            prospects ??= new();
+            Notifier("Impossible de charger les inscrits à relancer.", "danger");
+        }
+    }
+
+    private static string JoursDepuis(DateTime dateUtc)
+    {
+        var jours = (int)(DateTime.UtcNow - dateUtc).TotalDays;
+        return jours <= 0 ? "moins d'un jour" : jours == 1 ? "1 jour" : $"{jours} jours";
+    }
+
+    private Task DemanderRelance(ProspectARelancerDto p) => _confirm.ExecuterAsync(
+        $"Un e-mail de relance sera envoyé à {p.Email} avec un nouveau mot de passe temporaire (l'ancien ne fonctionnera plus).",
+        $"Relancer « {p.Entreprise} » ?", "Envoyer la relance", ConfirmationType.Question,
+        () => Relancer(p));
+
+    private async Task Relancer(ProspectARelancerDto p)
+    {
+        _relanceEnCours = p.TenantId;
+        try
+        {
+            var r = await TenantService.RelancerProspectAsync(p.TenantId);
+            Notifier(r.Message, r.Succes ? "success" : "danger");
+            await ChargerProspects();
+        }
+        catch (Exception ex)
+        {
+            Notifier($"Erreur de communication : {ex.Message}", "danger");
+        }
+        finally { _relanceEnCours = null; }
+    }
+    private ConfirmDialog _confirm = default!;
+
+    // Statut : 0 = en attente, 1 = approuvée, 2 = rejetée
+    private List<DemandeAccesResponseDto>? demandes;
+    private Onglet onglet = Onglet.EnAttente;
+    private bool chargement;
+
+    private int _page = 1;
+    private int _taille = 10;
+    private int PageCourante => PagingExtensions.PageValide(_page, Affichees.Count(), _taille);
+    private IEnumerable<DemandeAccesResponseDto> AfficheesPage => Affichees.Page(PageCourante, _taille);
+    private void ChangerTaille(int taille) { _taille = taille; _page = 1; }
+
+    private int NbEnAttente => demandes?.Count(d => d.Statut == 0) ?? 0;
+
+    private IEnumerable<DemandeAccesResponseDto> Affichees => (demandes ?? new())
+        .Where(d => onglet == Onglet.EnAttente ? d.Statut == 0 : d.Statut != 0)
+        .OrderByDescending(d => d.DateDemande);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Ouvre directement l'onglet des demandes traitées s'il n'y a rien à traiter
+        await ChargerDemandes();
+        if (NbEnAttente == 0 && demandes?.Count > 0) onglet = Onglet.Traitees;
+        await ChargerProspects(); // pour le compteur de l'onglet « À relancer »
+    }
+
+    private async Task ChargerDemandes()
+    {
+        chargement = true;
+        try { demandes = await TenantService.ObtenirDemandesAsync(); }
+        catch (Exception)
+        {
+            demandes ??= new();
+            Notifier("Impossible de charger les demandes. Vérifiez votre connexion puis actualisez.", "danger");
+        }
+        finally { chargement = false; }
+    }
+
+    private RenderFragment Boutons(DemandeAccesResponseDto d) => d.Statut == 0
+        ? @<div class="btn-group btn-group-sm">
+              <button class="btn btn-success px-3" @onclick="() => DemanderApprobation(d)">
+                  <i class="bi bi-check-lg me-1"></i>Approuver
+              </button>
+              <button class="btn btn-outline-danger" @onclick="() => DemanderRefus(d)">
+                  <i class="bi bi-x-lg me-1"></i>Refuser
+              </button>
+          </div>
+        : @<div>
+              <span class="badge border px-2 py-1 @(d.Statut == 1 ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle")">
+                  <i class="bi @(d.Statut == 1 ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>@(d.Statut == 1 ? "Approuvée" : "Refusée")
+                  @if (d.DateTraitement is { } dt) { <span class="fw-normal ms-1">le @dt.ToLocalTime().ToString("dd/MM/yy")</span> }
+              </span>
+              @if (d.Statut == 2 && !string.IsNullOrWhiteSpace(d.MotifRefus))
+              {
+                  <div class="small text-muted mt-1 text-truncate ms-auto" style="max-width: 240px;" title="@d.MotifRefus">Motif : @d.MotifRefus</div>
+              }
+          </div>;
+
+    private Task DemanderApprobation(DemandeAccesResponseDto d) => _confirm.ExecuterAsync(
+        $"« {d.NomEntreprise} » sera créée avec son plan comptable et un essai gratuit. Les identifiants temporaires seront envoyés à {d.Email}.",
+        "Approuver cette demande ?", "Approuver et créer", ConfirmationType.Question,
+        () => Traiter(() => TenantService.ApprouverDemandeAsync(d.Id)));
+
+    // ─── Refus motivé ───
+    private DemandeAccesResponseDto? demandeARefuser;
+    private string? motifRefus;
+    private bool envoyerMailRefus = true;
+    private bool refusBusy;
+
+    private static readonly string[] MotifsFrequents =
+    [
+        "Coordonnées impossibles à vérifier",
+        "Demande en double",
+        "Activité non prise en charge pour le moment",
+        "Pays pas encore ouvert"
+    ];
+
+    private void DemanderRefus(DemandeAccesResponseDto d)
+    {
+        demandeARefuser = d;
+        motifRefus = null;
+        envoyerMailRefus = true;
+    }
+
+    private async Task ConfirmerRefus()
+    {
+        if (demandeARefuser is null) return;
+        refusBusy = true;
+        try
+        {
+            await Traiter(() => TenantService.RefuserDemandeAsync(demandeARefuser.Id, motifRefus, envoyerMailRefus));
+            demandeARefuser = null;
+        }
+        finally { refusBusy = false; }
+    }
+
+    private async Task Traiter(Func<Task<ResultatApi>> action)
+    {
+        try
+        {
+            var r = await action();
+            Notifier(r.Message, r.Succes ? "success" : "danger");
+            // Recharge dans tous les cas : une demande déjà traitée doit disparaître de « À traiter »
+            await ChargerDemandes();
+        }
+        catch (Exception ex)
+        {
+            Notifier($"Erreur de communication : {ex.Message}", "danger");
+        }
+    }
+
+    private void Notifier(string message, string type)
+    {
+        if (type == "success") Notif.Succes(message, "Terminé");
+        else Notif.Erreur(message);
+    }
+}

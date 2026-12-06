@@ -1,0 +1,207 @@
+@page "/superadmin/tableau-de-bord"
+@using System.Globalization
+@attribute [Authorize(Roles = "SuperAdmin,Support")]
+@inject ITenantAdminService TenantService
+@inject NotificationService Notif
+
+<PageTitle>Tableau de bord SaaS | Administration Finama</PageTitle>
+
+<div class="container-fluid py-3 px-2 px-md-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1 fw-bold text-dark">Tableau de bord Finama</h3>
+            <p class="text-muted small mb-0">Inscriptions, clients, argent et échéances : l'essentiel de la plateforme en un coup d'œil.</p>
+        </div>
+        <button class="btn btn-outline-primary btn-sm px-3 align-self-sm-center" @onclick="Charger" disabled="@chargement">
+            <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
+        </button>
+    </div>
+
+    @if (tdb is null)
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+            <p class="text-muted mb-0">Chargement...</p>
+        </div>
+    }
+    else
+    {
+        @if (tdb.DemandesEnAttente > 0)
+        {
+            <a href="/superadmin/demandes-acces" class="alert alert-warning d-flex align-items-center gap-2 text-decoration-none">
+                <i class="bi bi-bell-fill"></i>
+                <span><b>@tdb.DemandesEnAttente demande(s) d'accès</b> en attente de validation</span>
+                <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+        }
+
+        @* ── Argent ── *@
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3">
+                <a href="/superadmin/paiements" class="card border-0 shadow-sm p-3 h-100 text-decoration-none">
+                    <span class="text-muted small">Encaissé ce mois</span>
+                    <h3 class="fw-bold text-success m-0 mt-1">@Fcfa(tdb.EncaisseMois)</h3>
+                    <span class="small text-muted">mois dernier : @Fcfa(tdb.EncaisseMoisPrecedent)</span>
+                </a>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100" title="Somme des abonnements en cours, ramenés à 30 jours">
+                    <span class="text-muted small">Revenu mensuel estimé</span>
+                    <h3 class="fw-bold text-primary m-0 mt-1">@Fcfa(tdb.RevenuMensuelEstime)</h3>
+                    <span class="small text-muted">abonnements en cours / mois</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <span class="text-muted small">Essai → payant</span>
+                    <h3 class="fw-bold m-0 mt-1">@TauxConversion</h3>
+                    <span class="small text-muted">@tdb.EssaisConvertis sur @tdb.EssaisTermines essai(s) terminé(s)</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <span class="text-muted small">Entreprises</span>
+                    <h3 class="fw-bold m-0 mt-1">@tdb.Entreprises</h3>
+                    <span class="small text-muted">
+                        <span class="text-primary">@tdb.Payants payant(s)</span> · @tdb.EnEssai en essai
+                        @if (tdb.Expires > 0) { <span class="text-danger"> · @tdb.Expires expiré(s)</span> }
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            @* ── Inscriptions par semaine ── *@
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-semibold">Inscriptions des 12 dernières semaines</span>
+                        <span class="small text-muted">
+                            <span class="d-inline-block rounded-1 bg-primary-subtle border border-primary-subtle me-1" style="width:10px;height:10px;"></span>Demandes
+                            <span class="d-inline-block rounded-1 bg-primary ms-2 me-1" style="width:10px;height:10px;"></span>Comptes créés
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-end gap-1 gap-md-2" style="height: 150px;">
+                        @foreach (var s in tdb.InscriptionsParSemaine)
+                        {
+                            <div class="flex-fill d-flex align-items-end justify-content-center gap-1 h-100"
+                                 title="Semaine du @s.DebutSemaine.ToString("dd/MM") : @s.Demandes demande(s), @s.Entreprises compte(s) créé(s)">
+                                <div class="rounded-top bg-primary-subtle border border-primary-subtle" style="width: 45%; height: @Hauteur(s.Demandes); min-height: 2px;"></div>
+                                <div class="rounded-top bg-primary" style="width: 45%; height: @Hauteur(s.Entreprises); min-height: 2px;"></div>
+                            </div>
+                        }
+                    </div>
+                    <div class="d-flex gap-1 gap-md-2 mt-1">
+                        @foreach (var s in tdb.InscriptionsParSemaine)
+                        {
+                            <div class="flex-fill text-center text-muted" style="font-size: 10.5px;">@s.DebutSemaine.ToString("dd/MM")</div>
+                        }
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Ces 4 dernières semaines : <b>@tdb.InscriptionsParSemaine.TakeLast(4).Sum(s => s.Demandes)</b> demande(s),
+                        <b>@tdb.InscriptionsParSemaine.TakeLast(4).Sum(s => s.Entreprises)</b> compte(s) créé(s).
+                    </div>
+                </div>
+            </div>
+
+            @* ── Activité ── *@
+            <div class="col-lg-5">
+                <a href="/superadmin/activite" class="card border-0 shadow-sm p-3 h-100 text-decoration-none text-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-semibold">Utilisation de Finama</span>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </div>
+                    @foreach (var (libelle, nb, couleur) in Activite)
+                    {
+                        var total = Math.Max(1, Activite.Sum(a => a.Nb));
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small"><span>@libelle</span><b class="text-@couleur">@nb</b></div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-@couleur" style="width: @((nb * 100.0 / total).ToString("0", CultureInfo.InvariantCulture))%"></div>
+                            </div>
+                        </div>
+                    }
+                </a>
+            </div>
+        </div>
+
+        @* ── Échéances ── *@
+        <div class="card border-0 shadow-sm">
+            <div class="p-3 d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Abonnements à renouveler dans les 30 jours</span>
+                <span class="badge bg-warning text-dark">@tdb.Echeances30Jours.Count</span>
+            </div>
+            @if (tdb.Echeances30Jours.Count == 0)
+            {
+                <p class="text-muted small px-3 pb-3 mb-0">Aucune échéance dans les 30 prochains jours.</p>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var e in tdb.Echeances30Jours)
+                    {
+                        var jours = Math.Max(0, (int)Math.Ceiling((e.AbonnementExpireAt - DateTime.UtcNow).TotalDays));
+                        <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold">@e.Entreprise <span class="badge bg-light text-dark fw-normal ms-1">@PlansAbonnement.Libelle(e.Plan)</span></div>
+                                <div class="small text-muted">@e.Email @(string.IsNullOrEmpty(e.Telephone) ? "" : " · " + e.Telephone)</div>
+                            </div>
+                            <span class="badge @(jours <= 7 ? "bg-danger" : "bg-warning text-dark")">
+                                @(jours == 0 ? "aujourd'hui" : $"dans {jours} j") · @e.AbonnementExpireAt.ToLocalTime().ToString("dd/MM")
+                            </span>
+                            @if (WhatsApp(e.Telephone) is { } wa)
+                            {
+                                <a class="btn btn-sm btn-outline-success" href="@wa" target="_blank" rel="noopener" title="Écrire sur WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private TableauDeBordSaasDto? tdb;
+    private bool chargement;
+
+    private int MaxSemaine => tdb is null ? 0
+        : tdb.InscriptionsParSemaine.Select(s => Math.Max(s.Demandes, s.Entreprises)).DefaultIfEmpty(0).Max();
+
+    private string TauxConversion => tdb is null || tdb.EssaisTermines == 0 ? "—"
+        : $"{tdb.EssaisConvertis * 100.0 / tdb.EssaisTermines:0} %";
+
+    private List<(string Libelle, int Nb, string Couleur)> Activite => tdb is null ? new() : new()
+    {
+        ("Actifs (7 derniers jours)", tdb.Actifs7Jours, "success"),
+        ("À surveiller (8 à 14 j)", tdb.ASurveiller, "warning"),
+        ("Inactifs (plus de 14 j)", tdb.Inactifs, "danger"),
+        ("Jamais connectés", tdb.JamaisConnectes, "secondary"),
+    };
+
+    protected override Task OnInitializedAsync() => Charger();
+
+    private async Task Charger()
+    {
+        chargement = true;
+        try { tdb = await TenantService.ObtenirTableauDeBordAsync(); }
+        catch (Exception)
+        {
+            Notif.Erreur("Impossible de charger le tableau de bord. Vérifiez votre connexion puis actualisez.");
+        }
+        finally { chargement = false; }
+    }
+
+    private string Hauteur(int valeur) => MaxSemaine == 0 ? "0%"
+        : $"{(valeur * 100.0 / MaxSemaine).ToString("0", CultureInfo.InvariantCulture)}%";
+
+    private static string Fcfa(decimal m) => $"{m.ToString("N0", Fr)} FCFA";
+
+    private static string? WhatsApp(string? tel)
+    {
+        var chiffres = new string((tel ?? "").Where(char.IsDigit).ToArray());
+        if (chiffres.Length == 8) chiffres = "228" + chiffres;
+        return chiffres.Length >= 10 ? $"https://wa.me/{chiffres}" : null;
+    }
+}

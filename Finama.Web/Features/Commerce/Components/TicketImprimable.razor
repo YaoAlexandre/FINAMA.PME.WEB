@@ -1,0 +1,125 @@
+@inject DeviseEntreprise Devise
+@* Ticket de caisse : invisible à l'écran, seul élément imprimé (styles @media print de la page Caisse).
+   Largeur (58/80 mm), taille du texte, en-tête et pied libres : réglages du reçu (Paramètres de la caisse). *@
+
+<div id="ticket-impression" class="ticket-impression @(Apercu ? "ticket-apercu" : "")" aria-hidden="@(!Apercu)"
+     style="--t-largeur: @(Largeur)mm; --t-taille: @(Taille)px;">
+    <div class="t-centre">
+        @if (!string.IsNullOrEmpty(Recu.Logo))
+        {
+            <img src="@Recu.Logo" class="t-logo" alt="" />
+        }
+        <div class="t-titre">@(string.IsNullOrWhiteSpace(Recu.Entreprise) ? "Finama" : Recu.Entreprise)</div>
+        <div>@Recu.Magasin</div>
+        @if (!string.IsNullOrWhiteSpace(Recu.MagasinAdresse)) { <div>@Recu.MagasinAdresse</div> }
+        @if (!string.IsNullOrWhiteSpace(Recu.MagasinTelephone)) { <div>Tél : @Recu.MagasinTelephone</div> }
+        @foreach (var ligne in Lignes(R.Entete)) { <div>@ligne</div> }
+    </div>
+
+    <div class="t-sep"></div>
+    <div class="t-ligne"><span>Ticket</span><span>@Recu.Ticket.NumeroTicket</span></div>
+    <div class="t-ligne"><span>Date</span><span>@Recu.Ticket.DateVente.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
+    <div class="t-ligne"><span>Caisse</span><span>@Recu.Caisse</span></div>
+    @if (!string.IsNullOrWhiteSpace(Recu.ClientNom))
+    {
+        @* Bloc CLIENT : la personne qui achète *@
+        <div class="t-sep"></div>
+        <div class="t-gras">CLIENT</div>
+        <div class="t-ligne"><span>Nom</span><span>@Recu.ClientNom</span></div>
+        @foreach (var detail in Recu.ClientDetails) { <div class="t-droite">@detail</div> }
+    }
+    @if (!string.IsNullOrWhiteSpace(Recu.Livreur) || !string.IsNullOrWhiteSpace(Recu.LieuLivraison) || Recu.FraisLivraison > 0)
+    {
+        @* Bloc LIVRAISON : le livreur qui apporte la commande, distinct du client *@
+        var aEncaisser = Recu.Paiements.Where(p => p.Libelle == "Payé au livreur").Sum(p => p.Montant);
+        <div class="t-sep"></div>
+        <div class="t-gras">LIVRAISON</div>
+        @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
+        @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Adresse</span><span>@Recu.LieuLivraison</span></div> }
+        @if (Recu.FraisLivraison > 0) { <div class="t-ligne"><span>Frais de livraison</span><span>@Recu.FraisLivraison.ToString("N0")</span></div> }
+        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>À encaisser par le livreur</span><span>@aEncaisser.ToString("N0")</span></div> }
+    }
+    @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">Note : @Recu.Note</div> }
+    @if (Recu.Reimpression) { <div class="t-centre t-gras">*** DUPLICATA ***</div> }
+    @if (Recu.EstHorsLigne) { <div class="t-centre t-gras">TICKET PROVISOIRE (hors connexion)</div> }
+
+    <div class="t-sep"></div>
+    @foreach (var l in Recu.Lignes)
+    {
+        <div class="t-article">@l.Designation</div>
+        <div class="t-ligne">
+            <span>@l.Quantite.ToString("0.###") x @l.PrixUnitaire.ToString("N0")@l.Unite</span>
+            <span>@l.Total.ToString("N0")</span>
+        </div>
+        @if (l.RemisePourcent > 0 || l.RemiseFixe > 0)
+        {
+            <div class="t-ligne"><span>&nbsp;&nbsp;Remise@(l.RemiseFixe > 0 ? "" : $" {l.RemisePourcent:0.##} %")</span><span>-@((Math.Round(l.PrixUnitaire * l.Quantite, 2) - l.Total).ToString("N0"))</span></div>
+        }
+    }
+
+    <div class="t-sep"></div>
+    @if (Recu.Ticket.TotalRemise > 0)
+    {
+        <div class="t-ligne"><span>Remise</span><span>-@Recu.Ticket.TotalRemise.ToString("N0")</span></div>
+    }
+    <div class="t-ligne"><span>Total HT</span><span>@Recu.Ticket.TotalHT.ToString("N0")</span></div>
+    <div class="t-ligne"><span>TVA</span><span>@Recu.Ticket.TotalTVA.ToString("N0")</span></div>
+    <div class="t-ligne t-total"><span>TOTAL TTC</span><span>@Recu.Ticket.TotalTTC.ToString("N0") @Devise.Symbole</span></div>
+
+    <div class="t-sep"></div>
+    @foreach (var p in Recu.Paiements)
+    {
+        <div class="t-ligne"><span>@p.Libelle@(string.IsNullOrWhiteSpace(p.Reference) ? "" : $" ({p.Reference})")</span><span>@p.Montant.ToString("N0")</span></div>
+    }
+    @if (Recu.Ticket.RenduMonnaie > 0)
+    {
+        <div class="t-ligne t-gras"><span>Rendu</span><span>@Recu.Ticket.RenduMonnaie.ToString("N0")</span></div>
+    }
+
+    <div class="t-sep"></div>
+    @if (R.AfficherQr && !string.IsNullOrEmpty(QrSvg))
+    {
+        <div class="t-qr">@((MarkupString)QrSvg)</div>
+    }
+    @{ var pied = Lignes(R.Pied).ToList(); }
+    @if (pied.Count == 0)
+    {
+        <div class="t-centre t-gras">Merci de votre visite !</div>
+    }
+    else
+    {
+        @foreach (var ligne in pied) { <div class="t-centre t-gras">@ligne</div> }
+    }
+    @if (R.MentionFacture)
+    {
+        <div class="t-centre t-petit">Ce ticket ne tient pas lieu de facture.<br />Facture disponible sur demande.</div>
+    }
+</div>
+
+@if (!Apercu)
+{
+    @* Format du papier : suit la largeur choisie (58 ou 80 mm) *@
+    <style>@((MarkupString)$"@media print {{ @page {{ size: {R.LargeurMm}mm auto; margin: {(R.LargeurMm == 58 ? 2 : 3)}mm; }} }}")</style>
+}
+
+@code {
+    /// <summary>Vente à imprimer.</summary>
+    [Parameter, EditorRequired] public RecuCaisse Recu { get; set; } = default!;
+
+    /// <summary>QR code du ticket (SVG), facultatif.</summary>
+    [Parameter] public string? QrSvg { get; set; }
+
+    /// <summary>Affiché à l'écran (page de réglage du reçu) au lieu d'être réservé à l'impression.</summary>
+    [Parameter] public bool Apercu { get; set; }
+
+    private ParametresRecuDto R => Recu.Reglages;
+
+    // Zone imprimable : rouleau moins les marges
+    private int Largeur => R.LargeurMm == 58 ? 54 : 74;
+
+    // Texte plus grand et plus foncé qu'avant (Courier 11 px trop pâle sur imprimante thermique)
+    private double Taille => (R.LargeurMm == 58 ? new[] { 11.5, 13, 14.5 } : new[] { 12.5, 14, 16 })[Math.Clamp(R.TailleTexte, 0, 2)];
+
+    private static IEnumerable<string> Lignes(string? texte) =>
+        (texte ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
+}

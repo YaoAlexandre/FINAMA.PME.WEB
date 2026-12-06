@@ -1,0 +1,347 @@
+@page "/commerce/parametres"
+@using Finama.Web
+@inject IParametresCommerceService ParametresApi
+@inject ErreursCommerce ErreurCommerce
+@inject NotificationService Notif
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ModulesService Modules
+@inject ILocalStorage Stockage
+@inject DeviseEntreprise Devise
+
+<div class="mb-4">
+    <h3 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-success me-2"></i>Configuration du commerce</h3>
+    <p class="text-muted small mb-0">Adaptez Finama Commerce à votre activité. Tout reste modifiable à tout moment.</p>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else
+{
+    <!-- ÉTAPE 1 : ACTIVITÉ -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-shop-window me-2 text-primary"></i>1. Votre activité</h5>
+            <div class="text-muted small">Choisissez le modèle le plus proche : il règle les options et crée des catégories types si votre catalogue est vide. Aucun n'est limitatif.</div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                @foreach (var p in _profils)
+                {
+                    var actif = string.Equals(_parametres.Activite, p.Code, StringComparison.OrdinalIgnoreCase);
+                    <div class="col-md-6 col-xl-4" @key="p.Code">
+                        <div class="card h-100 @(actif ? "border-success border-2" : "border")">
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div class="fw-bold">@p.Libelle</div>
+                                    @if (actif) { <span class="badge bg-success">Actif</span> }
+                                </div>
+                                <div class="small text-muted mb-2">@p.Description</div>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    @if (p.UtiliseLots) { <span class="badge bg-light text-dark border">Lots & péremption</span> }
+                                    @if (p.UtiliseVrac) { <span class="badge bg-light text-dark border">Vente au poids</span> }
+                                    @if (p.UtiliseLivres) { <span class="badge bg-light text-dark border">Livres</span> }
+                                </div>
+                                @if (p.CategoriesTypes.Any())
+                                {
+                                    <div class="small text-muted mb-2">Catégories : @string.Join(", ", p.CategoriesTypes)</div>
+                                }
+                                <div class="mt-auto">
+                                    <button class="btn btn-sm @(actif ? "btn-outline-success" : "btn-success") w-100" disabled="@_enCours" @onclick="() => Appliquer(p)">
+                                        @(actif ? "Réappliquer" : "Choisir ce modèle")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ÉTAPE 2 : OPTIONS -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-toggles me-2 text-primary"></i>2. Options</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="fw-bold small text-uppercase text-muted mb-2">Catalogue & stock</div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="optLots" @bind="_parametres.UtiliseLots" />
+                        <label class="form-check-label" for="optLots"><strong>Lots et dates de péremption</strong> <span class="text-muted small">— produits périssables, sortie du plus proche d'expirer (FEFO)</span></label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="optVrac" @bind="_parametres.UtiliseVrac" />
+                        <label class="form-check-label" for="optVrac"><strong>Vente au poids / à la mesure</strong> <span class="text-muted small">— kg, litres, mètres</span></label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="optLivres" @bind="_parametres.UtiliseLivres" />
+                        <label class="form-check-label" for="optLivres"><strong>Livres</strong> <span class="text-muted small">— ISBN, auteur, éditeurs</span></label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="optNeg" @bind="_parametres.AutoriserStockNegatif" />
+                        <label class="form-check-label" for="optNeg"><strong>Autoriser la vente en stock négatif</strong> <span class="text-muted small">— utile si les entrées de stock sont saisies après la vente</span></label>
+                    </div>
+
+                    <label class="form-label fw-bold small">TVA proposée à la création d'un article (%)</label>
+                    <input type="number" class="form-control font-monospace" style="max-width: 160px;" min="0" max="100" step="0.01" @bind="_parametres.TauxTvaDefaut" />
+                    <div class="form-text">0 si votre entreprise n'est pas assujettie à la TVA.</div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="fw-bold small text-uppercase text-muted mb-2">Caisse & clients</div>
+
+                    <label class="form-label fw-bold small">Préfixe des tickets</label>
+                    <input type="text" class="form-control font-monospace mb-3" style="max-width: 160px;" maxlength="10" @bind="_parametres.PrefixeTicket" />
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">Remise sans PIN jusqu'à (%)</label>
+                            <input type="number" class="form-control font-monospace" min="0" max="100" step="0.5" @bind="_parametres.SeuilRemiseSansPinPourcent" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">Remise maximale (%)</label>
+                            <input type="number" class="form-control font-monospace" min="0" max="100" step="0.5" @bind="_parametres.RemiseMaxPourcent" />
+                        </div>
+                    </div>
+
+                    <div class="fw-bold small text-uppercase text-muted mb-2">Fidélité client</div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">1 point par tranche de (@Devise.Symbole)</label>
+                            <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.MontantParPoint" />
+                            <div class="form-text">0 = fidélité désactivée</div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">Valeur d'un point (@Devise.Symbole)</label>
+                            <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.ValeurPointFcfa" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-light text-end">
+            <button class="btn btn-success fw-bold px-4" @onclick="Sauvegarder" disabled="@_enCours">
+                @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Enregistrer les options
+            </button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>3. Reçu de caisse</h5>
+            <small class="text-muted">Format du papier, taille du texte et informations imprimées sur le ticket.</small>
+        </div>
+        <div class="card-body">
+            @if (!Modules.Actuels.AbonnementPayant)
+            {
+                <VerrouAbonnement Classe="mb-3" Texte="Choisissez la largeur du rouleau, la taille du texte et ajoutez vos propres informations sur le ticket." />
+            }
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">Largeur du rouleau</label>
+                                <select class="form-select" @bind="_recu.LargeurMm">
+                                    <option value="80">80 mm (le plus courant)</option>
+                                    <option value="58">58 mm (petites imprimantes)</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">Taille du texte</label>
+                                <select class="form-select" @bind="_recu.TailleTexte">
+                                    <option value="0">Normale</option>
+                                    <option value="1">Grande</option>
+                                    <option value="2">Très grande</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Informations en haut du ticket</label>
+                                <textarea class="form-control" rows="3" maxlength="300" @bind="_recu.Entete" @bind:event="oninput"
+                                          placeholder="Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234&#10;contact@monentreprise.com"></textarea>
+                                <div class="form-text">Une information par ligne (6 lignes au plus). S'ajoute au nom, à l'adresse et au téléphone de la boutique.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Message en bas du ticket</label>
+                                <textarea class="form-control" rows="2" maxlength="300" @bind="_recu.Pied" @bind:event="oninput"
+                                          placeholder="Merci de votre visite !&#10;Marchandises ni reprises ni échangées"></textarea>
+                                <div class="form-text">Laissez vide pour « Merci de votre visite ! ».</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-client" @bind="_recu.InfosClient" />
+                                    <label class="form-check-label" for="recu-client">Imprimer l'adresse, le téléphone et le NIF du client (fiche client)</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-qr" @bind="_recu.AfficherQr" />
+                                    <label class="form-check-label" for="recu-qr">Imprimer le QR code du ticket</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="recu-facture" @bind="_recu.MentionFacture" />
+                                    <label class="form-check-label" for="recu-facture">Mention « Ce ticket ne tient pas lieu de facture »</label>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="alert alert-light border small mt-3 mb-0">
+                        <i class="bi bi-printer me-1"></i>
+                        À l'impression, réglez l'échelle sur <strong>100 %</strong> (et non « Ajuster à la page ») et les marges sur <strong>Aucune</strong>.
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="small fw-semibold text-muted mb-2 text-center">Aperçu</div>
+                    <div class="apercu-ticket-fond">
+                        <TicketImprimable Recu="RecuExemple" Apercu="true" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        @if (Modules.Actuels.AbonnementPayant)
+        {
+            <div class="card-footer bg-light text-end">
+                <button class="btn btn-success fw-bold px-4" @onclick="SauvegarderRecu" disabled="@_enCoursRecu">
+                    @if (_enCoursRecu) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Enregistrer le reçu
+                </button>
+            </div>
+        }
+    </div>
+
+    <div class="alert alert-light border small">
+        <i class="bi bi-lightbulb me-1"></i>
+        <strong>Étape suivante :</strong> adaptez vos catégories et leurs champs (taille, marque, dosage...) dans
+        <a href="/commerce/categories" @onclick:preventDefault @onclick='() => Nav.NavigateTo("/commerce/categories")'>Catégories</a>.
+    </div>
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private ConfirmDialog _confirm = default!;
+    private ParametresCommerceDto _parametres = new();
+    private List<ProfilActiviteDto> _profils = new();
+    private bool _chargement = true;
+    private bool _enCours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        _profils = await ParametresApi.GetProfilsActiviteAsync();
+        _parametres = await ParametresApi.GetParametresAsync() ?? new ParametresCommerceDto();
+        if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement");
+        await Modules.ChargerAsync();
+        _recu = ReglagesRecu.Depuis(await ParametresApi.GetParametresRecuAsync() ?? ParametresRecuDto.ParDefaut);
+        _entreprise = await Stockage.LireAsync(ClesStockage.Entreprise) ?? "Mon entreprise";
+        _chargement = false;
+    }
+
+    // ── Reçu de caisse ──
+    private ReglagesRecu _recu = ReglagesRecu.Depuis(ParametresRecuDto.ParDefaut);
+    private bool _enCoursRecu;
+    private string _entreprise = "";
+
+    private sealed class ReglagesRecu
+    {
+        public int LargeurMm { get; set; } = 80;
+        public int TailleTexte { get; set; }
+        public string? Entete { get; set; }
+        public string? Pied { get; set; }
+        public bool AfficherQr { get; set; } = true;
+        public bool MentionFacture { get; set; } = true;
+        public bool InfosClient { get; set; } = true;
+
+        public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
+        {
+            LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
+            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient
+        };
+
+        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient);
+    }
+
+    /// <summary>Ticket d'exemple : se met à jour pendant la saisie des réglages.</summary>
+    private RecuCaisse RecuExemple => new()
+    {
+        Ticket = new TicketPosDto
+        {
+            NumeroTicket = "T-2026-000123", DateVente = DateTime.Now,
+            TotalHT = 9800, TotalTVA = 0, TotalTTC = 9800
+        },
+        Entreprise = _entreprise,
+        Magasin = "Boutique principale",
+        MagasinAdresse = "Adresse de la boutique",
+        MagasinTelephone = "00 00 00 00",
+        Caisse = "Caisse 1",
+        ClientNom = "Client exemple",
+        ClientDetails = _recu.InfosClient ? new() { "Adresse du client", "Tél : 00 00 00 00" } : new(),
+        Note = "Livraison au dépôt",
+        Lignes = new() { new("Article A", 1, 4800, 4800, ""), new("Article B", 1, 5000, 5000, "") },
+        Paiements = new() { new("Espèces", 9800, null) },
+        Reglages = _recu.VersDto()
+    };
+
+    private async Task SauvegarderRecu()
+    {
+        _enCoursRecu = true;
+        try
+        {
+            var resultat = await ParametresApi.SauvegarderParametresRecuAsync(_recu.VersDto());
+            if (resultat == null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                return;
+            }
+            _recu = ReglagesRecu.Depuis(resultat);
+            Notif.Succes("Le reçu de caisse a été mis à jour. Il s'applique aux prochains tickets.", "Reçu enregistré");
+        }
+        finally { _enCoursRecu = false; }
+    }
+
+    private async Task Appliquer(ProfilActiviteDto profil)
+    {
+        var detail = profil.CategoriesTypes.Any()
+            ? "Les options (lots, poids, livres) seront réglées.\nLes catégories types ne sont créées que si votre catalogue n'a encore aucune catégorie : rien n'est écrasé."
+            : "Les options (lots, poids, livres) seront réglées. Vos catégories ne changent pas.";
+        if (!await _confirm.DemanderAsync(detail, $"Appliquer « {profil.Libelle} » ?", "Appliquer le modèle")) return;
+
+        _enCours = true;
+        try
+        {
+            var resultat = await ParametresApi.AppliquerProfilAsync(profil.Code);
+            if (resultat == null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Application impossible");
+                return;
+            }
+
+            _parametres = resultat;
+            Notif.Succes($"Modèle « {profil.Libelle} » appliqué.", "Activité configurée");
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Sauvegarder()
+    {
+        _enCours = true;
+        try
+        {
+            var resultat = await ParametresApi.SauvegarderParametresAsync(_parametres);
+            if (resultat == null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                return;
+            }
+
+            _parametres = resultat;
+            Notif.Succes("Les options ont été mises à jour.");
+        }
+        finally { _enCours = false; }
+    }
+
+}
