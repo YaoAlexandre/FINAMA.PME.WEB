@@ -1,0 +1,346 @@
+@page "/commerce/mouvements-stock"
+@attribute [Authorize(Policy = "MouvementsStock")]
+@inject ApiClient Api
+@inject IMagasinsService MagasinsApi
+@inject DeviseEntreprise Devise
+
+<PageTitle>Entrées & sorties de stock — Finama</PageTitle>
+
+<!-- EN-TÊTE + FILTRES -->
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-arrow-left-right text-success me-2"></i>Entrées & sorties de stock</h3>
+        <p class="text-muted small mb-0">Produits ajoutés au stock et produits sortis (ventes, testeurs, casse…), avec leur valeur au coût d'achat</p>
+    </div>
+    <div class="d-flex align-items-end gap-2 flex-wrap">
+        <div>
+            <label class="form-label small fw-bold mb-1">Afficher</label>
+            <select class="form-select" @bind="_mode" @bind:after="ChangerMode">
+                <option value="jour">Une journée</option>
+                <option value="periode">Une période</option>
+            </select>
+        </div>
+        @if (_mode == "jour")
+        {
+            <div>
+                <label class="form-label small fw-bold mb-1">Date</label>
+                <input type="date" class="form-control" @bind="_du" @bind:after="ApresChoixJour" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(-1)" title="Jour précédent"><i class="bi bi-chevron-left"></i></button>
+            <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(1)" disabled="@(_du >= DateTime.Today)" title="Jour suivant"><i class="bi bi-chevron-right"></i></button>
+        }
+        else
+        {
+            <div>
+                <label class="form-label small fw-bold mb-1">Du</label>
+                <input type="date" class="form-control" @bind="_du" @bind:after="Charger" max="@_au.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label class="form-label small fw-bold mb-1">Au <span class="text-muted fw-normal">(31 jours max.)</span></label>
+                <input type="date" class="form-control" @bind="_au" @bind:after="Charger" min="@_du.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+        }
+        @if (_magasins.Count > 1)
+        {
+            <div>
+                <label class="form-label small fw-bold mb-1">Magasin</label>
+                <select class="form-select" @bind="_magasinId" @bind:after="Charger">
+                    <option value="@Guid.Empty">Tous</option>
+                    @foreach (var m in _magasins)
+                    {
+                        <option value="@m.Id">@m.Nom</option>
+                    }
+                </select>
+            </div>
+        }
+        <BoutonExportExcel Url="@UrlExport" NomFichier="@NomExport" Desactive="@(_rapport is null)" />
+    </div>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_erreur is not null)
+{
+    <div class="alert alert-warning">@_erreur</div>
+}
+else if (_rapport is { } r)
+{
+    <!-- INDICATEURS -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="kpi-mvt">
+                <span class="kpi-libelle"><i class="bi bi-box-arrow-in-down me-1" style="color:#2f9e6b"></i>Entrées</span>
+                <span class="kpi-valeur">@Qte(r.QuantiteEntrees)</span>
+                <span class="kpi-sous">Valeur @Montant(r.ValeurEntrees)</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-mvt">
+                <span class="kpi-libelle"><i class="bi bi-box-arrow-up me-1" style="color:#c0763a"></i>Sorties</span>
+                <span class="kpi-valeur">@Qte(r.QuantiteSorties)</span>
+                <span class="kpi-sous">Valeur @Montant(r.ValeurSorties)</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-mvt">
+                <span class="kpi-libelle">Dont ventes</span>
+                <span class="kpi-valeur">@Qte(TotalType(10)?.Quantite ?? 0)</span>
+                <span class="kpi-sous">Valeur au coût @Montant(TotalType(10)?.Valeur ?? 0)</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-mvt">
+                <span class="kpi-libelle">Dont testeurs / marketing</span>
+                <span class="kpi-valeur">@Qte(TotalType(17)?.Quantite ?? 0)</span>
+                <span class="kpi-sous">Valeur offerte @Montant(TotalType(17)?.Valeur ?? 0)</span>
+            </div>
+        </div>
+    </div>
+
+    @if (r.Lignes.Count == 0)
+    {
+        <div class="alert alert-light border text-center py-4">
+            <i class="bi bi-inbox fs-3 d-block mb-2 text-muted"></i>
+            Aucune entrée ni sortie de stock @(_mode == "jour" ? "ce jour-là" : "sur cette période").
+        </div>
+    }
+    else
+    {
+        @if (r.Tronque)
+        {
+            <div class="alert alert-light border small"><i class="bi bi-info-circle me-1"></i>Le détail est limité aux 5 000 derniers mouvements : choisissez une période plus courte pour tout voir.</div>
+        }
+
+        <!-- ONGLETS -->
+        <ul class="nav nav-pills gap-2 mb-3">
+            @foreach (var (code, libelle, nb) in Onglets)
+            {
+                <li class="nav-item">
+                    <button class="nav-link @(_onglet == code ? "active" : "")" @onclick="() => ChoisirOnglet(code)">
+                        @libelle <span class="badge rounded-pill bg-light text-dark ms-1">@nb</span>
+                    </button>
+                </li>
+            }
+        </ul>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                @if (_onglet == "REC")
+                {
+                    <div class="row g-4">
+                        @foreach (var (sens, titre) in new[] { ("E", "Entrées"), ("S", "Sorties") })
+                        {
+                            var totaux = r.Totaux.Where(t => t.Sens == sens).ToList();
+                            <div class="col-lg-6">
+                                <h6 class="fw-bold mb-3">@titre</h6>
+                                @if (totaux.Count == 0)
+                                {
+                                    <div class="text-muted small">Aucune.</div>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead class="small text-muted"><tr><th>Type</th><th class="text-end">Quantité</th><th class="text-end">Valeur au coût</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var t in totaux)
+                                            {
+                                                <tr>
+                                                    <td><span class="badge-mvt" style="@StyleType(t.Type)">@t.TypeLibelle</span> <span class="text-muted small">· @t.NbLignes</span></td>
+                                                    <td class="text-end font-monospace">@Qte(t.Quantite)</td>
+                                                    <td class="text-end font-monospace">@Montant(t.Valeur)</td>
+                                                </tr>
+                                            }
+                                            <tr class="fw-bold">
+                                                <td>Total</td>
+                                                <td class="text-end font-monospace">@Qte(totaux.Sum(t => t.Quantite))</td>
+                                                <td class="text-end font-monospace">@Montant(totaux.Sum(t => t.Valeur))</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="mb-3" style="max-width:360px">
+                        <input class="form-control" placeholder="Rechercher un article, un type, un motif…" @bind="_recherche" @bind:event="oninput" @bind:after="() => _affichees = PasAffichage" />
+                    </div>
+                    var lignes = LignesFiltrees.ToList();
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="small text-muted">
+                                <tr>
+                                    <th>@(_mode == "jour" ? "Heure" : "Date")</th>
+                                    <th>Article</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Quantité</th>
+                                    <th class="text-end">Valeur</th>
+                                    <th class="text-end">Stock après</th>
+                                    <th>Détail</th>
+                                    <th>Par</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var l in lignes.Take(_affichees))
+                                {
+                                    <tr>
+                                        <td class="text-nowrap small">@(_mode == "jour" ? l.Date.ToLocalTime().ToString("HH:mm") : l.Date.ToLocalTime().ToString("dd/MM HH:mm"))</td>
+                                        <td>
+                                            <div class="fw-semibold">@l.Article</div>
+                                            @if (!string.IsNullOrWhiteSpace(l.Reference) || _magasinId == Guid.Empty && _magasins.Count > 1)
+                                            {
+                                                <div class="small text-muted">@l.Reference@(_magasinId == Guid.Empty && _magasins.Count > 1 ? $" · {l.Magasin}" : "")</div>
+                                            }
+                                        </td>
+                                        <td><span class="badge-mvt" style="@StyleType(l.Type)">@l.TypeLibelle</span></td>
+                                        <td class="text-end font-monospace fw-bold text-nowrap" style="color:@(l.Sens == "E" ? "#2f9e6b" : "#c0763a")">@(l.Sens == "E" ? "+" : "−")@Qte(l.Quantite)</td>
+                                        <td class="text-end font-monospace text-nowrap">@Montant(l.Valeur)</td>
+                                        <td class="text-end font-monospace text-muted">@Qte(l.StockApres)</td>
+                                        <td class="small">@l.Detail</td>
+                                        <td class="small text-muted text-nowrap">@l.Par</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (lignes.Count == 0)
+                    {
+                        <div class="text-muted small text-center py-3">Aucun mouvement ne correspond à la recherche.</div>
+                    }
+                    else if (lignes.Count > _affichees)
+                    {
+                        <div class="text-center mt-3">
+                            <button class="btn btn-outline-secondary btn-sm" @onclick="() => _affichees += PasAffichage">Afficher plus (@(lignes.Count - _affichees) restants)</button>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+}
+
+<style>
+    .kpi-mvt { background: var(--bs-body-bg, #fff); border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 2px; height: 100%; }
+    .kpi-mvt .kpi-libelle { font-size: .75rem; text-transform: uppercase; color: #6c757d; font-weight: 600; }
+    .kpi-mvt .kpi-valeur { font-size: 1.4rem; font-weight: 700; font-family: var(--bs-font-monospace); white-space: nowrap; }
+    .kpi-mvt .kpi-sous { font-size: .75rem; color: #6c757d; }
+    .badge-mvt { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+</style>
+
+@code {
+    private const int PasAffichage = 200;
+
+    private List<MagasinDto> _magasins = [];
+    private Guid _magasinId = Guid.Empty;
+    private string _mode = "jour";
+    private DateTime _du = DateTime.Today;
+    private DateTime _au = DateTime.Today;
+    private MouvementsStockDto? _rapport;
+    private bool _chargement = true;
+    private string? _erreur;
+    private string _onglet = "REC";
+    private string _recherche = "";
+    private int _affichees = PasAffichage;
+
+    private string Parametres => $"du={_du:yyyy-MM-dd}&au={(_mode == "jour" ? _du : _au):yyyy-MM-dd}" + (_magasinId != Guid.Empty ? $"&magasinId={_magasinId}" : "");
+    private string UrlExport => $"api/exports/mouvements-stock?{Parametres}";
+    private string NomExport => _mode == "jour" ? $"MouvementsStock_{_du:yyyy-MM-dd}.xlsx" : $"MouvementsStock_{_du:yyyy-MM-dd}_{_au:yyyy-MM-dd}.xlsx";
+
+    private (string Code, string Libelle, int Nb)[] Onglets => _rapport is null
+        ? []
+        : [
+            ("REC", "Récapitulatif", _rapport.Totaux.Count),
+            ("E", "Entrées", _rapport.Lignes.Count(l => l.Sens == "E")),
+            ("S", "Sorties", _rapport.Lignes.Count(l => l.Sens == "S"))
+          ];
+
+    private IEnumerable<MouvementStockLigneDto> LignesFiltrees => (_rapport?.Lignes ?? [])
+        .Where(l => l.Sens == _onglet)
+        .Where(l => string.IsNullOrWhiteSpace(_recherche)
+                    || l.Article.Contains(_recherche, StringComparison.OrdinalIgnoreCase)
+                    || (l.Reference?.Contains(_recherche, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || l.TypeLibelle.Contains(_recherche, StringComparison.OrdinalIgnoreCase)
+                    || (l.Detail?.Contains(_recherche, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private MouvementStockTotalDto? TotalType(int type) => _rapport?.Totaux.FirstOrDefault(t => t.Type == type);
+
+    // Pastilles douces : vert pâle pour les entrées, tons chauds pâles pour les sorties, mauve pour les testeurs
+    private static string StyleType(int type) => type switch
+    {
+        < 10 => "background:rgba(47,158,107,.13);color:#2b8a5e",
+        10 => "background:rgba(13,110,253,.10);color:#3d6fb0",
+        17 => "background:rgba(111,66,193,.12);color:#6f52a8",
+        12 or 13 or 16 => "background:rgba(220,53,69,.10);color:#b4505b",
+        _ => "background:rgba(253,126,20,.12);color:#b86a1f",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        try
+        {
+            _magasins = (await MagasinsApi.GetMagasinsAsync())
+                .Where(m => m.EstActif)
+                .OrderByDescending(m => m.EstPrincipal).ThenBy(m => m.Nom)
+                .ToList();
+        }
+        catch { _magasins = []; }
+        await Charger();
+    }
+
+    private async Task ChangerMode()
+    {
+        if (_mode == "periode") { _au = DateTime.Today; _du = DateTime.Today.AddDays(-6); }
+        else _du = DateTime.Today;
+        await Charger();
+    }
+
+    private async Task ApresChoixJour()
+    {
+        _au = _du;
+        await Charger();
+    }
+
+    private async Task DecalerJour(int jours)
+    {
+        var cible = _du.AddDays(jours);
+        if (cible > DateTime.Today) return;
+        _du = _au = cible;
+        await Charger();
+    }
+
+    private void ChoisirOnglet(string code)
+    {
+        _onglet = code;
+        _recherche = "";
+        _affichees = PasAffichage;
+    }
+
+    private async Task Charger()
+    {
+        if (_mode == "periode" && _du > _au) { _erreur = "La date de début doit précéder la date de fin."; _rapport = null; return; }
+        _chargement = true;
+        _erreur = null;
+        _affichees = PasAffichage;
+        try
+        {
+            var reponse = await Api.GetAsync<MouvementsStockDto>($"api/commerce/stock/mouvements?{Parametres}", "Impossible de charger les mouvements de stock.");
+            _rapport = reponse.Succes ? reponse.Donnees : null;
+            if (!reponse.Succes)
+                _erreur = reponse.Statut == System.Net.HttpStatusCode.Forbidden
+                    ? "Votre profil ne permet pas de voir les mouvements de stock."
+                    : reponse.Message;
+        }
+        finally
+        {
+            _chargement = false;
+        }
+    }
+
+    private string Montant(decimal m) => Devise.MontantCourt(m);
+    private static string Qte(decimal q) => q.ToString(q == Math.Floor(q) ? "N0" : "N2");
+}

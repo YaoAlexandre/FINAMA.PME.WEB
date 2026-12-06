@@ -1,0 +1,250 @@
+@page "/commerce/ventes-par-canal"
+@attribute [Authorize(Policy = "FinJournee")]
+@inject ApiClient Api
+@inject IMagasinsService MagasinsApi
+@inject DeviseEntreprise Devise
+
+<PageTitle>Ventes par canal — Finama</PageTitle>
+
+<!-- EN-TÊTE + FILTRES -->
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-diagram-3 text-success me-2"></i>Ventes par canal</h3>
+        <p class="text-muted small mb-0">D'où viennent vos ventes : WhatsApp, Instagram, appel, boutique… (canal noté sur la fiche du client)</p>
+    </div>
+    <div class="d-flex align-items-end gap-2 flex-wrap">
+        <div>
+            <label class="form-label small fw-bold mb-1">Période</label>
+            <select class="form-select" @bind="_periode" @bind:after="ChoisirPeriode">
+                <option value="mois">Ce mois-ci</option>
+                <option value="moisprec">Le mois dernier</option>
+                <option value="30j">30 derniers jours</option>
+                <option value="annee">Cette année</option>
+                <option value="perso">Dates au choix</option>
+            </select>
+        </div>
+        @if (_periode == "perso")
+        {
+            <div>
+                <label class="form-label small fw-bold mb-1">Du</label>
+                <input type="date" class="form-control" @bind="_du" @bind:after="Charger" max="@_au.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label class="form-label small fw-bold mb-1">Au</label>
+                <input type="date" class="form-control" @bind="_au" @bind:after="Charger" min="@_du.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+        }
+        @if (_magasins.Count > 1)
+        {
+            <div>
+                <label class="form-label small fw-bold mb-1">Point de vente</label>
+                <select class="form-select" @bind="_magasinId" @bind:after="Charger">
+                    <option value="@Guid.Empty">Tous</option>
+                    @foreach (var m in _magasins)
+                    {
+                        <option value="@m.Id">@m.Nom</option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_erreur is not null)
+{
+    <div class="alert alert-warning">@_erreur</div>
+}
+else if (_rapport is { } r)
+{
+    var meilleur = r.Canaux.FirstOrDefault(c => !c.Cle.StartsWith('_') && c.ChiffreAffaires > 0);
+
+    <!-- INDICATEURS -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="kpi-canal">
+                <span class="kpi-libelle">Chiffre d'affaires TTC</span>
+                <span class="kpi-valeur text-success">@Montant(r.ChiffreAffaires)</span>
+                <span class="kpi-sous">du @r.Du.ToString("dd/MM/yyyy") au @r.Au.ToString("dd/MM/yyyy")@(r.Magasin is null ? "" : $" · {r.Magasin}")</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-canal">
+                <span class="kpi-libelle">Ventes</span>
+                <span class="kpi-valeur">@r.NbVentes</span>
+                <span class="kpi-sous">Panier moyen @Montant(r.NbVentes == 0 ? 0 : r.ChiffreAffaires / r.NbVentes)</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-canal">
+                <span class="kpi-libelle">Premier canal</span>
+                @if (meilleur is not null)
+                {
+                    <span class="kpi-valeur"><i class="bi @Style(meilleur.Cle).Icone me-1" style="color:@Style(meilleur.Cle).Texte"></i>@meilleur.Canal</span>
+                    <span class="kpi-sous">@meilleur.Part.ToString("0.#") % du chiffre d'affaires</span>
+                }
+                else
+                {
+                    <span class="kpi-valeur text-muted">—</span>
+                    <span class="kpi-sous">Aucune vente rattachée à un canal</span>
+                }
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-canal">
+                <span class="kpi-libelle">Ventes avec un client</span>
+                <span class="kpi-valeur">@r.PartClientsIdentifies.ToString("0.#") %</span>
+                <span class="kpi-sous">du chiffre d'affaires est rattaché à une fiche client</span>
+            </div>
+        </div>
+    </div>
+
+    @if (r.NbVentes == 0)
+    {
+        <div class="alert alert-light border text-center py-4 mb-4">
+            <i class="bi bi-inbox fs-3 d-block mb-2 text-muted"></i>
+            Aucune vente sur cette période.
+        </div>
+    }
+
+    <!-- RÉPARTITION -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex flex-column gap-3">
+                @foreach (var c in r.Canaux)
+                {
+                    var s = Style(c.Cle);
+                    <div class="ligne-canal">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <span class="pastille-canal" style="background:@s.Fond;color:@s.Texte"><i class="bi @s.Icone"></i></span>
+                            <div class="flex-grow-1" style="min-width:180px">
+                                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                    <span class="fw-semibold">@c.Canal</span>
+                                    <span class="font-monospace fw-bold text-nowrap">@Montant(c.ChiffreAffaires) <span class="text-muted small fw-normal">· @c.Part.ToString("0.#") %</span></span>
+                                </div>
+                                <div class="barre-canal mt-1">
+                                    <div style="width:@(Math.Max(c.Part, c.ChiffreAffaires > 0 ? 1 : 0).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:@s.Barre"></div>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    @c.NbVentes vente(s)
+                                    @if (c.NbVentes > 0)
+                                    {
+                                        <span> · panier moyen @Montant(c.PanierMoyen)</span>
+                                    }
+                                    @if (c.Cle != "_sansclient")
+                                    {
+                                        <span> · @c.NbClientsAcheteurs client(s) ont acheté sur @c.NbClientsFichier en fiche</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (r.Canaux.Any(c => c.Cle == "_nonrenseigne" && c.NbClientsFichier > 0))
+            {
+                <div class="alert alert-light border small mt-4 mb-0">
+                    <i class="bi bi-lightbulb text-warning me-1"></i>
+                    Pour un rapport plus précis, renseignez le <strong>canal</strong> sur les fiches clients
+                    (<a href="/commerce/clients">Clients & fidélité</a>) ou importez-le depuis Excel.
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<style>
+    .kpi-canal { background: var(--bs-body-bg, #fff); border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 2px; height: 100%; }
+    .kpi-canal .kpi-libelle { font-size: .75rem; text-transform: uppercase; color: #6c757d; font-weight: 600; }
+    .kpi-canal .kpi-valeur { font-size: 1.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-canal .kpi-sous { font-size: .75rem; color: #6c757d; }
+    .pastille-canal { width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0; }
+    .barre-canal { height: 8px; border-radius: 6px; background: rgba(108,117,125,.12); overflow: hidden; }
+    .barre-canal > div { height: 100%; border-radius: 6px; transition: width .4s ease; }
+</style>
+
+@code {
+    private record StyleCanal(string Icone, string Fond, string Texte, string Barre);
+
+    // Couleurs douces (fond pâle, barre adoucie) ; lisibles en mode jour comme en mode nuit
+    private static readonly Dictionary<string, StyleCanal> Styles = new()
+    {
+        ["whatsapp"]       = new("bi-whatsapp",       "rgba(37,211,102,.14)",  "#1f8f52", "#7fd3a3"),
+        ["instagram"]      = new("bi-instagram",      "rgba(225,48,108,.12)",  "#b8456f", "#eaa3bd"),
+        ["facebook"]       = new("bi-facebook",       "rgba(24,119,242,.12)",  "#3b6fb6", "#9dbdeb"),
+        ["tiktok"]         = new("bi-tiktok",         "rgba(111,66,193,.12)",  "#6f52a8", "#bba7e0"),
+        ["appel"]          = new("bi-telephone",      "rgba(253,126,20,.12)",  "#b86a1f", "#f2c08f"),
+        ["sms"]            = new("bi-chat-dots",      "rgba(32,201,151,.13)",  "#1d8a6c", "#8fdcc4"),
+        ["boutique"]       = new("bi-shop",           "rgba(161,128,82,.15)",  "#8a6a3d", "#d4bf9c"),
+        ["_nonrenseigne"]  = new("bi-question-circle","rgba(108,117,125,.12)", "#6c757d", "#c4c9ce"),
+        ["_sansclient"]    = new("bi-person-dash",    "rgba(108,117,125,.10)", "#7a838b", "#d3d7db"),
+    };
+    private static readonly StyleCanal StyleAutre = new("bi-megaphone", "rgba(13,202,240,.12)", "#2a8ca3", "#9ad9e8");
+
+    private static StyleCanal Style(string cle) => Styles.GetValueOrDefault(cle, StyleAutre);
+
+    private List<MagasinDto> _magasins = [];
+    private Guid _magasinId = Guid.Empty;
+    private string _periode = "mois";
+    private DateTime _du = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime _au = DateTime.Today;
+    private VentesParCanalDto? _rapport;
+    private bool _chargement = true;
+    private string? _erreur;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        try
+        {
+            _magasins = (await MagasinsApi.GetMagasinsAsync())
+                .Where(m => m.EstActif && m.Type == TypeMagasin.PointDeVente)
+                .OrderByDescending(m => m.EstPrincipal).ThenBy(m => m.Nom)
+                .ToList();
+        }
+        catch { _magasins = []; }
+        await Charger();
+    }
+
+    private async Task ChoisirPeriode()
+    {
+        var a = DateTime.Today;
+        (_du, _au) = _periode switch
+        {
+            "moisprec" => (new DateTime(a.Year, a.Month, 1).AddMonths(-1), new DateTime(a.Year, a.Month, 1).AddDays(-1)),
+            "30j" => (a.AddDays(-29), a),
+            "annee" => (new DateTime(a.Year, 1, 1), a),
+            "perso" => (_du, _au),
+            _ => (new DateTime(a.Year, a.Month, 1), a),
+        };
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        if (_du > _au) { _erreur = "La date de début doit précéder la date de fin."; _rapport = null; return; }
+        _chargement = true;
+        _erreur = null;
+        try
+        {
+            var url = $"api/commerce/rapports/ventes-par-canal?du={_du:yyyy-MM-dd}&au={_au:yyyy-MM-dd}"
+                      + (_magasinId != Guid.Empty ? $"&magasinId={_magasinId}" : "");
+            var reponse = await Api.GetAsync<VentesParCanalDto>(url, "Impossible de charger le rapport.");
+            _rapport = reponse.Succes ? reponse.Donnees : null;
+            if (!reponse.Succes)
+                _erreur = reponse.Statut == System.Net.HttpStatusCode.Forbidden
+                    ? "Ce rapport est réservé aux profils qui voient la fin de journée."
+                    : reponse.Message;
+        }
+        finally
+        {
+            _chargement = false;
+        }
+    }
+
+    private string Montant(decimal m) => Devise.MontantCourt(m);
+}

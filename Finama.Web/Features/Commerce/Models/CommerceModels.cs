@@ -519,3 +519,20 @@ public class ImportHistoriqueDto
     public int NbErreurs { get; set; }
     public string? Details { get; set; }
 }
+
+// ─── Rapport : ventes par canal ───────────────────────────────────────────
+public record VentesCanalLigneDto(string Cle, string Canal, int NbVentes, decimal ChiffreAffaires, decimal Part,
+    int NbClientsAcheteurs, int NbClientsFichier, decimal PanierMoyen);
+
+public record VentesParCanalDto(DateOnly Du, DateOnly Au, string? Magasin, int NbVentes, decimal ChiffreAffaires,
+    decimal PartClientsIdentifies, List<VentesCanalLigneDto> Canaux);
+
+// ─── Rapport : entrées et sorties de stock ────────────────────────────────
+public record MouvementStockLigneDto(DateTime Date, string Magasin, string Article, string? Reference, int Type, string TypeLibelle, string Sens,
+    decimal Quantite, decimal CoutUnitaire, decimal Valeur, decimal StockApres, string? Detail, string? Par);
+
+public record MouvementStockTotalDto(int Type, string TypeLibelle, string Sens, int NbLignes, decimal Quantite, decimal Valeur);
+
+public record MouvementsStockDto(DateOnly Du, DateOnly Au, string? Magasin,
+    decimal QuantiteEntrees, decimal ValeurEntrees, decimal QuantiteSorties, decimal ValeurSorties,
+    List<MouvementStockTotalDto> Totaux, List<MouvementStockLigneDto> Lignes, bool Tronque);

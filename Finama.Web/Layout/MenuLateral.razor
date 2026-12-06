@@ -139,6 +139,10 @@ else if (Module == "COMMERCE")
                     <i class="bi bi-calendar-check nav-icon"></i>
                     <span>Fin de journée</span>
                 </NavLink>
+                <NavLink href="/commerce/ventes-par-canal" class="nav-item">
+                    <i class="bi bi-diagram-3 nav-icon"></i>
+                    <span>Ventes par canal</span>
+                </NavLink>
             </Authorized>
         </AuthorizeView>
     </div>
@@ -173,6 +177,14 @@ else if (Module == "COMMERCE")
             <i class="bi bi-boxes nav-icon"></i>
             <span>Niveaux de stock</span>
         </NavLink>
+        <AuthorizeView Policy="MouvementsStock" Context="mouvementsStock">
+            <Authorized>
+                <NavLink href="/commerce/mouvements-stock" class="nav-item">
+                    <i class="bi bi-arrow-left-right nav-icon"></i>
+                    <span>Entrées & sorties</span>
+                </NavLink>
+            </Authorized>
+        </AuthorizeView>
         <NavLink href="/commerce/inventaires" class="nav-item">
             <i class="bi bi-clipboard-check nav-icon"></i>
             <span>Inventaires</span>

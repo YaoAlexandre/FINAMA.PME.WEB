@@ -283,19 +283,28 @@
                             <option value="0">Correction</option>
                             <option value="1">Casse / perte</option>
                             <option value="2">Péremption</option>
+                            <option value="3">Testeur / marketing</option>
                         </select>
+                        @if (_motifAjustement == 3)
+                        {
+                            <div class="form-text @(_deltaAjustement > 0 ? "text-danger" : "")">
+                                @(_deltaAjustement > 0
+                                    ? "Un testeur ne peut que sortir du stock : indiquez une quantité négative (ex : -1)."
+                                    : "Le produit sort du stock à 0, sans compter comme une vente (testeur, cadeau client, échantillon…).")
+                            </div>
+                        }
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-bold small">Motif / commentaire *</label>
                         <textarea class="form-control" rows="2" @bind="_commentaireAjustement" @bind:event="oninput"
-                                  placeholder="Ex : casse, perte, correction de saisie..."></textarea>
+                                  placeholder="@(_motifAjustement == 3 ? "Ex : testeur boutique, cadeau à une cliente, influenceuse..." : "Ex : casse, perte, correction de saisie...")"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-light px-4" @onclick="FermerModalAjustement">Annuler</button>
                     <button type="button" class="btn btn-dark px-4 fw-bold" @onclick="ValiderAjustementStock"
-                            disabled="@(_enCoursValidation || _deltaAjustement == 0 || nouveauSolde < 0 || string.IsNullOrWhiteSpace(_commentaireAjustement))">
+                            disabled="@(_enCoursValidation || _deltaAjustement == 0 || nouveauSolde < 0 || string.IsNullOrWhiteSpace(_commentaireAjustement) || (_motifAjustement == 3 && _deltaAjustement > 0))">
                         @if (_enCoursValidation)
                         {
                             <span class="spinner-border spinner-border-sm me-1"></span>
@@ -608,7 +617,7 @@
                 ProduitId = _lotAjustement.ProduitId,
                 LotId = string.IsNullOrWhiteSpace(_lotAjustement.NumeroLot) ? null : (Guid?)_lotAjustement.Id,   // ligne "Sans lot" → pas de lot
                 Delta = _deltaAjustement,
-                Motif = _motifAjustement,   // 0 Correction, 1 Casse, 2 Péremption
+                Motif = _motifAjustement,   // 0 Correction, 1 Casse, 2 Péremption, 3 Testeur / marketing
                 Commentaire = _commentaireAjustement.Trim()
             };
 

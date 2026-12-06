@@ -45,6 +45,7 @@ public static class PolicesPermissions
             P("Caisse", "caisse.vendre");
             P("FinJournee", "caisse.finjournee");
             P("Stock", "stock.consulter", "stock.gerer");
+            P("MouvementsStock", "stock.gerer", "stock.inventaire", "caisse.finjournee");   // entrées et sorties de stock (valeurs au coût)
             o.AddPolicy("SuperAdmin", p => p.RequireRole("SuperAdmin"));
             o.AddPolicy("EquipeFinama", p => p.RequireRole("SuperAdmin", "Support"));
         });
