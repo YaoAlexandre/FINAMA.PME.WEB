@@ -142,7 +142,7 @@
 
             <div class="topbar-right d-flex align-items-center gap-3">
                 <span class="badge bg-secondary font-monospace d-none d-md-inline-block">
-                    Module : @(_moduleActif == "COMPTA" ? "Finance & Compta" : _moduleActif == "COMMERCE" ? "Commerce & Ventes" : _moduleActif == "VENTES" ? "Ventes & Devis" : _moduleActif == "ADMIN" ? "Administration" : _moduleActif == "DEPENSES" ? "Dépenses" : "Accueil")
+                    Module : @(_moduleActif == "COMPTA" ? "Finance & Compta" : _moduleActif == "COMMERCE" ? "Commerce & Ventes" : _moduleActif == "VENTES" ? "Ventes & Devis" : _moduleActif == "ADMIN" ? "Administration" : _moduleActif == "DEPENSES" ? "Dépenses & Budgets" : "Accueil")
                 </span>
                 <a href="/notifications" class="btn btn-sm btn-outline-secondary rounded-3" title="Notifications" aria-label="Notifications">
                     <i class="bi bi-bell"></i>
@@ -217,7 +217,7 @@
         "COMPTA" => ("Finance & Compta", "Écritures, factures, balance, tiers", "bi-wallet2", "bg-primary bg-opacity-25 text-primary"),
         "COMMERCE" => ("Commerce & Ventes", "Caisse, articles, stock, clients", "bi-cart3", "bg-success bg-opacity-25 text-success"),
         "VENTES" => ("Ventes & Devis", "Devis, pipeline, clients, factures", "bi-file-earmark-check", "bg-info bg-opacity-25 text-info"),
-        "DEPENSES" => ("Dépenses", "Demandes, validation, paiements", "bi-receipt-cutoff", "bg-primary bg-opacity-25 text-primary"),
+        "DEPENSES" => ("Dépenses & Budgets", "Demandes, validation, paiements, budgets", "bi-receipt-cutoff", "bg-primary bg-opacity-25 text-primary"),
         "ADMIN" => ("Administration", "Utilisateurs, entreprise, paramètres", "bi-gear", "bg-warning bg-opacity-25 text-warning"),
         _ => ("Choisir un module", "Accueil des modules", "bi-grid-3x3-gap", "bg-secondary bg-opacity-25 text-light")
     };

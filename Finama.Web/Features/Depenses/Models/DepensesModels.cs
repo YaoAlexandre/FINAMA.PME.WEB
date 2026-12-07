@@ -84,11 +84,11 @@ public record AnnulerDepenseRequest(string? Motif);
 public record CaisseOuverteDto(Guid SessionId, string Caisse, string Magasin, string Caissier, DateTime Ouverture, decimal EspecesDisponibles);
 
 public record BudgetCategorieDto(string Categorie, decimal? BudgetMensuel, string? CompteCharge, string CompteParDefaut,
-    decimal Engage, decimal Paye, decimal EnAttente, decimal? Reste, int? Pourcentage);
+    decimal Engage, decimal Paye, decimal EnAttente, decimal? Reste, int? Pourcentage, bool Personnalisee = false);
 
 public record BudgetsDepensesDto(int Annee, int Mois, List<BudgetCategorieDto> Categories, bool PeutRegler, bool LiaisonCompta);
 
-public record SaveCategorieDepenseRequest(string Categorie, decimal? BudgetMensuel, string? CompteCharge);
+public record SaveCategorieDepenseRequest(string Categorie, decimal? BudgetMensuel, string? CompteCharge, bool Supprimer = false);
 
 public static class FrequencesDepense
 {
