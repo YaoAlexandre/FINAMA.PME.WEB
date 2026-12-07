@@ -193,6 +193,65 @@ else if (Module == "COMMERCE")
         </Authorized>
     </AuthorizeView>
 }
+
+@* Raccourci vers l'espace Dépenses (option activée par entreprise) depuis les modules métier *@
+@if (AvecDepenses && Module is "COMPTA" or "VENTES" or "COMMERCE")
+{
+    <AuthorizeView Policy="Depenses" Context="depenses">
+        <Authorized>
+            <div class="nav-section">
+                <span class="nav-section-label">Raccourci</span>
+                <NavLink href="/depenses" class="nav-item">
+                    <i class="bi bi-receipt-cutoff nav-icon"></i>
+                    <span>Dépenses</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+}
+else if (Module == "DEPENSES")
+{
+    <!-- ESPACE DÉPENSES : chacun voit les entrées de son rôle (demander, valider, payer) -->
+    <div class="nav-section">
+        <span class="nav-section-label text-primary fw-bold">Dépenses</span>
+        <NavLink href="/depenses" class="nav-item" Match="NavLinkMatch.All">
+            <i class="bi bi-journal-text nav-icon"></i>
+            <span>Registre</span>
+        </NavLink>
+        <AuthorizeView Policy="DepensesDemander" Context="demander">
+            <Authorized>
+                <NavLink href="/depenses/nouvelle" class="nav-item">
+                    <i class="bi bi-plus-circle nav-icon"></i>
+                    <span>Nouvelle demande</span>
+                </NavLink>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+
+    <div class="nav-section">
+        <span class="nav-section-label">À traiter</span>
+        <AuthorizeView Policy="DepensesValider" Context="valider">
+            <Authorized>
+                <NavLink href="/depenses/a-valider" class="nav-item">
+                    <i class="bi bi-hourglass-split nav-icon"></i>
+                    <span>À valider</span>
+                </NavLink>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView Policy="DepensesPayer" Context="payer">
+            <Authorized>
+                <NavLink href="/depenses/a-payer" class="nav-item">
+                    <i class="bi bi-cash-stack nav-icon"></i>
+                    <span>À payer</span>
+                </NavLink>
+            </Authorized>
+        </AuthorizeView>
+        <NavLink href="/depenses/justificatifs" class="nav-item">
+            <i class="bi bi-paperclip nav-icon"></i>
+            <span>Justificatifs manquants</span>
+        </NavLink>
+    </div>
+}
 else if (Module == "ADMIN")
 {
     <!-- ESPACE PARAMÈTRES & ADMINISTRATION -->
@@ -281,4 +340,7 @@ else if (Module == "ADMIN")
 @code {
     /// <summary>Code du module affiché : COMPTA, VENTES, COMMERCE ou ADMIN.</summary>
     [Parameter, EditorRequired] public string Module { get; set; } = "";
+
+    /// <summary>Module optionnel « Dépenses » activé pour l'entreprise.</summary>
+    [Parameter] public bool AvecDepenses { get; set; }
 }

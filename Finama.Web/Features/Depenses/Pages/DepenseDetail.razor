@@ -1,0 +1,472 @@
+@page "/depenses/{Id:guid}"
+@attribute [Authorize(Policy = "Depenses")]
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject NavigationManager Nav
+@inject DeviseEntreprise Devise
+@inject ExportService Export
+
+<div class="mb-3">
+    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Registre des dépenses</a>
+</div>
+
+@if (_d is null)
+{
+    <div class="text-center py-5">
+        @if (_erreur is null) { <span class="spinner-border text-primary"></span> }
+        else { <div class="text-muted">@_erreur</div> }
+    </div>
+}
+else
+{
+    var r = _d.Resume;
+    var a = _d.Actions;
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <div class="small text-muted font-monospace">@r.Numero</div>
+            <h4 class="fw-bold mb-1">@r.Objet</h4>
+            <PastilleDepense Ligne="r" />
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (a.Decider)
+            {
+                <button class="btn btn-success" @onclick='() => OuvrirDecision("valider")'><i class="bi bi-check-lg me-1"></i>Valider</button>
+                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("modifier")'>À modifier</button>
+                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("reporter")'>Reporter</button>
+                <button class="btn btn-outline-danger" @onclick='() => OuvrirDecision("refuser")'>Refuser</button>
+            }
+            @if (a.Payer)
+            {
+                <button class="btn btn-primary" @onclick="OuvrirPaiement"><i class="bi bi-cash-coin me-1"></i>Enregistrer un paiement</button>
+            }
+            @if (a.Modifier)
+            {
+                <button class="btn btn-light" @onclick="() => _formulaire = true"><i class="bi bi-pencil me-1"></i>Modifier</button>
+            }
+            @if (a.Annuler)
+            {
+                <button class="btn btn-light text-danger" @onclick="() => _annulation = true"><i class="bi bi-x-circle me-1"></i>Annuler</button>
+            }
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            @* Le bon *@
+            <div class="card border-0 shadow-sm rounded-3 mb-3">
+                <div class="card-body">
+                    <div class="row g-3 small">
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Montant demandé</div>
+                            <div class="fw-bold font-monospace fs-6">@Devise.MontantCourt(r.MontantEstime)</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Montant autorisé</div>
+                            <div class="fw-bold font-monospace fs-6">@(r.MontantAutorise is { } m ? Devise.MontantCourt(m) : "—")</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Payé / reste</div>
+                            <div class="fw-bold font-monospace fs-6">@r.MontantPaye.ToString("N0") <span class="text-muted fw-normal">/ @r.Solde.ToString("N0")</span></div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Catégorie</div>
+                            <div>@(r.Categorie ?? "—")</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Fournisseur / bénéficiaire</div>
+                            <div>@(r.Beneficiaire ?? "—")</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Nécessaire pour le</div>
+                            <div class="@(r.EnRetard ? "text-danger fw-semibold" : "")">@(r.DateBesoin?.ToString("dd/MM/yyyy") ?? "—")</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-muted">Demandé par</div>
+                            <div>@r.DemandeurNom <span class="text-muted">le @r.DateDemande.ToLocalTime().ToString("dd/MM/yyyy")</span></div>
+                        </div>
+                        @if (_d.DecideurNom is not null)
+                        {
+                            <div class="col-6 col-md-8">
+                                <div class="text-muted">Décision</div>
+                                <div>@_d.DecideurNom <span class="text-muted">le @_d.DateDecision?.ToLocalTime().ToString("dd/MM/yyyy")</span></div>
+                                @if (!string.IsNullOrWhiteSpace(_d.CommentaireDecision))
+                                {
+                                    <div class="fst-italic text-muted">« @_d.CommentaireDecision »</div>
+                                }
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_d.Description))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Détails</div>
+                                <div style="white-space: pre-line;">@_d.Description</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* Paiements *@
+            <div class="card border-0 shadow-sm rounded-3 mb-3">
+                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-cash-stack text-primary me-2"></i>Paiements</span></div>
+                <div class="card-body pt-0">
+                    @if (_d.Paiements.Count == 0)
+                    {
+                        <div class="small text-muted">Aucun paiement pour l'instant.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var p in _d.Paiements)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2" @key="p.Id">
+                                    <div>
+                                        <div><strong class="font-monospace">@Devise.MontantCourt(p.Montant)</strong> · @p.ModeLibelle @(p.Reference is null ? "" : $"· réf. {p.Reference}")</div>
+                                        <div class="text-muted">@p.DatePaiement.ToString("dd/MM/yyyy") · par @p.SaisiParNom @(p.Note is null ? "" : $"· {p.Note}")</div>
+                                    </div>
+                                    @if (a.SupprimerPaiement)
+                                    {
+                                        <button class="btn btn-sm btn-light text-muted" title="Supprimer ce paiement (erreur de saisie)" @onclick="() => SupprimerPaiement(p)" disabled="@_enCours">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            @* Justificatifs *@
+            <div class="card border-0 shadow-sm rounded-3 mb-3">
+                <div class="card-header bg-transparent border-0 fw-bold pt-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-paperclip text-primary me-2"></i>Justificatifs</span>
+                    @if (r.JustificatifManquant)
+                    {
+                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-normal">Facture ou reçu à joindre</span>
+                    }
+                </div>
+                <div class="card-body pt-0">
+                    @if (_d.Pieces.Count == 0)
+                    {
+                        <div class="small text-muted mb-2">Aucune pièce jointe.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small mb-2">
+                            @foreach (var p in _d.Pieces)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2" @key="p.Id">
+                                    <button class="btn btn-link p-0 text-start text-decoration-none small" @onclick="() => Voir(p)">
+                                        <i class="bi @(p.TypeMime.StartsWith("image/") ? "bi-image" : "bi-file-earmark-pdf") me-1"></i>
+                                        <strong>@p.TypeLibelle</strong> · @p.NomFichier
+                                        <span class="text-muted">· @(p.Taille / 1024) Ko · @p.AjouteParNom</span>
+                                    </button>
+                                    @if (a.AjouterPiece)
+                                    {
+                                        <button class="btn btn-sm btn-light text-muted" title="Retirer cette pièce" @onclick="() => SupprimerPiece(p)" disabled="@_enCours">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (a.AjouterPiece)
+                    {
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <select class="form-select form-select-sm" style="max-width: 200px;" @bind="_typePiece">
+                                @foreach (var (v, l) in TypesPieceDepense.Tous)
+                                {
+                                    <option value="@v">@l</option>
+                                }
+                            </select>
+                            <label class="btn btn-sm btn-outline-primary mb-0 @(_envoiPiece ? "disabled" : "")">
+                                @if (_envoiPiece) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                else { <i class="bi bi-camera me-1"></i> }
+                                Photo ou PDF
+                                <InputFile class="d-none" accept="image/*,application/pdf" OnChange="AjouterPiece" disabled="@_envoiPiece" />
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Historique *@
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-clock-history text-primary me-2"></i>Historique</span></div>
+                <div class="card-body pt-0">
+                    <ul class="list-unstyled small mb-0 historique-depense">
+                        @foreach (var e in _d.Historique)
+                        {
+                            <li class="mb-3">
+                                <div class="fw-semibold">@e.Action</div>
+                                <div class="text-muted">@e.Par · @e.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                @if (!string.IsNullOrWhiteSpace(e.Commentaire))
+                                {
+                                    <div>@e.Commentaire</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* DÉCISION *@
+    @if (_decision is not null)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light">
+                        <h5 class="modal-title fw-bold">@TitreDecision</h5>
+                        <button class="btn-close" @onclick="() => _decision = null" disabled="@_enCours"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (_decision == "valider")
+                        {
+                            <label class="form-label small fw-bold">Montant autorisé (@Devise.Symbole)</label>
+                            <input type="number" min="0" step="1" class="form-control font-monospace mb-1" @bind="_montantAutorise" />
+                            <div class="small text-muted mb-3">Demandé : @Devise.MontantCourt(r.MontantEstime). Vous pouvez autoriser moins.</div>
+                        }
+                        <label class="form-label small fw-bold">
+                            @(_decision switch { "refuser" => "Motif du refus *", "modifier" => "Ce qu'il faut modifier *", _ => "Commentaire (facultatif)" })
+                        </label>
+                        <textarea class="form-control" rows="3" maxlength="500" @bind="_commentaire" @bind:event="oninput"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-light" @onclick="() => _decision = null" disabled="@_enCours">Retour</button>
+                        <button class="btn @(_decision == "refuser" ? "btn-danger" : _decision == "valider" ? "btn-success" : "btn-primary") fw-bold"
+                                @onclick="Decider" disabled="@(_enCours || (_decision is "refuser" or "modifier" && string.IsNullOrWhiteSpace(_commentaire)))">
+                            @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                            Confirmer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* PAIEMENT *@
+    @if (_paiement)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light">
+                        <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin text-primary me-2"></i>Paiement de @r.Numero</h5>
+                        <button class="btn-close" @onclick="() => _paiement = false" disabled="@_enCours"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="small text-muted mb-3">Reste à payer : <strong class="font-monospace">@Devise.MontantCourt(r.Solde)</strong> (acompte possible)</div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Montant *</label>
+                                <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_montantPaye" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Date</label>
+                                <input type="date" class="form-control" @bind="_datePaiement" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Mode</label>
+                                <select class="form-select" @bind="_mode">
+                                    @foreach (var (v, l) in ModesPaiementDepense.Tous)
+                                    {
+                                        <option value="@v">@l</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Référence</label>
+                                <input class="form-control" maxlength="100" placeholder="N° transaction, chèque…" @bind="_reference" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Note</label>
+                                <input class="form-control" maxlength="300" @bind="_note" />
+                            </div>
+                        </div>
+                        <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>Pensez à joindre ensuite la facture ou le reçu.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-light" @onclick="() => _paiement = false" disabled="@_enCours">Retour</button>
+                        <button class="btn btn-primary fw-bold" @onclick="Payer" disabled="@(_enCours || _montantPaye <= 0)">
+                            @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                            Enregistrer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* ANNULATION *@
+    @if (_annulation)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>Annuler la demande @r.Numero ?</h5>
+                        <button class="btn-close" @onclick="() => _annulation = false" disabled="@_enCours"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small">La demande reste dans le registre avec le statut « Annulée ».</p>
+                        <label class="form-label small fw-bold">Motif (facultatif)</label>
+                        <input class="form-control" maxlength="500" @bind="_commentaire" />
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-light" @onclick="() => _annulation = false" disabled="@_enCours">Retour</button>
+                        <button class="btn btn-danger fw-bold" @onclick="Annuler" disabled="@_enCours">Annuler la demande</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* APERÇU D'UNE PHOTO *@
+    @if (_apercu is not null)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.6);" @onclick="() => _apercu = null">
+            <div class="modal-dialog modal-dialog-centered modal-xl">
+                <div class="modal-content border-0 bg-transparent">
+                    <img src="@_apercu" class="img-fluid rounded-3 mx-auto d-block" style="max-height: 85vh;" alt="Justificatif" />
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_formulaire)
+    {
+        <FormulaireDepense Id="r.Id" Numero="@r.Numero" Initial="Initial()" OnFerme="() => _formulaire = false" OnEnregistre="Modifie" />
+    }
+}
+
+<style>
+    .historique-depense li { border-left: 2px solid var(--bs-primary-border-subtle); padding-left: .75rem; }
+</style>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private DepenseDetailDto? _d;
+    private string? _erreur;
+    private bool _enCours, _envoiPiece, _formulaire, _paiement, _annulation;
+    private string? _decision, _commentaire, _reference, _note, _apercu;
+    private decimal? _montantAutorise;
+    private decimal _montantPaye;
+    private DateTime _datePaiement = DateTime.Today;
+    private int _mode, _typePiece;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Devise.ChargerAsync();
+        var r = await Api.DetailAsync(Id);
+        if (r.Succes) _d = r.Donnees;
+        else _erreur = r.Message;
+        if (_d is not null) _typePiece = TypePieceParDefaut(_d);
+    }
+
+    /// <summary>25000,00 → 25000 dans les champs de saisie (les centimes éventuels sont gardés).</summary>
+    private static decimal SansZeros(decimal m) => m / 1.000000000000000000000000000000000m;
+
+    private static int TypePieceParDefaut(DepenseDetailDto d)
+        => d.Resume.Statut is StatutDepense.Payee or StatutDepense.PartiellementPayee ? 1 : 0;   // Facture après paiement, sinon Devis
+
+    private string TitreDecision => _decision switch
+    {
+        "valider" => "Valider la dépense",
+        "refuser" => "Refuser la dépense",
+        "modifier" => "Demander une modification",
+        _ => "Reporter la dépense"
+    };
+
+    private void OuvrirDecision(string decision)
+    {
+        _decision = decision;
+        _commentaire = null;
+        _montantAutorise = SansZeros(_d!.Resume.MontantEstime);
+    }
+
+    private void OuvrirPaiement()
+    {
+        _montantPaye = SansZeros(_d!.Resume.Solde);
+        _datePaiement = DateTime.Today;
+        _mode = 0;
+        _reference = _note = null;
+        _paiement = true;
+    }
+
+    private SaveDepenseRequest Initial() => new()
+    {
+        Objet = _d!.Resume.Objet, Categorie = _d.Resume.Categorie, Beneficiaire = _d.Resume.Beneficiaire,
+        Description = _d.Description, MontantEstime = SansZeros(_d.Resume.MontantEstime), DateBesoin = _d.Resume.DateBesoin
+    };
+
+    private async Task Executer(Func<Task<Finama.Web.Core.Http.ResultatApi<DepenseDetailDto>>> action, string succes)
+    {
+        _enCours = true;
+        try
+        {
+            var r = await action();
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense"); return; }
+            _d = r.Donnees;
+            _typePiece = TypePieceParDefaut(_d);
+            _decision = null;
+            _paiement = _annulation = false;
+            Notif.Succes(succes);
+        }
+        finally { _enCours = false; }
+    }
+
+    private Task Decider()
+        => Executer(() => Api.DeciderAsync(Id, new DecisionDepenseRequest(_decision!, _decision == "valider" ? _montantAutorise : null, _commentaire)),
+            "Décision enregistrée.");
+
+    private Task Payer()
+        => Executer(() => Api.PayerAsync(Id, new PaiementDepenseRequest(_datePaiement, _montantPaye, _mode, _reference, _note)), "Paiement enregistré.");
+
+    private Task Annuler() => Executer(() => Api.AnnulerAsync(Id, _commentaire), "Demande annulée.");
+
+    private Task SupprimerPaiement(PaiementDepenseDto p) => Executer(() => Api.SupprimerPaiementAsync(Id, p.Id), "Paiement supprimé.");
+
+    private Task SupprimerPiece(PieceDepenseDto p) => Executer(() => Api.SupprimerPieceAsync(Id, p.Id), "Pièce retirée.");
+
+    private async Task AjouterPiece(InputFileChangeEventArgs e)
+    {
+        _envoiPiece = true;
+        try
+        {
+            var r = await Api.AjouterPieceAsync(Id, e.File, _typePiece);
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Justificatif"); return; }
+            _d = r.Donnees;
+            Notif.Succes("Justificatif ajouté.");
+        }
+        finally { _envoiPiece = false; }
+    }
+
+    private async Task Voir(PieceDepenseDto p)
+    {
+        if (p.TypeMime.StartsWith("image/"))
+        {
+            var r = await Api.PieceAsync(Id, p.Id);
+            if (r.Succes && r.Donnees is { } octets) _apercu = $"data:{p.TypeMime};base64,{Convert.ToBase64String(octets)}";
+            else Notif.Erreur(r.Message, "Justificatif");
+            return;
+        }
+        var erreur = await Export.TelechargerAsync(Api.UrlPiece(Id, p.Id), p.NomFichier);
+        if (erreur is not null) Notif.Erreur(erreur, "Justificatif");
+    }
+
+    private void Modifie(DepenseDetailDto d)
+    {
+        _d = d;
+        _formulaire = false;
+    }
+}

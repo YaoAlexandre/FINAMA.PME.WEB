@@ -1,0 +1,276 @@
+@page "/depenses"
+@page "/depenses/{Vue}"
+@attribute [Authorize(Policy = "Depenses")]
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject NavigationManager Nav
+@inject DeviseEntreprise Devise
+@inject PermissionsWeb Permissions
+@inject Finama.Web.Features.TableauBord.Services.ModulesService Modules
+
+@if (_inactif)
+{
+    <div class="alert alert-info border-0 d-flex gap-2 align-items-start mt-3">
+        <i class="bi bi-lock fs-5"></i>
+        <div>
+            <strong>Le module Dépenses n'est pas activé pour votre entreprise.</strong>
+            C'est une option payante, en plus de votre abonnement (demandes de dépense, accord de la direction, paiements et justificatifs). Contactez l'équipe Finama pour l'ajouter.
+        </div>
+    </div>
+    return;
+}
+
+@* Registre des dépenses : chaque demande a un numéro (BD-2026-001), passe par la direction, puis est payée
+   (en une ou plusieurs fois) avec ses justificatifs. Rien n'est supprimé : refus, reports et annulations restent visibles. *@
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-wallet2 text-primary me-2"></i>Dépenses</h3>
+        <p class="text-muted small mb-0">Demande, accord de la direction, paiement et justificatifs</p>
+    </div>
+    @if (_peutDemander)
+    {
+        <button class="btn btn-primary" @onclick="() => _formulaire = true"><i class="bi bi-plus-lg me-1"></i>Nouvelle dépense</button>
+    }
+</div>
+
+@if (_registre is { } reg)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <button class="card border-0 shadow-sm rounded-3 h-100 w-100 text-start carte-kpi @(_onglet == "valider" ? "active" : "")" @onclick='() => _onglet = "valider"'>
+                <div class="card-body py-3">
+                    <div class="small text-muted"><i class="bi bi-hourglass-split text-warning me-1"></i>À valider</div>
+                    <div class="fs-4 fw-bold">@reg.NbAValider</div>
+                    <div class="small text-muted font-monospace">@Devise.MontantCourt(reg.MontantAValider)</div>
+                </div>
+            </button>
+        </div>
+        <div class="col-6 col-lg-3">
+            <button class="card border-0 shadow-sm rounded-3 h-100 w-100 text-start carte-kpi @(_onglet == "payer" ? "active" : "")" @onclick='() => _onglet = "payer"'>
+                <div class="card-body py-3">
+                    <div class="small text-muted"><i class="bi bi-cash-stack text-primary me-1"></i>À payer</div>
+                    <div class="fs-4 fw-bold">@reg.NbAPayer</div>
+                    <div class="small text-muted font-monospace">reste @Devise.MontantCourt(reg.SoldeAPayer)</div>
+                </div>
+            </button>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body py-3">
+                    <div class="small text-muted"><i class="bi bi-check2-circle text-success me-1"></i>Payé ce mois</div>
+                    <div class="fs-4 fw-bold font-monospace">@reg.PayeCeMois.ToString("N0")</div>
+                    <div class="small text-muted">@Devise.Symbole</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <button class="card border-0 shadow-sm rounded-3 h-100 w-100 text-start carte-kpi @(_onglet == "justificatifs" ? "active" : "")" @onclick='() => _onglet = "justificatifs"'>
+                <div class="card-body py-3">
+                    <div class="small text-muted"><i class="bi bi-paperclip text-danger me-1"></i>Justificatifs manquants</div>
+                    <div class="fs-4 fw-bold">@reg.NbJustificatifsManquants</div>
+                    <div class="small text-muted">facture ou reçu à joindre</div>
+                </div>
+            </button>
+        </div>
+    </div>
+}
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var (code, libelle) in Onglets)
+            {
+                <button class="btn btn-sm rounded-pill @(_onglet == code ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => _onglet = code">@libelle</button>
+            }
+        </div>
+        <input class="form-control form-control-sm ms-lg-auto" style="max-width: 240px;" placeholder="N°, objet, fournisseur…" @bind="_recherche" @bind:event="oninput" />
+    </div>
+    <div class="card-footer bg-transparent border-0 pt-0 d-flex flex-wrap gap-2 align-items-center small">
+        <span class="text-muted">Période</span>
+        <input type="date" class="form-control form-control-sm" style="max-width: 150px;" @bind="_du" @bind:after="Charger" />
+        <span class="text-muted">au</span>
+        <input type="date" class="form-control form-control-sm" style="max-width: 150px;" @bind="_au" @bind:after="Charger" />
+        <span class="text-muted d-none d-md-inline">(les demandes en cours restent toujours affichées)</span>
+        <div class="ms-auto">
+            <BoutonExportExcel Url="@DepensesService.UrlExport(_du, _au)" NomFichier="@($"Depenses_{_du:yyyy-MM}.xlsx")" Libelle="Registre" Classe="btn-sm btn-outline-success" />
+        </div>
+    </div>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><span class="spinner-border text-primary"></span></div>
+}
+else if (!Affichees.Any())
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-wallet fs-1 d-block mb-2 opacity-50"></i>
+        Aucune dépense dans cette vue.
+        @if (_peutDemander && _registre?.Lignes.Count == 0)
+        {
+            <div class="small mt-2">Cliquez sur « Nouvelle dépense » pour faire une première demande.</div>
+        }
+    </div>
+}
+else
+{
+    @* Ordinateur : tableau *@
+    <div class="card border-0 shadow-sm rounded-3 d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>N°</th><th>Date</th><th>Objet</th><th>Demandé par</th>
+                        <th class="text-end">Montant</th><th class="text-end">Payé</th><th>Statut</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Affichees)
+                    {
+                        <tr role="button" @key="d.Id" @onclick="() => Ouvrir(d.Id)">
+                            <td class="font-monospace text-nowrap">@d.Numero</td>
+                            <td class="text-nowrap">@d.DateDemande.ToLocalTime().ToString("dd/MM/yy")</td>
+                            <td>
+                                <div class="fw-semibold">@d.Objet</div>
+                                <div class="text-muted">@(string.Join(" · ", new[] { d.Categorie, d.Beneficiaire }.Where(x => !string.IsNullOrWhiteSpace(x))))</div>
+                            </td>
+                            <td>@d.DemandeurNom</td>
+                            <td class="text-end font-monospace text-nowrap">@((d.MontantAutorise ?? d.MontantEstime).ToString("N0"))</td>
+                            <td class="text-end font-monospace text-nowrap">@(d.MontantPaye > 0 ? d.MontantPaye.ToString("N0") : "")</td>
+                            <td><PastilleDepense Ligne="d" /></td>
+                            <td class="text-end"><i class="bi bi-chevron-right text-muted"></i></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* Téléphone : cartes *@
+    <div class="d-md-none d-flex flex-column gap-2">
+        @foreach (var d in Affichees)
+        {
+            <div class="card border-0 shadow-sm rounded-3" role="button" @key="d.Id" @onclick="() => Ouvrir(d.Id)">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="fw-semibold">@d.Objet</div>
+                        <span class="font-monospace fw-bold text-nowrap">@Devise.MontantCourt(d.MontantAutorise ?? d.MontantEstime)</span>
+                    </div>
+                    <div class="small text-muted mb-1">
+                        <span class="font-monospace">@d.Numero</span> · @d.DateDemande.ToLocalTime().ToString("dd/MM") · @d.DemandeurNom
+                    </div>
+                    <PastilleDepense Ligne="d" />
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (_formulaire)
+{
+    <FormulaireDepense Categories="@(_registre?.Categories ?? [])" OnFerme="FermerFormulaire" OnEnregistre="Cree" />
+}
+
+<style>
+    .carte-kpi { transition: box-shadow .15s; }
+    .carte-kpi.active { box-shadow: 0 0 0 2px var(--bs-primary-border-subtle) !important; }
+</style>
+
+@code {
+    private static readonly (string Code, string Libelle)[] Onglets =
+        [("cours", "En cours"), ("valider", "À valider"), ("payer", "À payer"), ("payees", "Payées"), ("justificatifs", "Sans justificatif"), ("closes", "Refusées / annulées"), ("toutes", "Toutes")];
+
+    private RegistreDepensesDto? _registre;
+    private bool _chargement = true;
+    private bool _inactif;
+    private bool _formulaire;
+    private bool _peutDemander;
+    private string _onglet = "cours";
+    private string _recherche = "";
+    private DateTime _du = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime _au = DateTime.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var modules = await Modules.ChargerAsync();
+        if (!modules.Depenses && !modules.SansEntreprise) { _inactif = true; _chargement = false; return; }
+
+        await Devise.ChargerAsync();
+        try { await Permissions.ChargerAsync(); _peutDemander = Permissions.A("depenses.demander"); } catch { }
+        await Charger();
+        // Direction : sans vue demandée, on arrive directement sur ce qui attend sa décision
+        if (Vue is not null) return;
+        if (_registre is { NbAValider: > 0 } r && Permissions.A("depenses.valider")) _onglet = "valider";
+        else if (_registre is { NbAPayer: > 0 } && Permissions.A("depenses.payer")) _onglet = "payer";
+    }
+
+    private async Task Charger()
+    {
+        _chargement = true;
+        var r = await Api.RegistreAsync(_du, _au);
+        if (r.Succes) _registre = r.Donnees;
+        else Notif.Erreur(r.Message, "Dépenses");
+        _chargement = false;
+    }
+
+    private IEnumerable<DepenseResumeDto> Affichees
+    {
+        get
+        {
+            IEnumerable<DepenseResumeDto> l = _registre?.Lignes ?? [];
+            l = _onglet switch
+            {
+                "cours" => l.Where(d => d.Statut is StatutDepense.AValider or StatutDepense.AModifier or StatutDepense.APayer or StatutDepense.PartiellementPayee or StatutDepense.Reportee),
+                "valider" => l.Where(d => d.Statut == StatutDepense.AValider),
+                "payer" => l.Where(d => d.Statut is StatutDepense.APayer or StatutDepense.PartiellementPayee),
+                "payees" => l.Where(d => d.Statut == StatutDepense.Payee),
+                "justificatifs" => l.Where(d => d.JustificatifManquant),
+                "closes" => l.Where(d => d.Statut is StatutDepense.Refusee or StatutDepense.Annulee),
+                _ => l
+            };
+            if (!string.IsNullOrWhiteSpace(_recherche))
+            {
+                var t = _recherche.Trim();
+                l = l.Where(d => d.Numero.Contains(t, StringComparison.OrdinalIgnoreCase)
+                                 || d.Objet.Contains(t, StringComparison.OrdinalIgnoreCase)
+                                 || (d.Beneficiaire?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
+                                 || (d.Categorie?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
+                                 || d.DemandeurNom.Contains(t, StringComparison.OrdinalIgnoreCase));
+            }
+            return l;
+        }
+    }
+
+    private void Ouvrir(Guid id) => Nav.NavigateTo($"/depenses/{id}");
+
+    /// <summary>Vue choisie dans le menu : a-valider, a-payer, justificatifs ou nouvelle (ouvre le formulaire).</summary>
+    [Parameter] public string? Vue { get; set; }
+    private string? _vuePrecedente;
+
+    protected override void OnParametersSet()
+    {
+        if (_inactif) return;
+        switch (Vue?.ToLowerInvariant())
+        {
+            case "a-valider": _onglet = "valider"; break;
+            case "a-payer": _onglet = "payer"; break;
+            case "justificatifs": _onglet = "justificatifs"; break;
+            case "nouvelle": _formulaire = _peutDemander; break;
+            case null when _vuePrecedente is not null: _onglet = "cours"; break;   // retour au registre depuis une vue
+        }
+        _vuePrecedente = Vue;
+    }
+
+    private void FermerFormulaire()
+    {
+        _formulaire = false;
+        if (string.Equals(Vue, "nouvelle", StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo("/depenses");
+    }
+
+    private void Cree(DepenseDetailDto d)
+    {
+        _formulaire = false;
+        Nav.NavigateTo($"/depenses/{d.Resume.Id}");
+    }
+}

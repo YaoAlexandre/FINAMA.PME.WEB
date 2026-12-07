@@ -434,6 +434,20 @@
                                 </div>
                             </div>
                         }
+                        @* Modules annoncés : visibles mais pas encore activables *@
+                        @foreach (var m in ModulesAVenir)
+                        {
+                            <div class="d-flex align-items-start gap-3 p-3 mb-2 rounded border bg-body-tertiary opacity-75" style="border-style: dashed !important;" title="Pas encore disponible">
+                                <i class="bi @m.Icone fs-4 text-muted"></i>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-muted">@m.Libelle <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">Bientôt disponible · option payante</span></div>
+                                    <div class="small text-muted">@m.Description</div>
+                                </div>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" disabled aria-label="Pas encore disponible" />
+                                </div>
+                            </div>
+                        }
                         <div class="small text-muted mt-2">
                             <i class="bi bi-info-circle me-1"></i>Effet immédiat : les menus et les accès de l'entreprise s'adaptent dès la prochaine page chargée.
                             Les données d'un module désactivé sont conservées.
@@ -442,7 +456,7 @@
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button class="btn btn-light" @onclick="() => tenantModules = null" disabled="@modulesBusy">Annuler</button>
-                    <button class="btn btn-success" @onclick="EnregistrerModules" disabled="@(modulesBusy || modulesChargement || modulesChoisis == 0)">
+                    <button class="btn btn-success" @onclick="EnregistrerModules" disabled="@(modulesBusy || modulesChargement || (modulesChoisis & 7) == 0)">
                         @if (modulesBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Enregistrer
                     </button>
@@ -584,6 +598,13 @@
         (1, "Finance & Compta", "Écritures, factures, tiers, balance, grand livre, états SYSCOHADA", "bi-wallet2"),
         (2, "Ventes & Devis", "Devis, pipeline, clients, factures de vente", "bi-file-earmark-check"),
         (4, "Commerce & Ventes", "Caisse, articles, stocks, inventaires, fidélité", "bi-cart3"),
+        (8, "Dépenses (option payante)", "Demandes de dépense, accord de la direction, paiements, justificatifs", "bi-receipt-cutoff"),
+    ];
+
+    /// <summary>Modules en préparation : affichés grisés, non activables.</summary>
+    private static readonly (string Libelle, string Description, string Icone)[] ModulesAVenir =
+    [
+        ("Gestion de la production", "Recettes et composants, ordres de fabrication, transformation des matières premières en produits finis, coût de revient", "bi-gear-wide-connected"),
     ];
 
     // ─── Supprimer ───
@@ -662,7 +683,7 @@
 
     private async Task EnregistrerModules()
     {
-        if (tenantModules is null || modulesChoisis == 0) return;
+        if (tenantModules is null || (modulesChoisis & 7) == 0) return;
         modulesBusy = true;
         try
         {

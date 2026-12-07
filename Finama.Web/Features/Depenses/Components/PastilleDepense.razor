@@ -1,0 +1,20 @@
+@* Statut du bon + signaux (retard, justificatif manquant). *@
+<span class="d-inline-flex flex-wrap gap-1 align-items-center">
+    <span class="badge rounded-pill @StatutDepense.Classe(Ligne.Statut)">@Ligne.StatutLibelle</span>
+    @if (Ligne.Statut == StatutDepense.PartiellementPayee)
+    {
+        <span class="small text-muted text-nowrap">reste @Ligne.Solde.ToString("N0")</span>
+    }
+    @if (Ligne.EnRetard)
+    {
+        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis" title="Date de besoin dépassée"><i class="bi bi-alarm"></i></span>
+    }
+    @if (Ligne.JustificatifManquant)
+    {
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis" title="Facture ou reçu à joindre"><i class="bi bi-paperclip"></i></span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public DepenseResumeDto Ligne { get; set; } = default!;
+}

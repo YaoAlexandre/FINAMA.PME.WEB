@@ -226,6 +226,7 @@
     private bool _peutCompta;     // module Finance & Compta ouvert à l'entreprise
     private bool _peutDevis;      // module Gestion commerciale ouvert + rôle Commercial
     private bool _peutAdmin;
+    private bool _peutDepenses;   // module optionnel Dépenses ouvert + au moins un droit Dépenses
     private bool _estSuperAdmin;
     private bool _estEquipe;
 
@@ -248,6 +249,7 @@
         _peutSaisie = (await Auth.AuthorizeAsync(utilisateur, "Saisie")).Succeeded;
         _peutCommerce = (await Auth.AuthorizeAsync(utilisateur, "Commercial")).Succeeded;
         _peutAdmin = (await Auth.AuthorizeAsync(utilisateur, "AdminTenant")).Succeeded;
+        _peutDepenses = (await Auth.AuthorizeAsync(utilisateur, "Depenses")).Succeeded;
         _estSuperAdmin = utilisateur.IsInRole("SuperAdmin");
         _estEquipe = _estSuperAdmin || utilisateur.IsInRole("Support");
 
@@ -258,12 +260,13 @@
         _peutSaisie &= modules.Comptabilite;
         _peutCommerce = roleCommercial && modules.Commerce;
         _peutDevis = roleCommercial && modules.GestionCommerciale;
+        _peutDepenses &= modules.Depenses;
 
         // Compte plateforme (SuperAdmin hors mode support) : seule l'administration de la plateforme le concerne.
         // En mode support, le SuperAdmin voit les modules du client, comme le client.
         if (modules.SansEntreprise)
         {
-            _peutCompta = _peutSaisie = _peutCommerce = _peutDevis = false;
+            _peutCompta = _peutSaisie = _peutCommerce = _peutDevis = _peutDepenses = false;
         }
 
         // La synthèse commerce est facultative : si elle échoue, la page reste utilisable.
@@ -288,6 +291,9 @@
 
         if (_peutCompta)
             d.Add(new("COMPTA", "Vue d'ensemble comptable", "/", "bi-speedometer2", "tableau de bord accueil synthèse"));
+
+        if (_peutDepenses)
+            d.Add(new("DEPENSES", "Registre des dépenses", "/depenses", "bi-receipt-cutoff", "dépenses demande achat paiement justificatif bon validation"));
 
         if (_peutSaisie)
         {
@@ -438,6 +444,17 @@
                 "bi-cart3", "bg-success bg-opacity-10 text-success", "btn-success", actions, puces));
         }
 
+        // Dépenses (module optionnel)
+        if (_peutDepenses)
+        {
+            cartes.Add(new("DEPENSES", "Dépenses", "Demandes, accord de la direction, paiements et justificatifs",
+                "bi-receipt-cutoff", "bg-primary bg-opacity-10 text-primary", "btn-primary",
+                new List<ActionRapide>
+                {
+                    new("Registre des dépenses", "/depenses", "bi-wallet2", true)
+                }, new()));
+        }
+
         // Administration
         if (_peutAdmin || _estEquipe)
         {
@@ -569,6 +586,7 @@
             "COMMERCE" => "/commerce/produits",
             "VENTES" => "/ventes",
             "ADMIN" => "/entreprise",
+            "DEPENSES" => "/depenses",
             _ => "/"
         };
 
@@ -585,6 +603,7 @@
         "COMMERCE" => "Commerce & Ventes",
         "VENTES" => "Ventes & Devis",
         "ADMIN" => "Administration",
+        "DEPENSES" => "Dépenses",
         _ => code
     };
 

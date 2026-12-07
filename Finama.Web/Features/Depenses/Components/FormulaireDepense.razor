@@ -1,0 +1,108 @@
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject DeviseEntreprise Devise
+
+@* Demande de dépense : création ou modification (toute modification repart chez la direction). *@
+
+<div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-wallet2 text-primary me-2"></i>@(Id is null ? "Nouvelle demande de dépense" : $"Modifier la demande {Numero}")
+                </h5>
+                <button class="btn-close" @onclick="Fermer" disabled="@_enCours"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Objet de la dépense *</label>
+                        <input class="form-control" maxlength="200" placeholder="Ex. : achat de 200 bocaux en verre" @bind="_f.Objet" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Catégorie</label>
+                        <input class="form-control" list="categories-depense" maxlength="60" placeholder="Choisir ou saisir" @bind="_f.Categorie" />
+                        <datalist id="categories-depense">
+                            @foreach (var c in Categories)
+                            {
+                                <option value="@c"></option>
+                            }
+                        </datalist>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Fournisseur / bénéficiaire</label>
+                        <input class="form-control" maxlength="150" placeholder="Ex. : Verrerie du Plateau" @bind="_f.Beneficiaire" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Montant estimé (@Devise.Symbole) *</label>
+                        <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.MontantEstime" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Nécessaire pour le</label>
+                        <input type="date" class="form-control" @bind="_f.DateBesoin" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Détails / justification</label>
+                        <textarea class="form-control" rows="3" maxlength="1000" placeholder="Pourquoi cette dépense, quantités, conditions…" @bind="_f.Description"></textarea>
+                    </div>
+                </div>
+                @if (Id is not null)
+                {
+                    <div class="alert alert-warning-subtle bg-warning-subtle border-0 small mt-3 mb-0">
+                        <i class="bi bi-arrow-repeat me-1"></i>Après modification, la demande repart à la direction pour validation.
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>Vous pourrez joindre le devis (photo ou PDF) juste après l'envoi.</div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">Annuler</button>
+                <button class="btn btn-primary fw-bold" @onclick="Enregistrer" disabled="@(_enCours || string.IsNullOrWhiteSpace(_f.Objet) || _f.MontantEstime <= 0)">
+                    @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    @(Id is null ? "Envoyer la demande" : "Enregistrer et renvoyer")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Bon à modifier ; null pour une nouvelle demande.</summary>
+    [Parameter] public Guid? Id { get; set; }
+    [Parameter] public string? Numero { get; set; }
+    [Parameter] public SaveDepenseRequest? Initial { get; set; }
+    [Parameter] public IEnumerable<string> Categories { get; set; } = [];
+    [Parameter] public EventCallback<DepenseDetailDto> OnEnregistre { get; set; }
+    [Parameter] public EventCallback OnFerme { get; set; }
+
+    private SaveDepenseRequest _f = new();
+    private bool _enCours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        if (Initial is { } i)
+            _f = new SaveDepenseRequest
+            {
+                Objet = i.Objet, Categorie = i.Categorie, Beneficiaire = i.Beneficiaire,
+                Description = i.Description, MontantEstime = i.MontantEstime, DateBesoin = i.DateBesoin
+            };
+    }
+
+    private Task Fermer() => OnFerme.InvokeAsync();
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        try
+        {
+            var r = Id is { } id ? await Api.ModifierAsync(id, _f) : await Api.CreerAsync(_f);
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense"); return; }
+            Notif.Succes(Id is null ? $"Demande {r.Donnees.Resume.Numero} envoyée à la direction." : "Demande modifiée et renvoyée à la direction.");
+            await OnEnregistre.InvokeAsync(r.Donnees);
+        }
+        finally { _enCours = false; }
+    }
+}

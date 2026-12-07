@@ -54,6 +54,7 @@ public class ModulesService
         "COMPTA" => Actuels.Comptabilite,
         "COMMERCE" => Actuels.Commerce,
         "VENTES" => Actuels.GestionCommerciale,
+        "DEPENSES" => Actuels.Depenses,
         _ => true
     };
 }
@@ -61,8 +62,9 @@ public class ModulesService
 /// <param name="SansEntreprise">Compte plateforme (SuperAdmin hors mode support) : aucune donnée d'entreprise.</param>
 /// <param name="AbonnementPayant">Faux pendant l'essai gratuit : les fonctions réservées sont verrouillées.</param>
 /// <param name="FinEssai">Date de fin de l'essai gratuit (null si l'entreprise paie) : bandeau « il vous reste X jours ».</param>
+/// <param name="Depenses">Module optionnel « Dépenses », activé par le SuperAdmin pour certaines entreprises.</param>
 public record ModulesEntreprise(int Modules, bool Comptabilite, bool GestionCommerciale, bool Commerce, bool SansEntreprise = false,
-    bool AbonnementPayant = true, DateTime? FinEssai = null)
+    bool AbonnementPayant = true, DateTime? FinEssai = null, bool Depenses = false)
 {
     public static readonly ModulesEntreprise Tous = new(7, true, true, true);
 }

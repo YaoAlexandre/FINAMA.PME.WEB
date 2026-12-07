@@ -45,6 +45,10 @@ public static class PolicesPermissions
             P("Caisse", "caisse.vendre");
             P("FinJournee", "caisse.finjournee");
             P("Stock", "stock.consulter", "stock.gerer");
+            P("Depenses", "depenses.demander", "depenses.valider", "depenses.payer");
+            P("DepensesDemander", "depenses.demander");
+            P("DepensesValider", "depenses.valider");
+            P("DepensesPayer", "depenses.payer");
             o.AddPolicy("SuperAdmin", p => p.RequireRole("SuperAdmin"));
             o.AddPolicy("EquipeFinama", p => p.RequireRole("SuperAdmin", "Support"));
         });

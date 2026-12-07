@@ -61,6 +61,7 @@ builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<ModulesService>();
 builder.Services.AddScoped<SupportService>();
 builder.Services.AddScoped<VentesApiService>();
+builder.Services.AddScoped<Finama.Web.Features.Depenses.Services.DepensesService>();
 builder.Services.AddScoped<ITenantAdminService, TenantAdminService>();
 
 // ─── Authentification & autorisations (mêmes noms de policies que l'API) ─────
