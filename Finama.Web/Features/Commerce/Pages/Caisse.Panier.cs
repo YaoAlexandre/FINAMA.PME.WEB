@@ -16,7 +16,7 @@ public partial class Caisse
     // ── Panier ──
     private void AjouterAuPanier(ProduitCommerceDto art)
     {
-        if (art.GereStock && Disponible(art) <= 0 && !_horsLigne)
+        if (art.GereStock && Disponible(art) <= 0 && !_horsLigne && !_modeCommande)
         {
             Notif.Erreur(art.StockReserve > 0 && art.StockActuel > 0 ? $"« {art.Designation} » : tout le stock est réservé par des commandes." : $"« {art.Designation} » est en rupture de stock.", "Rupture");
             return;
@@ -25,7 +25,7 @@ public partial class Caisse
         var existant = _panier.FirstOrDefault(p => p.ProduitId == art.Id);
         if (existant != null)
         {
-            if (art.GereStock && existant.Quantite + 1 > Disponible(art) && !_horsLigne)
+            if (existant.Quantite + 1 > PlafondLigne(art))
             {
                 Notif.Avertir("Impossible d'ajouter plus que le stock disponible.", "Stock limité");
                 return;
@@ -40,7 +40,7 @@ public partial class Caisse
                 Designation = art.Designation,
                 PrixUnitaire = art.PrixVenteTtc,
                 Quantite = 1,
-                StockMax = art.GereStock && !_horsLigne ? Disponible(art) : 1_000_000m,
+                StockMax = PlafondLigne(art),
                 Vrac = art.EstVrac || (art.Unite ?? 0) != 0,   // quantité décimale : poids, litres, mètres, heures
                 Unite = UniteSuffixe(art)
             });

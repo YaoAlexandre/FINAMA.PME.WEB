@@ -313,7 +313,7 @@ public partial class Caisse
     private async Task GererRaccourcis(KeyboardEventArgs e)
     {
         if (e.Key == "F8" && _session != null && !_afficherPaiement) { await OuvrirTickets(); return; }
-        if (e.Key == "F2" && _panier.Any() && !_afficherPaiement) OuvrirPaiement();
+        if (e.Key == "F2" && _panier.Any() && !_afficherPaiement && !_modeCommande) OuvrirPaiement();
         else if (e.Key == "F4" && _dernierRecu != null && !_afficherPaiement) await ImprimerDernierTicket();
         else if (e.Key == "Escape")
         {

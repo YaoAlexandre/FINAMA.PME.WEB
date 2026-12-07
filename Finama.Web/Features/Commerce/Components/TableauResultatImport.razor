@@ -4,13 +4,13 @@
 <div class="border rounded-3 overflow-auto" style="max-height: 50vh;">
     <table class="table table-sm align-middle mb-0 small">
         <thead class="table-light" style="position:sticky;top:0;">
-            <tr><th class="ps-3" style="width:60px;">Ligne</th><th>@(char.ToUpper(Element[0]) + Element[1..])</th><th style="width:130px;">Statut</th></tr>
+            <tr><th class="ps-3" style="min-width:60px;">Ligne</th><th>@(char.ToUpper(Element[0]) + Element[1..])</th><th style="width:130px;">Statut</th></tr>
         </thead>
         <tbody>
             @foreach (var l in Lignes.Take(1000))
             {
                 <tr>
-                    <td class="ps-3 text-muted font-monospace">@l.Ligne</td>
+                    <td class="ps-3 text-muted font-monospace text-nowrap">@ImportExcel.LibelleLigne(l.Ligne, Feuilles)</td>
                     <td>
                         <div class="fw-semibold">@l.Libelle</div>
                         @if (!string.IsNullOrEmpty(l.Details)) { <div class="text-muted">@l.Details</div> }
@@ -26,4 +26,5 @@
 @code {
     [Parameter] public List<LigneImportDto> Lignes { get; set; } = new();
     [Parameter] public string Element { get; set; } = "ligne";
+    [Parameter] public List<string>? Feuilles { get; set; }
 }

@@ -485,6 +485,8 @@ public class ResultatImportDto
     public string? Avertissement { get; set; }
     public List<ChampImportDto> Champs { get; set; } = new();
     public string? NomFichier { get; set; }
+    /// <summary>Feuilles lues (classeur à plusieurs feuilles) : Ligne = rang de la feuille × 100 000 + n° de ligne.</summary>
+    public List<string>? Feuilles { get; set; }
 }
 
 public class ChampImportDto

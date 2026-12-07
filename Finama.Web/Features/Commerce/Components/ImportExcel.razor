@@ -36,7 +36,7 @@
                                 <span>L'import est noté dans l'historique.</span>
                             </div>
                         </div>
-                        <TableauResultatImport Lignes="_final.Lignes" Element="@Element" />
+                        <TableauResultatImport Lignes="_final.Lignes" Element="@Element" Feuilles="_feuilles" />
                     }
                     else if (_lignes.Count == 0)
                     {
@@ -125,7 +125,7 @@
                                         <th class="ps-2" style="width:34px;">
                                             <input type="checkbox" class="form-check-input" checked="@ToutesCochees" @onchange="e => CocherTout((bool)(e.Value ?? false))" title="Tout cocher ou décocher" />
                                         </th>
-                                        <th style="width:48px;">Ligne</th>
+                                        <th style="min-width:48px;">Ligne</th>
                                         <th style="min-width:180px;">Contrôle</th>
                                         @foreach (var c in Champs)
                                         {
@@ -138,7 +138,7 @@
                                     {
                                         <tr @key="l.Ligne" style="@(l.Inclure ? "" : "opacity:.45;")">
                                             <td class="ps-2"><input type="checkbox" class="form-check-input" checked="@l.Inclure" @onchange="e => Basculer(l, (bool)(e.Value ?? false))" /></td>
-                                            <td class="text-muted font-monospace">@l.Ligne</td>
+                                            <td class="text-muted font-monospace text-nowrap">@LibelleLigne(l.Ligne, _feuilles)</td>
                                             <td style="max-width:240px;">
                                                 @if (!l.Inclure)
                                                 {
@@ -253,6 +253,16 @@
     private ResultatImportDto? _final;
     private string? _nomFichier;
     private string? _avertissement;
+    private List<string>? _feuilles;   // feuilles lues : numéros de ligne « Feuille · n° »
+
+    /// <summary>« 12 » sur la 1re feuille ; « Janvier · 12 » sur les suivantes (classeur à plusieurs feuilles).</summary>
+    public static string LibelleLigne(int ligne, List<string>? feuilles)
+    {
+        if (feuilles is null || feuilles.Count <= 1) return ligne.ToString();
+        var rang = ligne / 100_000;
+        var nom = rang < feuilles.Count ? feuilles[rang] : $"F{rang + 1}";
+        return $"{(nom.Length > 12 ? nom[..12] + "…" : nom)} · {ligne % 100_000}";
+    }
     private string? _erreur;
     private bool _enCours;
     private bool _modeleEnCours;
@@ -305,7 +315,7 @@
 
     private void Reinitialiser()
     {
-        _lignes = new(); Champs = new(); _final = null; _nomFichier = null; _avertissement = null; _erreur = null;
+        _lignes = new(); Champs = new(); _final = null; _nomFichier = null; _avertissement = null; _feuilles = null; _erreur = null;
         _filtre = null; _page = 1; _modifie = false; _parametresAnalyses = null; _nbExclues = 0;
     }
 
@@ -372,6 +382,7 @@
                 Message = l.Message
             }).ToList();
             _avertissement = resultat.Avertissement;
+            _feuilles = resultat.Feuilles;
             _parametresAnalyses = parametres;
             _modifie = false;
             _page = 1;
@@ -437,7 +448,7 @@
             var resultat = await r.Content.ReadFromJsonAsync<ResultatImportDto>();
             if (resultat is null) { _erreur = "Réponse illisible."; return; }
             _parametresAnalyses = parametres;
-            _avertissement = resultat.Avertissement;
+            _avertissement = resultat.Avertissement ?? _avertissement;   // garde la note de lecture (feuilles lues ou ignorées)
 
             if (confirmer)
             {

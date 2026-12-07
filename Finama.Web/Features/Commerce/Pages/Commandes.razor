@@ -41,6 +41,52 @@
     </div>
 </div>
 
+@* À PRODUIRE : ce que les commandes en attente demandent, comparé au stock *@
+@if (!_chargement && _statut == StatutCommande.EnAttente && _besoins.Any())
+{
+    var manque = _besoins.Count(b => b.AProduire > 0);
+    <div class="card border-0 shadow-sm rounded-3 mb-3">
+        <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold"><i class="bi bi-clipboard-check text-primary me-2"></i>Pour servir les commandes</span>
+            @if (manque > 0)
+            {
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">@manque article(s) à produire</span>
+            }
+            else
+            {
+                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Stock suffisant</span>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Article</th>
+                        <th class="text-end">Aujourd'hui</th>
+                        <th class="text-end">Plus tard</th>
+                        <th class="text-end">En stock</th>
+                        <th class="text-end">À produire</th>
+                        <th class="d-none d-md-table-cell">Prochaine</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in _besoins)
+                    {
+                        <tr @key="b.ProduitId">
+                            <td class="fw-semibold">@b.Libelle <span class="text-muted fw-normal">· @b.NbCommandes cde</span></td>
+                            <td class="text-end font-monospace">@(b.PourAujourdhui > 0 ? b.PourAujourdhui.ToString("0.###") : "")</td>
+                            <td class="text-end font-monospace text-muted">@(b.PlusTard > 0 ? b.PlusTard.ToString("0.###") : "")</td>
+                            <td class="text-end font-monospace">@b.EnStock.ToString("0.###")</td>
+                            <td class="text-end font-monospace @(b.AProduire > 0 ? "fw-bold text-warning-emphasis" : "text-muted")">@(b.AProduire > 0 ? b.AProduire.ToString("0.###") : "—")</td>
+                            <td class="d-none d-md-table-cell text-muted">@JourCourt(b.ProchaineDate)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 @if (_chargement)
 {
     <div class="text-center py-5"><span class="spinner-border text-success"></span></div>
@@ -71,6 +117,14 @@ else
                             </div>
                             <span class="badge rounded-pill @ClasseStatut(c.Statut)">@LibelleStatut(c.Statut)</span>
                         </div>
+                        @if (c.DatePrevue is { } prevue)
+                        {
+                            <div class="small mb-2">
+                                <span class="badge rounded-pill @(c.Statut == StatutCommande.EnAttente && prevue.Date <= DateTime.Today ? "bg-primary-subtle text-primary-emphasis" : "bg-light text-body border")">
+                                    <i class="bi bi-calendar-event me-1"></i>Pour @JourCourt(prevue)
+                                </span>
+                            </div>
+                        }
 
                         <ul class="list-unstyled small mb-2">
                             @foreach (var l in c.Lignes)
@@ -177,7 +231,26 @@ else
         _chargement = true;
         _commandes = await CommandesApi.ListerAsync(_statut);
         if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement des commandes");
+        _besoins = _statut == StatutCommande.EnAttente && _commandes.Any() ? await CommandesApi.BesoinsAsync() : new();
         _chargement = false;
+    }
+
+    private List<BesoinCommandeDto> _besoins = new();
+
+    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    /// <summary>« aujourd'hui », « demain », sinon « mer. 9 déc. ».</summary>
+    private static string JourCourt(DateTime? d)
+    {
+        if (d is not { } j) return "";
+        var ecart = (j.Date - DateTime.Today).Days;
+        return ecart switch
+        {
+            < 0 => $"{j.ToString("ddd d MMM", Fr)} (en retard)",
+            0 => "aujourd'hui",
+            1 => "demain",
+            _ => j.ToString("ddd d MMM", Fr)
+        };
     }
 
     private async Task Filtrer(StatutCommande? statut)

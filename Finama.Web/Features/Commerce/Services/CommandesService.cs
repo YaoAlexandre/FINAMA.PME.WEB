@@ -10,6 +10,7 @@ public interface ICommandesService
     Task<CommandeDto?> CreerAsync(CreerCommandeRequest request);
     Task<CommandeDto?> AnnulerAsync(Guid id, string? motif);
     Task<int> NombreEnAttenteAsync(Guid? magasinId = null);
+    Task<List<BesoinCommandeDto>> BesoinsAsync(Guid? magasinId = null);
 }
 
 public sealed class CommandesService : CommerceServiceBase, ICommandesService
@@ -39,6 +40,9 @@ public sealed class CommandesService : CommerceServiceBase, ICommandesService
     public async Task<int> NombreEnAttenteAsync(Guid? magasinId = null)
         => (await LireAsync<NombreReponse>(await EnvoyerAsync(HttpMethod.Get,
                magasinId.HasValue ? $"{Base}/en-attente/nombre?magasinId={magasinId}" : $"{Base}/en-attente/nombre")))?.Nombre ?? 0;
+
+    public async Task<List<BesoinCommandeDto>> BesoinsAsync(Guid? magasinId = null)
+        => await ListeAsync<BesoinCommandeDto>(magasinId.HasValue ? $"{Base}/besoins?magasinId={magasinId}" : $"{Base}/besoins");
 
     private sealed record NombreReponse(int Nombre);
 }
