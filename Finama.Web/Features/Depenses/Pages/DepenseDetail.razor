@@ -27,6 +27,10 @@ else
             <div class="small text-muted font-monospace">@r.Numero</div>
             <h4 class="fw-bold mb-1">@r.Objet</h4>
             <PastilleDepense Ligne="r" />
+            @if (_d.Recurrente)
+            {
+                <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal ms-1"><i class="bi bi-arrow-repeat me-1"></i>Dépense récurrente</span>
+            }
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if (a.Decider)
@@ -50,6 +54,14 @@ else
             }
         </div>
     </div>
+
+    @if (_d.AlerteBudget is { } alerte)
+    {
+        <div class="alert @(alerte.StartsWith("Dépasse") ? "bg-danger-subtle text-danger-emphasis" : "bg-warning-subtle text-warning-emphasis") border-0 small d-flex gap-2 align-items-start">
+            <i class="bi bi-pie-chart mt-1"></i>
+            <div>@alerte <a href="/depenses/budgets" class="ms-1">Voir les budgets</a></div>
+        </div>
+    }
 
     <div class="row g-3">
         <div class="col-lg-7">
@@ -124,6 +136,19 @@ else
                                     <div>
                                         <div><strong class="font-monospace">@Devise.MontantCourt(p.Montant)</strong> · @p.ModeLibelle @(p.Reference is null ? "" : $"· réf. {p.Reference}")</div>
                                         <div class="text-muted">@p.DatePaiement.ToString("dd/MM/yyyy") · par @p.SaisiParNom @(p.Note is null ? "" : $"· {p.Note}")</div>
+                                        @if (p.Caisse is not null || p.Ecriture is not null)
+                                        {
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                @if (p.Caisse is not null)
+                                                {
+                                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal"><i class="bi bi-shop me-1"></i>Sorti de la caisse @p.Caisse</span>
+                                                }
+                                                @if (p.Ecriture is not null)
+                                                {
+                                                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-normal font-monospace"><i class="bi bi-journal-check me-1"></i>@p.Ecriture</span>
+                                                }
+                                            </div>
+                                        }
                                     </div>
                                     @if (a.SupprimerPaiement)
                                     {
@@ -287,6 +312,32 @@ else
                                 <label class="form-label small fw-bold">Référence</label>
                                 <input class="form-control" maxlength="100" placeholder="N° transaction, chèque…" @bind="_reference" />
                             </div>
+                            @if (_mode == 0 && _caisses.Count > 0)
+                            {
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Espèces prises dans</label>
+                                    <select class="form-select" @bind="_sessionCaisse">
+                                        <option value="">Hors caisse (coffre, poche…)</option>
+                                        @foreach (var c in _caisses)
+                                        {
+                                            <option value="@c.SessionId">@c.Caisse · @c.Magasin · @Devise.MontantCourt(c.EspecesDisponibles) disponibles</option>
+                                        }
+                                    </select>
+                                    @if (CaisseChoisie is { } cc)
+                                    {
+                                        <div class="small mt-1 @(_montantPaye > cc.EspecesDisponibles ? "text-danger" : "text-muted")">
+                                            @if (_montantPaye > cc.EspecesDisponibles)
+                                            {
+                                                <span>La caisse n'a que @Devise.MontantCourt(cc.EspecesDisponibles) en espèces.</span>
+                                            }
+                                            else
+                                            {
+                                                <span><i class="bi bi-info-circle me-1"></i>Ouverte par @cc.Caissier. Le montant sera retiré des espèces attendues à sa clôture.</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
                             <div class="col-12">
                                 <label class="form-label small fw-bold">Note</label>
                                 <input class="form-control" maxlength="300" @bind="_note" />
@@ -296,7 +347,7 @@ else
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-light" @onclick="() => _paiement = false" disabled="@_enCours">Retour</button>
-                        <button class="btn btn-primary fw-bold" @onclick="Payer" disabled="@(_enCours || _montantPaye <= 0)">
+                        <button class="btn btn-primary fw-bold" @onclick="Payer" disabled="@(_enCours || _montantPaye <= 0 || (_mode == 0 && CaisseChoisie is { } cx && _montantPaye > cx.EspecesDisponibles))">
                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Enregistrer
                         </button>
@@ -394,13 +445,20 @@ else
         _montantAutorise = SansZeros(_d!.Resume.MontantEstime);
     }
 
-    private void OuvrirPaiement()
+    private List<CaisseOuverteDto> _caisses = [];
+    private Guid? _sessionCaisse;
+    private CaisseOuverteDto? CaisseChoisie => _caisses.FirstOrDefault(c => c.SessionId == _sessionCaisse);
+
+    private async Task OuvrirPaiement()
     {
         _montantPaye = SansZeros(_d!.Resume.Solde);
         _datePaiement = DateTime.Today;
         _mode = 0;
         _reference = _note = null;
+        _sessionCaisse = null;
         _paiement = true;
+        var c = await Api.CaissesAsync();
+        _caisses = c.Succes && c.Donnees is not null ? c.Donnees : [];
     }
 
     private SaveDepenseRequest Initial() => new()
@@ -430,7 +488,8 @@ else
             "Décision enregistrée.");
 
     private Task Payer()
-        => Executer(() => Api.PayerAsync(Id, new PaiementDepenseRequest(_datePaiement, _montantPaye, _mode, _reference, _note)), "Paiement enregistré.");
+        => Executer(() => Api.PayerAsync(Id, new PaiementDepenseRequest(_datePaiement, _montantPaye, _mode, _reference, _note,
+            _mode == 0 ? _sessionCaisse : null)), "Paiement enregistré.");
 
     private Task Annuler() => Executer(() => Api.AnnulerAsync(Id, _commentaire), "Demande annulée.");
 

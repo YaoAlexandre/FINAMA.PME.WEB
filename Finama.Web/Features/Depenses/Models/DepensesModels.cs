@@ -34,9 +34,10 @@ public record DepenseResumeDto(
     Guid Id, string Numero, string Objet, string? Categorie, string? Beneficiaire,
     decimal MontantEstime, decimal? MontantAutorise, decimal MontantPaye, decimal Solde,
     DateTime? DateBesoin, int Statut, string StatutLibelle, string DemandeurNom, DateTime DateDemande,
-    int NbPieces, bool JustificatifManquant, bool EnRetard);
+    int NbPieces, bool JustificatifManquant, bool EnRetard, bool Recurrente = false);
 
-public record PaiementDepenseDto(Guid Id, DateTime DatePaiement, decimal Montant, int Mode, string ModeLibelle, string? Reference, string? Note, string SaisiParNom);
+public record PaiementDepenseDto(Guid Id, DateTime DatePaiement, decimal Montant, int Mode, string ModeLibelle, string? Reference, string? Note, string SaisiParNom,
+    string? Caisse = null, string? Ecriture = null);
 
 public record PieceDepenseDto(Guid Id, int Type, string TypeLibelle, string NomFichier, string TypeMime, int Taille, string AjouteParNom, DateTime Date);
 
@@ -48,14 +49,19 @@ public record DepenseDetailDto(
     DepenseResumeDto Resume, string? Description, Guid DemandeurId,
     string? DecideurNom, DateTime? DateDecision, string? CommentaireDecision,
     List<PaiementDepenseDto> Paiements, List<PieceDepenseDto> Pieces, List<EvenementDepenseDto> Historique,
-    ActionsDepenseDto Actions);
+    ActionsDepenseDto Actions,
+    string? AlerteBudget = null, bool Recurrente = false);
 
 public record RegistreDepensesDto(
     List<DepenseResumeDto> Lignes,
     int NbAValider, decimal MontantAValider,
     int NbAPayer, decimal SoldeAPayer,
     decimal PayeCeMois, int NbJustificatifsManquants,
-    bool VoitTout, List<string> Categories);
+    bool VoitTout, List<string> Categories,
+    decimal SeuilValidation, bool PeutRegler,
+    List<BudgetCategorieDto>? Budgets = null, bool CaisseDisponible = false, bool LiaisonCompta = false);
+
+public record ParametresDepensesDto(decimal SeuilValidation);
 
 /// <summary>Formulaire de demande (création ou modification).</summary>
 public class SaveDepenseRequest
@@ -70,6 +76,40 @@ public class SaveDepenseRequest
 
 public record DecisionDepenseRequest(string Decision, decimal? MontantAutorise, string? Commentaire);
 
-public record PaiementDepenseRequest(DateTime DatePaiement, decimal Montant, int Mode, string? Reference, string? Note);
+public record PaiementDepenseRequest(DateTime DatePaiement, decimal Montant, int Mode, string? Reference, string? Note, Guid? SessionCaisseId = null);
 
 public record AnnulerDepenseRequest(string? Motif);
+
+/// <summary>Caisse ouverte d'où sortir des espèces pour payer une dépense.</summary>
+public record CaisseOuverteDto(Guid SessionId, string Caisse, string Magasin, string Caissier, DateTime Ouverture, decimal EspecesDisponibles);
+
+public record BudgetCategorieDto(string Categorie, decimal? BudgetMensuel, string? CompteCharge, string CompteParDefaut,
+    decimal Engage, decimal Paye, decimal EnAttente, decimal? Reste, int? Pourcentage);
+
+public record BudgetsDepensesDto(int Annee, int Mois, List<BudgetCategorieDto> Categories, bool PeutRegler, bool LiaisonCompta);
+
+public record SaveCategorieDepenseRequest(string Categorie, decimal? BudgetMensuel, string? CompteCharge);
+
+public static class FrequencesDepense
+{
+    public static readonly (int Valeur, string Libelle)[] Toutes =
+        [(0, "Chaque mois"), (3, "Chaque semaine"), (1, "Chaque trimestre"), (2, "Chaque année")];
+}
+
+public record DepenseRecurrenteDto(Guid Id, string Objet, string? Categorie, string? Beneficiaire, string? Description, decimal Montant,
+    int Frequence, string FrequenceLibelle, int Jour, DateTime ProchaineEcheance, DateTime ProchaineCreation, int JoursAvance, bool Active,
+    string DemandeurNom, DateTime? DerniereCreation, int NbCreees);
+
+/// <summary>Formulaire d'une dépense récurrente.</summary>
+public class SaveDepenseRecurrenteRequest
+{
+    public string Objet { get; set; } = "";
+    public string? Categorie { get; set; }
+    public string? Beneficiaire { get; set; }
+    public string? Description { get; set; }
+    public decimal Montant { get; set; }
+    public int Frequence { get; set; }
+    public DateTime ProchaineEcheance { get; set; } = DateTime.Today.AddMonths(1);
+    public int JoursAvance { get; set; } = 5;
+    public bool Active { get; set; } = true;
+}

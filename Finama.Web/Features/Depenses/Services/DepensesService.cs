@@ -31,6 +31,31 @@ public sealed class DepensesService
 
     public Task<ResultatApi<DepenseDetailDto>> DetailAsync(Guid id) => _api.GetAsync<DepenseDetailDto>($"{Base}/{id}");
 
+    public Task<ResultatApi<ParametresDepensesDto>> EnregistrerParametresAsync(decimal seuil)
+        => _api.PutAsync<ParametresDepensesDto>($"{Base}/parametres", new ParametresDepensesDto(seuil), succes: "Réglage enregistré.");
+
+    // ── Caisse, budgets, dépenses récurrentes ──
+
+    public Task<ResultatApi<List<CaisseOuverteDto>>> CaissesAsync() => _api.GetAsync<List<CaisseOuverteDto>>($"{Base}/caisses");
+
+    public Task<ResultatApi<BudgetsDepensesDto>> BudgetsAsync(int annee, int mois)
+        => _api.GetAsync<BudgetsDepensesDto>($"{Base}/budgets?annee={annee}&mois={mois}");
+
+    public Task<ResultatApi<BudgetsDepensesDto>> EnregistrerBudgetsAsync(List<SaveCategorieDepenseRequest> r)
+        => _api.PutAsync<BudgetsDepensesDto>($"{Base}/budgets", r, succes: "Budgets enregistrés.");
+
+    public Task<ResultatApi<List<DepenseRecurrenteDto>>> RecurrentesAsync() => _api.GetAsync<List<DepenseRecurrenteDto>>($"{Base}/recurrentes");
+
+    public Task<ResultatApi<DepenseRecurrenteDto>> EnregistrerRecurrenteAsync(Guid? id, SaveDepenseRecurrenteRequest r)
+        => id is { } i
+            ? _api.PutAsync<DepenseRecurrenteDto>($"{Base}/recurrentes/{i}", r, succes: "Dépense récurrente enregistrée.")
+            : _api.PostAsync<DepenseRecurrenteDto>($"{Base}/recurrentes", r, succes: "Dépense récurrente programmée.");
+
+    public Task<ResultatApi> SupprimerRecurrenteAsync(Guid id) => _api.DeleteAsync($"{Base}/recurrentes/{id}", succes: "Dépense récurrente supprimée.");
+
+    public Task<ResultatApi<DepenseDetailDto>> GenererRecurrenteAsync(Guid id)
+        => _api.PostAsync<DepenseDetailDto>($"{Base}/recurrentes/{id}/generer", null, succes: "Demande créée.");
+
     public Task<ResultatApi<DepenseDetailDto>> CreerAsync(SaveDepenseRequest r)
         => _api.PostAsync<DepenseDetailDto>(Base, r, succes: "Demande envoyée à la direction.");
 

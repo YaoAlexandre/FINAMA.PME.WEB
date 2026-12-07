@@ -1,0 +1,217 @@
+@page "/depenses/budgets"
+@attribute [Authorize(Policy = "Depenses")]
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject DeviseEntreprise Devise
+
+@* Budget mensuel par catégorie : plafond, engagé (dépenses validées du mois), en attente, payé.
+   La direction règle aussi le compte de charge utilisé pour l'écriture comptable de chaque paiement. *@
+
+<div class="mb-3">
+    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Registre des dépenses</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-pie-chart text-primary me-2"></i>Budgets des dépenses</h3>
+        <p class="text-muted small mb-0">Plafond par catégorie et par mois. La direction est prévenue quand une demande le dépasse.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-light btn-sm" @onclick="() => Changer(-1)" title="Mois précédent"><i class="bi bi-chevron-left"></i></button>
+        <span class="fw-semibold text-capitalize" style="min-width: 130px; text-align: center;">@_mois.ToString("MMMM yyyy", Fr)</span>
+        <button class="btn btn-light btn-sm" @onclick="() => Changer(1)" title="Mois suivant"><i class="bi bi-chevron-right"></i></button>
+    </div>
+</div>
+
+@if (_b is null)
+{
+    <div class="text-center py-5">
+        @if (_erreur is null) { <span class="spinner-border text-primary"></span> }
+        else { <div class="text-muted">@_erreur</div> }
+    </div>
+}
+else
+{
+    var avecBudget = _b.Categories.Where(c => c.BudgetMensuel is not null).ToList();
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
+                <div class="small text-muted">Budget total</div>
+                <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(avecBudget.Sum(c => c.BudgetMensuel ?? 0))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
+                <div class="small text-muted">Engagé (validé)</div>
+                <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(_b.Categories.Sum(c => c.Engage))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
+                <div class="small text-muted">En attente de décision</div>
+                <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(_b.Categories.Sum(c => c.EnAttente))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
+                <div class="small text-muted">Catégories dépassées</div>
+                <div class="fs-5 fw-bold @(avecBudget.Any(c => c.Pourcentage > 100) ? "text-danger" : "")">@avecBudget.Count(c => c.Pourcentage > 100)</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="fw-bold">Par catégorie</span>
+            @if (_b.PeutRegler)
+            {
+                @if (_edition)
+                {
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-light btn-sm" @onclick="() => _edition = false" disabled="@_enCours">Annuler</button>
+                        <button class="btn btn-primary btn-sm fw-bold" @onclick="Enregistrer" disabled="@_enCours">
+                            @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                            Enregistrer
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <button class="btn btn-outline-primary btn-sm" @onclick="Editer"><i class="bi bi-pencil me-1"></i>Régler les budgets</button>
+                }
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Catégorie</th>
+                        <th class="text-end" style="width: 150px;">Budget / mois</th>
+                        <th style="min-width: 160px;">Utilisé</th>
+                        <th class="text-end">Engagé</th>
+                        <th class="text-end d-none d-md-table-cell">En attente</th>
+                        <th class="text-end d-none d-md-table-cell">Payé</th>
+                        <th class="text-end">Reste</th>
+                        @if (_b.LiaisonCompta || _edition)
+                        {
+                            <th style="width: 120px;">Compte</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in _b.Categories)
+                    {
+                        var pct = c.Pourcentage ?? 0;
+                        var saisie = _saisies.GetValueOrDefault(c.Categorie);
+                        <tr @key="c.Categorie">
+                            <td class="fw-semibold">@c.Categorie</td>
+                            <td class="text-end">
+                                @if (_edition && saisie is not null)
+                                {
+                                    <input type="number" min="0" step="1000" class="form-control form-control-sm text-end font-monospace" placeholder="aucun" @bind="saisie.Budget" />
+                                }
+                                else
+                                {
+                                    <span class="font-monospace">@(c.BudgetMensuel is { } bm ? bm.ToString("N0") : "—")</span>
+                                }
+                            </td>
+                            <td>
+                                @if (c.BudgetMensuel is not null)
+                                {
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 6px;">
+                                            <div class="progress-bar @(pct > 100 ? "bg-danger" : pct >= 80 ? "bg-warning" : "bg-success") bg-opacity-50" style="width: @(Math.Min(pct, 100))%"></div>
+                                        </div>
+                                        <span class="font-monospace @(pct > 100 ? "text-danger fw-bold" : "text-muted")">@pct %</span>
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end font-monospace">@(c.Engage > 0 ? c.Engage.ToString("N0") : "")</td>
+                            <td class="text-end font-monospace text-muted d-none d-md-table-cell">@(c.EnAttente > 0 ? c.EnAttente.ToString("N0") : "")</td>
+                            <td class="text-end font-monospace d-none d-md-table-cell">@(c.Paye > 0 ? c.Paye.ToString("N0") : "")</td>
+                            <td class="text-end font-monospace @(c.Reste < 0 ? "text-danger fw-bold" : "")">@(c.Reste is { } re ? re.ToString("N0") : "")</td>
+                            @if (_b.LiaisonCompta || _edition)
+                            {
+                                <td>
+                                    @if (_edition && saisie is not null)
+                                    {
+                                        <input class="form-control form-control-sm font-monospace" maxlength="20" placeholder="@c.CompteParDefaut" @bind="saisie.Compte" />
+                                    }
+                                    else
+                                    {
+                                        <span class="font-monospace @(c.CompteCharge is null ? "text-muted" : "")">@(c.CompteCharge ?? c.CompteParDefaut)</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-transparent border-0 small text-muted">
+            <i class="bi bi-info-circle me-1"></i>Engagé : dépenses validées demandées ce mois. En attente : demandes pas encore validées.
+            @if (_b.LiaisonCompta)
+            {
+                <span>Compte : compte de charge de l'écriture passée à chaque paiement (grisé = compte proposé par défaut).</span>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    private sealed class Saisie
+    {
+        public decimal? Budget { get; set; }
+        public string? Compte { get; set; }
+    }
+
+    private BudgetsDepensesDto? _b;
+    private string? _erreur;
+    private DateTime _mois = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private bool _edition, _enCours;
+    private Dictionary<string, Saisie> _saisies = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        var r = await Api.BudgetsAsync(_mois.Year, _mois.Month);
+        if (r.Succes) { _b = r.Donnees; _erreur = null; }
+        else { _erreur = r.Message; _b = null; }
+    }
+
+    private async Task Changer(int sens)
+    {
+        _mois = _mois.AddMonths(sens);
+        _edition = false;
+        await Charger();
+    }
+
+    private void Editer()
+    {
+        _saisies = _b!.Categories.ToDictionary(c => c.Categorie,
+            c => new Saisie { Budget = c.BudgetMensuel is { } b ? b / 1.000000000000000000000000000000000m : null, Compte = c.CompteCharge });
+        _edition = true;
+    }
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        try
+        {
+            var demande = _saisies.Select(s => new SaveCategorieDepenseRequest(s.Key, s.Value.Budget, s.Value.Compte)).ToList();
+            var r = await Api.EnregistrerBudgetsAsync(demande);
+            if (!r.Succes) { Notif.Erreur(r.Message, "Budgets"); return; }
+            Notif.Succes("Budgets enregistrés.");
+            _edition = false;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+}

@@ -26,12 +26,24 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
         <h3 class="fw-bold text-dark mb-1"><i class="bi bi-wallet2 text-primary me-2"></i>Dépenses</h3>
-        <p class="text-muted small mb-0">Demande, accord de la direction, paiement et justificatifs</p>
+        <p class="text-muted small mb-0">
+            Demande, accord de la direction, paiement et justificatifs
+            @if (_registre is { SeuilValidation: > 0 } rs)
+            {
+                <span class="d-block d-md-inline"><span class="d-none d-md-inline"> · </span><i class="bi bi-lightning-charge text-warning"></i> validation automatique jusqu'à @Devise.MontantCourt(rs.SeuilValidation)</span>
+            }
+        </p>
     </div>
-    @if (_peutDemander)
-    {
-        <button class="btn btn-primary" @onclick="() => _formulaire = true"><i class="bi bi-plus-lg me-1"></i>Nouvelle dépense</button>
-    }
+    <div class="d-flex gap-2">
+        @if (_registre?.PeutRegler == true)
+        {
+            <button class="btn btn-light" title="Seuil de validation automatique" @onclick="OuvrirReglages"><i class="bi bi-sliders me-1"></i>Réglages</button>
+        }
+        @if (_peutDemander)
+        {
+            <button class="btn btn-primary" @onclick="() => _formulaire = true"><i class="bi bi-plus-lg me-1"></i>Nouvelle dépense</button>
+        }
+    </div>
 </div>
 
 @if (_registre is { } reg)
@@ -74,6 +86,33 @@
             </button>
         </div>
     </div>
+
+    @if (reg.VoitTout && reg.Budgets is { Count: > 0 } budgets)
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-3">
+            <div class="card-body py-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-bold"><i class="bi bi-pie-chart text-primary me-1"></i>Budgets du mois</span>
+                    <a href="/depenses/budgets" class="small">Détail</a>
+                </div>
+                <div class="row g-2">
+                    @foreach (var b in budgets.Take(6))
+                    {
+                        var pct = b.Pourcentage ?? 0;
+                        <div class="col-md-6 col-xl-4 small">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-truncate">@b.Categorie</span>
+                                <span class="font-monospace @(pct > 100 ? "text-danger fw-bold" : "text-muted")">@pct %</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar @(pct > 100 ? "bg-danger" : pct >= 80 ? "bg-warning" : "bg-success") bg-opacity-50" style="width: @(Math.Min(pct, 100))%"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
 }
 
 <div class="card border-0 shadow-sm rounded-3 mb-3">
@@ -132,7 +171,10 @@ else
                             <td class="font-monospace text-nowrap">@d.Numero</td>
                             <td class="text-nowrap">@d.DateDemande.ToLocalTime().ToString("dd/MM/yy")</td>
                             <td>
-                                <div class="fw-semibold">@d.Objet</div>
+                                <div class="fw-semibold">
+                                    @if (d.Recurrente) { <i class="bi bi-arrow-repeat text-info me-1" title="Dépense récurrente (créée automatiquement)"></i> }
+                                    @d.Objet
+                                </div>
                                 <div class="text-muted">@(string.Join(" · ", new[] { d.Categorie, d.Beneficiaire }.Where(x => !string.IsNullOrWhiteSpace(x))))</div>
                             </td>
                             <td>@d.DemandeurNom</td>
@@ -154,7 +196,10 @@ else
             <div class="card border-0 shadow-sm rounded-3" role="button" @key="d.Id" @onclick="() => Ouvrir(d.Id)">
                 <div class="card-body py-2">
                     <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div class="fw-semibold">@d.Objet</div>
+                        <div class="fw-semibold">
+                            @if (d.Recurrente) { <i class="bi bi-arrow-repeat text-info me-1" title="Dépense récurrente"></i> }
+                            @d.Objet
+                        </div>
                         <span class="font-monospace fw-bold text-nowrap">@Devise.MontantCourt(d.MontantAutorise ?? d.MontantEstime)</span>
                     </div>
                     <div class="small text-muted mb-1">
@@ -169,7 +214,48 @@ else
 
 @if (_formulaire)
 {
-    <FormulaireDepense Categories="@(_registre?.Categories ?? [])" OnFerme="FermerFormulaire" OnEnregistre="Cree" />
+    <FormulaireDepense Categories="@(_registre?.Categories ?? [])" Seuil="@(_registre?.SeuilValidation ?? 0)" Budgets="@(_registre?.Budgets ?? [])" OnFerme="FermerFormulaire" OnEnregistre="Cree" />
+}
+
+@* RÉGLAGES : seuil de validation automatique (direction) *@
+@if (_reglages)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-sliders text-primary me-2"></i>Seuil de validation</h5>
+                    <button class="btn-close" @onclick="() => _reglages = false" disabled="@_enregistrement"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        Jusqu'à ce montant, une demande passe directement « À payer » sans attendre la direction.
+                        Au-dessus, la direction doit la valider. Mettez <strong>0</strong> pour que la direction valide tout.
+                    </p>
+                    <label class="form-label small fw-bold">Montant maximum validé automatiquement (@Devise.Symbole)</label>
+                    <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_seuil" @bind:event="oninput" />
+                    <div class="small text-muted mt-2">
+                        @if (_seuil > 0)
+                        {
+                            <span>Ex. : une demande de @Devise.MontantCourt(_seuil) est validée automatiquement ; une de @Devise.MontantCourt(_seuil + 1) attend la direction.</span>
+                        }
+                        else
+                        {
+                            <span>Toutes les demandes attendront la décision de la direction.</span>
+                        }
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>S'applique aux nouvelles demandes et aux demandes modifiées ; celles déjà en attente ne changent pas.</div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light" @onclick="() => _reglages = false" disabled="@_enregistrement">Annuler</button>
+                    <button class="btn btn-primary fw-bold" @onclick="EnregistrerReglages" disabled="@(_enregistrement || _seuil < 0)">
+                        @if (_enregistrement) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 }
 
 <style>
@@ -184,6 +270,28 @@ else
     private RegistreDepensesDto? _registre;
     private bool _chargement = true;
     private bool _inactif;
+    private bool _reglages, _enregistrement;
+    private decimal _seuil;
+
+    private void OuvrirReglages()
+    {
+        _seuil = (_registre?.SeuilValidation ?? 0) / 1.000000000000000000000000000000000m;   // 25000,00 → 25000
+        _reglages = true;
+    }
+
+    private async Task EnregistrerReglages()
+    {
+        _enregistrement = true;
+        try
+        {
+            var r = await Api.EnregistrerParametresAsync(_seuil);
+            if (!r.Succes) { Notif.Erreur(r.Message, "Réglages"); return; }
+            Notif.Succes(_seuil > 0 ? $"Validation automatique jusqu'à {Devise.MontantCourt(_seuil)}." : "La direction valide toutes les demandes.");
+            _reglages = false;
+            await Charger();
+        }
+        finally { _enregistrement = false; }
+    }
     private bool _formulaire;
     private bool _peutDemander;
     private string _onglet = "cours";

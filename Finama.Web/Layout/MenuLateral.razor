@@ -251,6 +251,22 @@ else if (Module == "DEPENSES")
             <span>Justificatifs manquants</span>
         </NavLink>
     </div>
+
+    <AuthorizeView Policy="DepensesValider" Context="gestion">
+        <Authorized>
+            <div class="nav-section">
+                <span class="nav-section-label">Gestion</span>
+                <NavLink href="/depenses/recurrentes" class="nav-item">
+                    <i class="bi bi-arrow-repeat nav-icon"></i>
+                    <span>Dépenses récurrentes</span>
+                </NavLink>
+                <NavLink href="/depenses/budgets" class="nav-item">
+                    <i class="bi bi-pie-chart nav-icon"></i>
+                    <span>Budgets</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 }
 else if (Module == "ADMIN")
 {

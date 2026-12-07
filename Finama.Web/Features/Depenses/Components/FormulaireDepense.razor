@@ -28,6 +28,17 @@
                                 <option value="@c"></option>
                             }
                         </datalist>
+                        @if (BudgetChoisi is { BudgetMensuel: { } plafond } b)
+                        {
+                            var total = b.Engage + (Id is null ? _f.MontantEstime : 0);
+                            <div class="small mt-1 @(total > plafond ? "text-danger" : total >= plafond * 0.8m ? "text-warning-emphasis" : "text-muted")">
+                                <i class="bi bi-pie-chart me-1"></i>Budget du mois : @Devise.MontantCourt(b.Engage) engagés sur @Devise.MontantCourt(plafond)
+                                @if (Id is null && _f.MontantEstime > 0 && total > plafond)
+                                {
+                                    <span> · avec cette demande : dépassé de @Devise.MontantCourt(total - plafond)</span>
+                                }
+                            </div>
+                        }
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Fournisseur / bénéficiaire</label>
@@ -35,7 +46,20 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Montant estimé (@Devise.Symbole) *</label>
-                        <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.MontantEstime" />
+                        <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.MontantEstime" @bind:event="oninput" />
+                        @if (Seuil > 0 && _f.MontantEstime > 0)
+                        {
+                            <div class="small mt-1 @(_f.MontantEstime <= Seuil ? "text-success" : "text-muted")">
+                                @if (_f.MontantEstime <= Seuil)
+                                {
+                                    <span><i class="bi bi-lightning-charge me-1"></i>Validée automatiquement (jusqu'à @Devise.MontantCourt(Seuil))</span>
+                                }
+                                else
+                                {
+                                    <span><i class="bi bi-person-check me-1"></i>Au-dessus de @Devise.MontantCourt(Seuil) : la direction doit valider</span>
+                                }
+                            </div>
+                        }
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Nécessaire pour le</label>
@@ -74,6 +98,13 @@
     [Parameter] public string? Numero { get; set; }
     [Parameter] public SaveDepenseRequest? Initial { get; set; }
     [Parameter] public IEnumerable<string> Categories { get; set; } = [];
+    /// <summary>Seuil de validation automatique de l'entreprise (0 = la direction valide tout).</summary>
+    [Parameter] public decimal Seuil { get; set; }
+    /// <summary>Budgets du mois (catégories avec plafond) : rappel sous la catégorie choisie.</summary>
+    [Parameter] public IEnumerable<BudgetCategorieDto> Budgets { get; set; } = [];
+
+    private BudgetCategorieDto? BudgetChoisi => string.IsNullOrWhiteSpace(_f.Categorie) ? null
+        : Budgets.FirstOrDefault(b => string.Equals(b.Categorie, _f.Categorie.Trim(), StringComparison.OrdinalIgnoreCase));
     [Parameter] public EventCallback<DepenseDetailDto> OnEnregistre { get; set; }
     [Parameter] public EventCallback OnFerme { get; set; }
 
@@ -100,7 +131,9 @@
         {
             var r = Id is { } id ? await Api.ModifierAsync(id, _f) : await Api.CreerAsync(_f);
             if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense"); return; }
-            Notif.Succes(Id is null ? $"Demande {r.Donnees.Resume.Numero} envoyée à la direction." : "Demande modifiée et renvoyée à la direction.");
+            Notif.Succes(r.Donnees.Resume.Statut == StatutDepense.AValider
+                ? (Id is null ? $"Demande {r.Donnees.Resume.Numero} envoyée à la direction." : "Demande modifiée et renvoyée à la direction.")
+                : $"Demande {r.Donnees.Resume.Numero} validée automatiquement : elle est à payer.");
             await OnEnregistre.InvokeAsync(r.Donnees);
         }
         finally { _enCours = false; }

@@ -1,0 +1,289 @@
+@page "/depenses/recurrentes"
+@attribute [Authorize(Policy = "Depenses")]
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject NavigationManager Nav
+@inject DeviseEntreprise Devise
+@inject PermissionsWeb Permissions
+
+@* Dépenses qui reviennent (loyer, électricité, salaires…) : Finama crée la demande quelques jours avant chaque échéance.
+   Elle suit ensuite le circuit normal : validation automatique sous le seuil, sinon la direction est prévenue. *@
+
+<div class="mb-3">
+    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Registre des dépenses</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-arrow-repeat text-primary me-2"></i>Dépenses récurrentes</h3>
+        <p class="text-muted small mb-0">Loyer, électricité, salaires… la demande est créée automatiquement avant chaque échéance.</p>
+    </div>
+    @if (_peutRegler)
+    {
+        <button class="btn btn-primary" @onclick="() => Ouvrir(null)"><i class="bi bi-plus-lg me-1"></i>Programmer une dépense</button>
+    }
+</div>
+
+@if (_liste is null)
+{
+    <div class="text-center py-5">
+        @if (_erreur is null) { <span class="spinner-border text-primary"></span> }
+        else { <div class="text-muted">@_erreur</div> }
+    </div>
+}
+else if (_liste.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-arrow-repeat fs-1 d-block mb-2 opacity-50"></i>
+        Aucune dépense récurrente.
+        @if (_peutRegler)
+        {
+            <div class="small mt-2">Programmez le loyer, l'électricité ou les salaires : la demande sera créée toute seule chaque mois.</div>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var r in _liste)
+        {
+            <div class="col-md-6 col-xl-4" @key="r.Id">
+                <div class="card border-0 shadow-sm rounded-3 h-100 @(r.Active ? "" : "opacity-75")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div class="fw-bold">@r.Objet</div>
+                            <span class="font-monospace fw-bold text-nowrap">@Devise.MontantCourt(r.Montant)</span>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            @r.FrequenceLibelle @(string.Join("", new[] { r.Categorie, r.Beneficiaire }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => $" · {x}")))
+                        </div>
+                        @if (r.Active)
+                        {
+                            <div class="small">
+                                <i class="bi bi-calendar-event text-primary me-1"></i>Prochaine échéance : <strong>@r.ProchaineEcheance.ToString("dd/MM/yyyy")</strong>
+                            </div>
+                            <div class="small text-muted">
+                                Demande créée le @r.ProchaineCreation.ToString("dd/MM/yyyy") (@r.JoursAvance j avant)
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal">En pause</span>
+                        }
+                        <div class="small text-muted mt-2">
+                            Au nom de @r.DemandeurNom · @(r.NbCreees == 0 ? "aucune demande créée" : $"{r.NbCreees} demande(s) créée(s)")
+                        </div>
+                    </div>
+                    @if (_peutRegler)
+                    {
+                        <div class="card-footer bg-transparent border-0 pt-0 d-flex flex-wrap gap-2">
+                            <button class="btn btn-sm btn-light" @onclick="() => Ouvrir(r)"><i class="bi bi-pencil me-1"></i>Modifier</button>
+                            @if (r.Active)
+                            {
+                                <button class="btn btn-sm btn-light" title="Créer tout de suite la demande de la prochaine échéance" @onclick="() => Generer(r)" disabled="@_enCours">
+                                    <i class="bi bi-lightning me-1"></i>Créer maintenant
+                                </button>
+                            }
+                            <button class="btn btn-sm btn-light text-danger ms-auto" title="Supprimer" @onclick="() => _aSupprimer = r"><i class="bi bi-trash"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@* FORMULAIRE *@
+@if (_formulaire)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-repeat text-primary me-2"></i>@(_id is null ? "Programmer une dépense récurrente" : "Modifier la dépense récurrente")</h5>
+                    <button class="btn-close" @onclick="() => _formulaire = false" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Objet *</label>
+                            <input class="form-control" maxlength="150" placeholder="Ex. : loyer de la boutique" @bind="_f.Objet" />
+                            <div class="small text-muted mt-1">Chaque demande portera la période : « @(string.IsNullOrWhiteSpace(_f.Objet) ? "Loyer de la boutique" : _f.Objet.Trim()) — @ExemplePeriode ».</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Catégorie</label>
+                            <input class="form-control" list="categories-recurrentes" maxlength="60" placeholder="Choisir ou saisir" @bind="_f.Categorie" />
+                            <datalist id="categories-recurrentes">
+                                @foreach (var c in _categories)
+                                {
+                                    <option value="@c"></option>
+                                }
+                            </datalist>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Fournisseur / bénéficiaire</label>
+                            <input class="form-control" maxlength="150" placeholder="Ex. : propriétaire, CEET…" @bind="_f.Beneficiaire" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Montant (@Devise.Symbole) *</label>
+                            <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.Montant" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Fréquence</label>
+                            <select class="form-select" @bind="_f.Frequence">
+                                @foreach (var (v, l) in FrequencesDepense.Toutes)
+                                {
+                                    <option value="@v">@l</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Prochaine échéance *</label>
+                            <input type="date" class="form-control" @bind="_f.ProchaineEcheance" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Créer la demande</label>
+                            <div class="input-group">
+                                <input type="number" min="0" max="60" class="form-control" @bind="_f.JoursAvance" />
+                                <span class="input-group-text">jours avant</span>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Détails</label>
+                            <textarea class="form-control" rows="2" maxlength="1000" @bind="_f.Description"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="rec-active" @bind="_f.Active" />
+                                <label class="form-check-label small" for="rec-active">Active (décochez pour la mettre en pause)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-info-circle me-1"></i>La demande sera créée le <strong>@_f.ProchaineEcheance.AddDays(-_f.JoursAvance).ToString("dd/MM/yyyy")</strong>
+                        au nom de la personne qui programme, puis suivra le circuit normal (seuil de validation, direction, paiement).
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light" @onclick="() => _formulaire = false" disabled="@_enCours">Annuler</button>
+                    <button class="btn btn-primary fw-bold" @onclick="Enregistrer" disabled="@(_enCours || string.IsNullOrWhiteSpace(_f.Objet) || _f.Montant <= 0)">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* SUPPRESSION *@
+@if (_aSupprimer is { } s)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Supprimer « @s.Objet » ?</h5>
+                    <button class="btn-close" @onclick="() => _aSupprimer = null" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body small">
+                    Plus aucune demande ne sera créée. Les demandes déjà créées restent dans le registre.
+                    Pour une simple pause, modifiez-la et décochez « Active ».
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light" @onclick="() => _aSupprimer = null" disabled="@_enCours">Retour</button>
+                    <button class="btn btn-danger fw-bold" @onclick="Supprimer" disabled="@_enCours">Supprimer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    private List<DepenseRecurrenteDto>? _liste;
+    private List<string> _categories = [];
+    private string? _erreur;
+    private bool _peutRegler, _formulaire, _enCours;
+    private Guid? _id;
+    private SaveDepenseRecurrenteRequest _f = new();
+    private DepenseRecurrenteDto? _aSupprimer;
+
+    private string ExemplePeriode => _f.Frequence switch
+    {
+        3 => $"semaine du {_f.ProchaineEcheance:dd/MM/yyyy}",
+        1 => $"T{(_f.ProchaineEcheance.Month - 1) / 3 + 1} {_f.ProchaineEcheance.Year}",
+        2 => _f.ProchaineEcheance.Year.ToString(),
+        _ => _f.ProchaineEcheance.ToString("MMMM yyyy", Fr)
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        try { await Permissions.ChargerAsync(); _peutRegler = Permissions.A("depenses.valider") || Permissions.A("admin.parametres"); } catch { }
+        var reg = await Api.RegistreAsync(DateTime.Today, DateTime.Today);
+        if (reg.Succes && reg.Donnees is { } r) { _categories = r.Categories; _peutRegler = r.PeutRegler; }
+        await Charger();
+    }
+
+    private async Task Charger()
+    {
+        var r = await Api.RecurrentesAsync();
+        if (r.Succes) _liste = r.Donnees ?? [];
+        else _erreur = r.Message;
+    }
+
+    private void Ouvrir(DepenseRecurrenteDto? r)
+    {
+        _id = r?.Id;
+        _f = r is null ? new() : new SaveDepenseRecurrenteRequest
+        {
+            Objet = r.Objet, Categorie = r.Categorie, Beneficiaire = r.Beneficiaire, Description = r.Description,
+            Montant = r.Montant / 1.000000000000000000000000000000000m, Frequence = r.Frequence,
+            ProchaineEcheance = r.ProchaineEcheance, JoursAvance = r.JoursAvance, Active = r.Active
+        };
+        _formulaire = true;
+    }
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        try
+        {
+            var r = await Api.EnregistrerRecurrenteAsync(_id, _f);
+            if (!r.Succes) { Notif.Erreur(r.Message, "Dépense récurrente"); return; }
+            Notif.Succes(_id is null ? "Dépense récurrente programmée." : "Dépense récurrente enregistrée.");
+            _formulaire = false;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Generer(DepenseRecurrenteDto rec)
+    {
+        _enCours = true;
+        try
+        {
+            var r = await Api.GenererRecurrenteAsync(rec.Id);
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense récurrente"); return; }
+            Notif.Succes($"Demande {r.Donnees.Resume.Numero} créée.");
+            Nav.NavigateTo($"/depenses/{r.Donnees.Resume.Id}");
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Supprimer()
+    {
+        _enCours = true;
+        try
+        {
+            var r = await Api.SupprimerRecurrenteAsync(_aSupprimer!.Id);
+            if (!r.Succes) { Notif.Erreur(r.Message, "Dépense récurrente"); return; }
+            Notif.Succes("Dépense récurrente supprimée.");
+            _aSupprimer = null;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
+}

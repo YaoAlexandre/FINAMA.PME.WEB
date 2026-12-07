@@ -155,7 +155,7 @@ else if (_journal is { } j)
                                         @foreach (var l in s.Lignes)
                                         {
                                             <tr>
-                                                <td>@LibelleMode(l.Mode)@(l.Mode == ModeP.Especes ? " (fond compris)" : "")</td>
+                                                <td>@LibelleMode(l.Mode)@(l.Mode == ModeP.Especes ? (s.SortiesCaisse > 0 ? " (fond compris, dépenses déduites)" : " (fond compris)") : "")</td>
                                                 <td class="text-end font-monospace">@Fcfa(l.Theorique)</td>
                                                 <td class="text-end font-monospace">@(l.Declare is { } d ? Fcfa(d) : "—")</td>
                                                 <td class="text-end font-monospace fw-bold @CouleurEcart(l.Ecart)">@(l.Ecart is { } e ? (e > 0 ? "+" : "") + Fcfa(e) : "—")</td>
@@ -163,6 +163,14 @@ else if (_journal is { } j)
                                         }
                                     </tbody>
                                 </table>
+                                @if (s.SortiesCaisse > 0)
+                                {
+                                    <div class="small text-muted mt-2"><i class="bi bi-wallet2 me-1"></i>Dépenses payées depuis cette caisse : @Fcfa(s.SortiesCaisse)</div>
+                                    @foreach (var x in s.Sorties ?? [])
+                                    {
+                                        <div class="small text-muted ms-4">@x.Motif · <span class="font-monospace">@Fcfa(x.Montant)</span> · @x.Date.ToLocalTime().ToString("HH:mm") · @x.SaisiPar</div>
+                                    }
+                                }
                                 @if (!s.EstCloturee)
                                 {
                                     <div class="small text-warning mt-2"><i class="bi bi-hourglass-split me-1"></i>Caisse non clôturée : les montants déclarés seront disponibles après la clôture.</div>
@@ -446,7 +454,9 @@ else if (_journal is { } j)
     public record Encaissement(ModeP Mode, decimal Montant, int NbOperations);
 
     public record SessionJour(Guid SessionId, string Caisse, DateTime DateOuverture, DateTime? DateCloture, decimal FondDeCaisse,
-        bool EstCloturee, List<LigneControle> Lignes, decimal? EcartTotal, string? Commentaire);
+        bool EstCloturee, List<LigneControle> Lignes, decimal? EcartTotal, string? Commentaire, decimal SortiesCaisse = 0, List<SortieJour>? Sorties = null);
+
+    public record SortieJour(DateTime Date, string Motif, decimal Montant, string SaisiPar);
 
     public record LigneControle(ModeP Mode, decimal Theorique, decimal? Declare, decimal? Ecart);
 
