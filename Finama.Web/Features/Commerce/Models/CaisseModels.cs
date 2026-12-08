@@ -34,7 +34,7 @@ public record RecuCaisse
 /// <summary>Personnalisation du reçu de caisse (enregistrable seulement avec l'abonnement).</summary>
 public record ParametresRecuDto(
     int LargeurMm, int TailleTexte, string? Entete, string? Pied,
-    bool AfficherQr, bool MentionFacture, bool InfosClient)
+    bool AfficherQr, bool MentionFacture, bool InfosClient, int TailleLogoMm = 30)
 {
     public static readonly ParametresRecuDto ParDefaut = new(80, 0, null, null, true, true, true);
 }

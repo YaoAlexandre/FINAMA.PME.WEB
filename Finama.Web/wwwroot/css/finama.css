@@ -819,7 +819,8 @@ body {
 }
 .ticket-impression .t-centre { text-align: center; }
 .ticket-impression .t-droite { text-align: right; }
-.ticket-impression .t-logo { display: block; max-width: 70%; max-height: 22mm; margin: 0 auto 4px; object-fit: contain; filter: grayscale(100%) contrast(1.4); }
+/* Hauteur choisie dans les réglages du reçu (--t-logo) : un petit logo est agrandi, pas seulement réduit */
+.ticket-impression .t-logo { display: block; height: var(--t-logo, 30mm); width: auto; max-width: 90%; margin: 0 auto 4px; object-fit: contain; filter: grayscale(100%) contrast(1.4); }
 .ticket-impression .t-titre { font-size: 1.3em; font-weight: 800; text-transform: uppercase; }
 .ticket-impression .t-gras { font-weight: 800; }
 .ticket-impression .t-petit { font-size: .82em; margin-top: 4px; }

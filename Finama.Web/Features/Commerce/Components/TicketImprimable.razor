@@ -3,7 +3,7 @@
    Largeur (58/80 mm), taille du texte, en-tête et pied libres : réglages du reçu (Paramètres de la caisse). *@
 
 <div id="ticket-impression" class="ticket-impression @(Apercu ? "ticket-apercu" : "")" aria-hidden="@(!Apercu)"
-     style="--t-largeur: @(Largeur)mm; --t-taille: @(Taille)px;">
+     style="--t-largeur: @(Largeur)mm; --t-taille: @(Taille)px; --t-logo: @(TailleLogo)mm;">
     <div class="t-centre">
         @if (!string.IsNullOrEmpty(Recu.Logo))
         {
@@ -119,6 +119,9 @@
 
     // Texte plus grand et plus foncé qu'avant (Courier 11 px trop pâle sur imprimante thermique)
     private double Taille => (R.LargeurMm == 58 ? new[] { 11.5, 13, 14.5 } : new[] { 12.5, 14, 16 })[Math.Clamp(R.TailleTexte, 0, 2)];
+
+    // Hauteur du logo choisie dans les réglages (20 à 50 mm), moyenne par défaut
+    private int TailleLogo => R.TailleLogoMm is >= 20 and <= 50 ? R.TailleLogoMm : 30;
 
     private static IEnumerable<string> Lignes(string? texte) =>
         (texte ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);

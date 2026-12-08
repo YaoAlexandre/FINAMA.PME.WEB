@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject ModulesService Modules
 @inject ILocalStorage Stockage
+@inject ApiClient Api
 @inject DeviseEntreprise Devise
 
 <div class="mb-4">
@@ -161,16 +162,29 @@ else
                                     <option value="2">Très grande</option>
                                 </select>
                             </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">Taille du logo</label>
+                                <select class="form-select" @bind="_recu.TailleLogoMm">
+                                    <option value="20">Petit</option>
+                                    <option value="30">Moyen</option>
+                                    <option value="40">Grand</option>
+                                    <option value="50">Très grand</option>
+                                </select>
+                                @if (string.IsNullOrEmpty(_logo))
+                                {
+                                    <div class="form-text">Aucun logo : ajoutez-le dans les informations de l'entreprise.</div>
+                                }
+                            </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Informations en haut du ticket</label>
                                 <textarea class="form-control" rows="3" maxlength="300" @bind="_recu.Entete" @bind:event="oninput"
-                                          placeholder="Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234&#10;contact@monentreprise.com"></textarea>
+                                          placeholder="@("Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234\ncontact@monentreprise.com")"></textarea>
                                 <div class="form-text">Une information par ligne (6 lignes au plus). S'ajoute au nom, à l'adresse et au téléphone de la boutique.</div>
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Message en bas du ticket</label>
                                 <textarea class="form-control" rows="2" maxlength="300" @bind="_recu.Pied" @bind:event="oninput"
-                                          placeholder="Merci de votre visite !&#10;Marchandises ni reprises ni échangées"></textarea>
+                                          placeholder="@("Merci de votre visite !\nMarchandises ni reprises ni échangées")"></textarea>
                                 <div class="form-text">Laissez vide pour « Merci de votre visite ! ».</div>
                             </div>
                             <div class="col-12">
@@ -239,7 +253,27 @@ else
         _recu = ReglagesRecu.Depuis(await ParametresApi.GetParametresRecuAsync() ?? ParametresRecuDto.ParDefaut);
         _entreprise = await Stockage.LireAsync(ClesStockage.Entreprise) ?? "Mon entreprise";
         _chargement = false;
+        await ChargerLogoAsync();
     }
+
+    // Logo de l'entreprise dans l'aperçu, en noir et blanc comme sur le ticket imprimé
+    private string? _logo;
+
+    private async Task ChargerLogoAsync()
+    {
+        var reponse = await Api.GetAsync<LogoReponse>("api/entreprise/logo");
+        _logo = reponse.Succes ? reponse.Donnees?.DataUrl : await Stockage.LireAsync(ClesStockage.Logo);
+        if (string.IsNullOrEmpty(_logo)) return;
+        try
+        {
+            await using var jsImage = await JS.InvokeAsync<IJSObjectReference>("import", ModulesJs.Image);
+            _logo = await jsImage.InvokeAsync<string>("noirEtBlanc", _logo);
+        }
+        catch { /* logo d'origine */ }
+        StateHasChanged();
+    }
+
+    private sealed record LogoReponse(string? DataUrl);
 
     // ── Reçu de caisse ──
     private ReglagesRecu _recu = ReglagesRecu.Depuis(ParametresRecuDto.ParDefaut);
@@ -255,14 +289,16 @@ else
         public bool AfficherQr { get; set; } = true;
         public bool MentionFacture { get; set; } = true;
         public bool InfosClient { get; set; } = true;
+        public int TailleLogoMm { get; set; } = 30;
 
         public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
         {
             LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
-            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient
+            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient,
+            TailleLogoMm = d.TailleLogoMm is 20 or 30 or 40 or 50 ? d.TailleLogoMm : 30
         };
 
-        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient);
+        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient, TailleLogoMm);
     }
 
     /// <summary>Ticket d'exemple : se met à jour pendant la saisie des réglages.</summary>
@@ -274,6 +310,7 @@ else
             TotalHT = 9800, TotalTVA = 0, TotalTTC = 9800
         },
         Entreprise = _entreprise,
+        Logo = _logo,
         Magasin = "Boutique principale",
         MagasinAdresse = "Adresse de la boutique",
         MagasinTelephone = "00 00 00 00",
