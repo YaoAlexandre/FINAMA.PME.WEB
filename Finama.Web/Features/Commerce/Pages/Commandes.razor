@@ -161,6 +161,9 @@ else
                                     <button class="btn btn-sm btn-light text-muted" title="Annuler : les articles redeviennent disponibles" @onclick="() => DemanderAnnulation(c)">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
+                                    <button class="btn btn-sm btn-light text-nowrap" title="Changer la date « pour le »" @onclick="() => DemanderDate(c)">
+                                        <i class="bi bi-calendar-event"></i><span class="d-none d-sm-inline ms-1">Date</span>
+                                    </button>
                                     <button class="btn btn-sm btn-success text-nowrap" @onclick="() => Vendre(c)">
                                         Vendre
                                     </button>
@@ -199,6 +202,81 @@ else
             </div>
         </div>
     </div>
+}
+
+@* DATE « POUR LE » : à changer tant que la commande est en attente *@
+@if (_aDater is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-calendar-event text-primary me-2"></i>Date de la commande @_aDater.Numero</h5>
+                    <button class="btn-close" @onclick="() => _aDater = null" disabled="@_enCours"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">Pour <strong>@(_aDater.ClientNom ?? "ce client")</strong>. Les articles sont réservés à partir de cette date.</p>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="date-tout-de-suite" @bind="_toutDeSuite" disabled="@_enCours" />
+                        <label class="form-check-label" for="date-tout-de-suite">Tout de suite (aujourd'hui)</label>
+                    </div>
+                    @if (!_toutDeSuite)
+                    {
+                        <label class="form-label small fw-bold" for="date-pour-le">Pour le</label>
+                        <input id="date-pour-le" type="date" class="form-control" @bind="_nouvelleDate"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" disabled="@_enCours" />
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-light" @onclick="() => _aDater = null" disabled="@_enCours">Retour</button>
+                    <button class="btn btn-primary fw-bold" @onclick="ChangerDate" disabled="@(_enCours || (!_toutDeSuite && _nouvelleDate is null))">
+                        @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private CommandeDto? _aDater;
+    private DateTime? _nouvelleDate;
+    private bool _toutDeSuite;
+
+    private void DemanderDate(CommandeDto c)
+    {
+        _aDater = c;
+        _toutDeSuite = c.DatePrevue is null || c.DatePrevue.Value.Date <= DateTime.Today;
+        _nouvelleDate = c.DatePrevue is { } d && d.Date > DateTime.Today ? d.Date : DateTime.Today.AddDays(1);
+    }
+
+    private async Task ChangerDate()
+    {
+        if (_aDater is null) return;
+        var date = _toutDeSuite ? null : _nouvelleDate?.Date;
+        if (date is { } j && j < DateTime.Today)
+        {
+            Notif.Avertir("Choisissez une date à partir d'aujourd'hui.", "Date");
+            return;
+        }
+        _enCours = true;
+        try
+        {
+            var resultat = await CommandesApi.ChangerDateAsync(_aDater.Id, date);
+            if (resultat is null)
+            {
+                Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Date non modifiée");
+                return;
+            }
+            Notif.Succes(resultat.DatePrevue is { } p
+                ? $"Commande {resultat.Numero} : pour {JourCourt(p)}."
+                : $"Commande {resultat.Numero} : pour tout de suite, les articles sont réservés.", "Date modifiée");
+            _aDater = null;
+            await Charger();
+        }
+        finally { _enCours = false; }
+    }
 }
 
 @code {
