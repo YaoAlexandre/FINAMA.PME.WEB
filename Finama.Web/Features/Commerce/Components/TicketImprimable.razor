@@ -36,8 +36,7 @@
         <div class="t-gras">LIVRAISON</div>
         @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
         @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Adresse</span><span>@Recu.LieuLivraison</span></div> }
-        @if (Recu.FraisLivraison > 0) { <div class="t-ligne"><span>Frais de livraison</span><span>@Recu.FraisLivraison.ToString("N0")</span></div> }
-        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>À encaisser par le livreur</span><span>@aEncaisser.ToString("N0")</span></div> }
+        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>À encaisser par le livreur</span><span>@((aEncaisser + FraisAvecLivreur).ToString("N0"))</span></div> }
     }
     @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">Note : @Recu.Note</div> }
     @if (Recu.Reimpression) { <div class="t-centre t-gras">*** DUPLICATA ***</div> }
@@ -65,11 +64,21 @@
     <div class="t-ligne"><span>Total HT</span><span>@Recu.Ticket.TotalHT.ToString("N0")</span></div>
     <div class="t-ligne"><span>TVA</span><span>@Recu.Ticket.TotalTVA.ToString("N0")</span></div>
     <div class="t-ligne t-total"><span>TOTAL TTC</span><span>@Recu.Ticket.TotalTTC.ToString("N0") @Devise.Symbole</span></div>
+    @if (FraisAvecLivreur > 0)
+    {
+        @* Frais encaissés par le livreur : ajoutés au total pour que le client voie ce qu'il paie vraiment *@
+        <div class="t-ligne"><span>Frais de livraison</span><span>@FraisAvecLivreur.ToString("N0")</span></div>
+        <div class="t-ligne t-total"><span>TOTAL À PAYER</span><span>@((Recu.Ticket.TotalTTC + FraisAvecLivreur).ToString("N0")) @Devise.Symbole</span></div>
+    }
 
     <div class="t-sep"></div>
+    @{ var fraisAAjouter = FraisAvecLivreur; }
     @foreach (var p in Recu.Paiements)
     {
-        <div class="t-ligne"><span>@p.Libelle@(string.IsNullOrWhiteSpace(p.Reference) ? "" : $" ({p.Reference})")</span><span>@p.Montant.ToString("N0")</span></div>
+        // Le client paie au livreur les articles + ses frais : les frais s'ajoutent à la première ligne « Payé au livreur »
+        var montant = p.Montant;
+        if (p.Libelle == "Payé au livreur" && fraisAAjouter > 0) { montant += fraisAAjouter; fraisAAjouter = 0; }
+        <div class="t-ligne"><span>@p.Libelle@(string.IsNullOrWhiteSpace(p.Reference) ? "" : $" ({p.Reference})")</span><span>@montant.ToString("N0")</span></div>
     }
     @if (Recu.Ticket.RenduMonnaie > 0)
     {
@@ -113,6 +122,9 @@
     [Parameter] public bool Apercu { get; set; }
 
     private ParametresRecuDto R => Recu.Reglages;
+
+    // Frais de livraison ajoutés au total seulement quand un livreur emporte la vente
+    private decimal FraisAvecLivreur => !string.IsNullOrWhiteSpace(Recu.Livreur) ? Recu.FraisLivraison : 0;
 
     // Zone imprimable : rouleau moins les marges
     private int Largeur => R.LargeurMm == 58 ? 54 : 74;
