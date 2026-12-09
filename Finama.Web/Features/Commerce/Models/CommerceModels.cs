@@ -53,6 +53,8 @@ public class ProduitCommerceDto
     }
 
     public bool SuiviLots { get; set; }
+    /// <summary>Matière première, emballage… : suivi en stock mais absent de la caisse.</summary>
+    public bool HorsCaisse { get; set; }
     public bool GereStock { get; set; } = true;
     public bool EstActif { get; set; } = true;
     public string? CodeBarres { get; set; }
@@ -180,6 +182,7 @@ public class ClientCommerceDto
     public string Nom { get; set; } = "";
     public TypeClientCommerce Type { get; set; } = TypeClientCommerce.Particulier;
     public string? Telephone { get; set; }
+    public string? Telephone2 { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
     public string? Canal { get; set; }
@@ -200,6 +203,7 @@ public class SaveClientCommerceRequest
     public string Nom { get; set; } = "";
     public TypeClientCommerce Type { get; set; } = TypeClientCommerce.Particulier;
     public string? Telephone { get; set; }
+    public string? Telephone2 { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
     public string? Canal { get; set; }

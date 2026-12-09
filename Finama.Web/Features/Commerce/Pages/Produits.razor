@@ -107,6 +107,7 @@
                                         @p.Designation
                                         @if (!p.EstActif) { <span class="badge bg-secondary ms-1">Inactif</span> }
                                         @if (p.EstService) { <span class="badge bg-primary bg-opacity-10 text-primary ms-1">Service</span> }
+                                        @if (p.HorsCaisse) { <span class="badge bg-secondary bg-opacity-10 text-secondary border ms-1" title="Suivi en stock, absent de la caisse">Non vendu en caisse</span> }
                                         @if (p.EstVrac) { <span class="badge bg-warning bg-opacity-25 text-dark ms-1">Au poids</span> }
                                         @if (p.IsLivre) { <span class="badge bg-info bg-opacity-10 text-info ms-1"><i class="bi bi-book"></i></span> }
                                     </div>
@@ -283,7 +284,7 @@
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixAchat" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Prix de vente TTC (@Devise.Symbole) *</label>
+                            <label class="form-label fw-bold small">Prix de vente TTC (@Devise.Symbole) @(_nouveauProduit.HorsCaisse ? "" : "*")</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixVenteTtc" />
                         </div>
                         <div class="col-md-4">
@@ -306,6 +307,13 @@
                                     </div>
                                 </div>
                             }
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="horsCaisse" @bind="_nouveauProduit.HorsCaisse" />
+                                    <label class="form-check-label small fw-bold" for="horsCaisse">Non vendu en caisse</label>
+                                    <div class="form-text">Matière première, emballage, bouteilles vides… : suivi en stock, mais absent de la caisse. Le prix de vente devient facultatif.</div>
+                                </div>
+                            </div>
                         }
                                                         <div class="col-12">
                             <label class="form-label fw-bold small">Photo</label>
@@ -526,7 +534,7 @@
             Id = p.Id, Reference = p.Reference, Libelle = p.Libelle, Description = p.Description,
             Type = p.Type, Unite = p.Unite, CategorieId = p.CategorieId,
             PrixAchat = p.PrixAchat, PrixVenteTTC = p.PrixVenteTTC, TauxTva = p.TauxTva,
-            SeuilReappro = p.SeuilReappro, SuiviLots = p.SuiviLots, CodeBarres = p.CodeBarres,
+            SeuilReappro = p.SeuilReappro, SuiviLots = p.SuiviLots, HorsCaisse = p.HorsCaisse, CodeBarres = p.CodeBarres,
             Isbn = p.Isbn, Auteur = p.Auteur, EditeurId = p.EditeurId,
             Attributs = new Dictionary<string, string>(p.Attributs)
         };
@@ -537,7 +545,8 @@
 
     private async Task EnregistrerProduit()
     {
-        if (string.IsNullOrWhiteSpace(_nouveauProduit.Libelle) || _nouveauProduit.PrixVenteTTC <= 0)
+        if (string.IsNullOrWhiteSpace(_nouveauProduit.Libelle) || _nouveauProduit.PrixVenteTTC < 0
+            || (_nouveauProduit.PrixVenteTTC == 0 && !_nouveauProduit.HorsCaisse))
         {
             Notif.Avertir("Renseignez la désignation et un prix de vente valide.", "Champs requis");
             return;

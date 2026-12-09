@@ -226,7 +226,7 @@ public partial class Caisse
         }
         else
         {
-            _articles = articles.Where(a => a.EstActif).ToList();
+            _articles = articles.Where(a => a.EstActif && !a.HorsCaisse).ToList();   // matières premières, emballages : pas en caisse
             await EnregistrerContexteLocalAsync();
         }
         FiltrerArticles();

@@ -106,6 +106,7 @@
                                     </td>
                                     <td class="small">
                                         <span class="font-monospace">@(c.Telephone ?? "—")</span>
+                                        @if (!string.IsNullOrWhiteSpace(c.Telephone2)) { <span class="font-monospace text-muted"> · @c.Telephone2</span> }
                                         @if (!string.IsNullOrWhiteSpace(c.Canal)) { <span class="badge rounded-pill bg-light text-muted border ms-1 fw-normal">@c.Canal</span> }
                                         @if (!string.IsNullOrWhiteSpace(c.Adresse)) { <div class="text-muted text-truncate" style="max-width:220px;" title="@c.Adresse"><i class="bi bi-geo-alt me-1"></i>@c.Adresse</div> }
                                     </td>
@@ -124,7 +125,7 @@
                                     <td class="text-end pe-4 text-nowrap">
                                         @if (c.SoldeCredit > 0 || c.SoldeLivreur > 0)
                                         {
-                                            <button class="btn btn-sm btn-outline-warning me-1" title="Encaisser ce qu'il doit" @onclick="() => OuvrirEncaissement(c)"><i class="bi bi-cash-coin"></i></button>
+                                            <button class="btn btn-sm btn-warning fw-bold me-1" title="Encaisser ce qu'il doit" @onclick="() => OuvrirEncaissement(c)"><i class="bi bi-cash-coin me-1"></i>Encaisser</button>
                                         }
                                         <button class="btn btn-sm btn-outline-secondary me-1" title="Fiche" @onclick="() => VoirDetail(c)"><i class="bi bi-eye"></i></button>
                                         <button class="btn btn-sm btn-outline-success me-1" title="Modifier" @onclick="() => Editer(c)"><i class="bi bi-pencil"></i></button>
@@ -154,6 +155,14 @@
                     <button class="btn-close" @onclick="() => _detail = null"></button>
                 </div>
                 <div class="card-body">
+                    @if (!string.IsNullOrWhiteSpace(_detail.Client.Telephone) || !string.IsNullOrWhiteSpace(_detail.Client.Telephone2))
+                    {
+                        <div class="small mb-3">
+                            <i class="bi bi-telephone me-1 text-muted"></i>
+                            @if (!string.IsNullOrWhiteSpace(_detail.Client.Telephone)) { <a class="font-monospace" href="tel:@_detail.Client.Telephone">@_detail.Client.Telephone</a> }
+                            @if (!string.IsNullOrWhiteSpace(_detail.Client.Telephone2)) { <span class="text-muted mx-1">·</span><a class="font-monospace" href="tel:@_detail.Client.Telephone2">@_detail.Client.Telephone2</a> }
+                        </div>
+                    }
                     <div class="row text-center g-2 mb-3">
                         <div class="col-4"><div class="small text-muted">Points</div><div class="fs-4 fw-bold text-success">@_detail.Client.PointsFidelite</div></div>
                         <div class="col-4"><div class="small text-muted">Achats cumulés</div><div class="fs-6 fw-bold font-monospace">@_detail.TotalAchats.ToString("N0")</div></div>
@@ -340,6 +349,10 @@
                         <div class="col-md-6">
                             <label class="form-label fw-bold small">Téléphone</label>
                             <ChampTelephone @bind-Value="_form.Telephone" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Téléphone 2 <span class="fw-normal text-muted">(facultatif)</span></label>
+                            <ChampTelephone @bind-Value="_form.Telephone2" />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small">E-mail</label>
@@ -633,7 +646,7 @@
         _idEdition = c.Id;
         _form = new SaveClientCommerceRequest
         {
-            Nom = c.Nom, Type = c.Type, Telephone = c.Telephone, Email = c.Email,
+            Nom = c.Nom, Type = c.Type, Telephone = c.Telephone, Telephone2 = c.Telephone2, Email = c.Email,
             Adresse = c.Adresse, Canal = c.Canal, Commentaire = c.Commentaire, Nif = c.Nif, PlafondCredit = c.PlafondCredit, EstLivreur = c.EstLivreur,
             PlafondLivreur = c.PlafondLivreur
         };
@@ -648,6 +661,7 @@
         // Contrôles de saisie : mêmes règles que le serveur, message immédiat
         var erreur = ErreurNom is { } n ? $"Nom : {n}"
                    : ControlesSaisie.Telephone(_form.Telephone) is { } t ? $"Téléphone : {t}"
+                   : ControlesSaisie.Telephone(_form.Telephone2) is { } t2 ? $"Téléphone 2 : {t2}"
                    : ControlesSaisie.Email(_form.Email) is { } m ? $"E-mail : {m}"
                    : _form.PlafondCredit < 0 ? "Le plafond de crédit ne peut pas être négatif."
                    : _form.PlafondLivreur < 0 ? "Le plafond des livraisons ne peut pas être négatif."
