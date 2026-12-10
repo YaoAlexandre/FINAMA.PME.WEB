@@ -315,6 +315,8 @@ public partial class Caisse
         if (e.Key == "F8" && _session != null && !_afficherPaiement) { await OuvrirTickets(); return; }
         if (e.Key == "F2" && _panier.Any() && !_afficherPaiement && !_modeCommande) OuvrirPaiement();
         else if (e.Key == "F4" && _dernierRecu != null && !_afficherPaiement) await ImprimerDernierTicket();
+        // Plus de dernier ticket à l'écran (nouvelle vente, page rechargée) : F4 ouvre la liste pour en choisir un
+        else if (e.Key == "F4" && _session != null && !_afficherPaiement) await OuvrirTickets();
         else if (e.Key == "Escape")
         {
             if (_annulation != null) _annulation = null;

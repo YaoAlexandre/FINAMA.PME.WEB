@@ -635,13 +635,29 @@
                                         <option value="@l.Id">@l.Nom</option>
                                     }
                                 </select>
-                                <div class="d-flex gap-2">
-                                    <input class="form-control" maxlength="150" placeholder="Quartier" @bind="_lieuLivraison" />
-                                    <div class="input-group" style="max-width: 130px;">
-                                        <input type="number" min="0" class="form-control text-end" placeholder="Frais" title="Frais de livraison (imprimés sur le ticket, non ajoutés au total)" @bind="_fraisLivraison" />
-                                        <span class="input-group-text">F</span>
+                                @* Libellés visibles en permanence : avec un simple placeholder, les frais finissaient tapés dans l'adresse *@
+                                <div class="row g-2">
+                                    <div class="col-7">
+                                        <label class="form-label small fw-bold mb-1" for="lieuLivraison">Adresse (quartier)</label>
+                                        <input id="lieuLivraison" class="form-control" maxlength="150" placeholder="Ex. : Angré" @bind="_lieuLivraison" />
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold mb-1" for="fraisLivraison">Frais de livraison</label>
+                                        <div class="input-group">
+                                            <input id="fraisLivraison" type="number" min="0" class="form-control text-end" placeholder="0"
+                                                   title="Frais gardés par le livreur : ajoutés au total à payer sur le ticket" @bind="_fraisLivraison" @bind:event="oninput" />
+                                            <span class="input-group-text">F</span>
+                                        </div>
                                     </div>
                                 </div>
+                                @if ((_fraisLivraison ?? 0) > 0)
+                                {
+                                    <div class="small mt-1">Le client paiera au livreur <strong>@((TotalPanier + (_fraisLivraison ?? 0)).ToString("N0")) @Devise.Court</strong> (frais compris)</div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(_lieuLivraison) && _lieuLivraison.Trim().All(c => char.IsDigit(c) || c == ' '))
+                                {
+                                    <div class="small text-warning-emphasis mt-1"><i class="bi bi-exclamation-triangle me-1"></i>« @_lieuLivraison.Trim() » est dans l'adresse : si ce sont les frais, mettez-les dans « Frais de livraison ».</div>
+                                }
                                 @if (Livreur is { } lv && APlafond(lv))
                                 {
                                     <div class="small text-muted mt-1">@lv.Nom peut encore prendre @DisponibleLivreur(lv).ToString("N0") @Devise.Court</div>
