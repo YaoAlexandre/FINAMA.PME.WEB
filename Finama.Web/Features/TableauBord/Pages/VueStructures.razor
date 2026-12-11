@@ -1,0 +1,228 @@
+@page "/structures"
+@attribute [Authorize]
+@inject ApiClient Api
+@using Finama.Web.Features.TableauBord.Components
+
+@* Vue d'ensemble de toutes les structures dont l'utilisateur est gérant : chiffres de chacune, totaux par devise, alertes.
+   Les montants de devises différentes ne sont jamais additionnés. *@
+
+<PageTitle>Mes structures · Finama</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-buildings me-2 text-success"></i>Mes structures</h2>
+        <div class="text-muted small">
+            Toutes les structures dont vous êtes gérant.
+            @if (_donnees is not null && _onglet == "ensemble") { <span>Mis à jour à @_donnees.CalculeLe.ToLocalTime().ToString("HH:mm").</span> }
+        </div>
+    </div>
+    @if (_onglet == "ensemble")
+    {
+    <button class="btn btn-outline-secondary btn-sm" @onclick="ChargerAsync" disabled="@_chargement">
+        @if (_chargement) { <span class="spinner-border spinner-border-sm me-1"></span> } else { <i class="bi bi-arrow-clockwise me-1"></i> }
+        Actualiser
+    </button>
+    }
+</div>
+
+<div class="d-flex gap-2 mb-4 overflow-auto pb-1">
+    @foreach (var (cle, libelle, icone) in Onglets)
+    {
+        <button class="btn btn-sm text-nowrap @(_onglet == cle ? "btn-success" : "btn-light border")" @onclick="() => _onglet = cle"><i class="bi @icone me-1"></i>@libelle</button>
+    }
+</div>
+
+@if (_onglet == "statistiques") { <GroupeStatistiques /> }
+else if (_onglet == "acces") { <GroupeAcces /> }
+else if (_onglet == "articles") { <GroupeArticles /> }
+else if (_onglet == "transferts") { <GroupeTransferts /> }
+else if (_onglet == "bilan") { <GroupeBilan /> }
+else if (_donnees is null)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_donnees.Structures.Count == 0)
+{
+    <div class="alert alert-light border">Vous n'êtes gérant d'aucune structure.</div>
+}
+else
+{
+    @foreach (var t in _donnees.Totaux)
+    {
+        var evol = Evolution(t.CaMois, t.CaMoisPrecedent);
+        <div class="mb-2 small text-muted fw-semibold text-uppercase">
+            Total @(t.NbStructures > 1 ? $"des {t.NbStructures} structures" : "")@(_donnees.Totaux.Count > 1 ? $" en {t.Devise}" : "")
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Ventes aujourd'hui</div>
+                    <div class="fs-5 fw-bold text-nowrap">@M(t.CaJour) <small class="fs-6 text-muted">@t.Devise</small></div>
+                    <div class="small text-muted">@t.NbVentesJour vente@(t.NbVentesJour > 1 ? "s" : "")</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Ventes ce mois</div>
+                    <div class="fs-5 fw-bold text-nowrap">@M(t.CaMois) <small class="fs-6 text-muted">@t.Devise</small></div>
+                    <div class="small @(evol is null ? "text-muted" : evol >= 0 ? "text-success" : "text-danger")">
+                        @(evol is null ? "—" : (evol >= 0 ? "▲ +" : "▼ ") + evol.Value.ToString("0") + " % vs mois dernier")
+                    </div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Marge ce mois</div>
+                    <div class="fs-5 fw-bold text-nowrap">@M(t.MargeMois) <small class="fs-6 text-muted">@t.Devise</small></div>
+                    <div class="small text-muted">Dépenses payées : @M(t.DepensesPayeesMois)</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Trésorerie</div>
+                    <div class="fs-5 fw-bold text-nowrap">@(t.Tresorerie is null ? "—" : M(t.Tresorerie.Value)) @if (t.Tresorerie is not null) { <small class="fs-6 text-muted">@t.Devise</small> }</div>
+                    <div class="small text-muted">Clients doivent : @M(t.Creances) · À payer : @M(t.DepensesAPayer)</div>
+                </div></div>
+            </div>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="small text-muted">
+                        <tr>
+                            <th class="ps-3" style="min-width:170px">Structure</th>
+                            <th class="text-end">Aujourd'hui</th>
+                            <th style="min-width:170px">Ce mois</th>
+                            <th class="text-end">Marge</th>
+                            <th class="text-end">Dépenses payées</th>
+                            <th class="text-end">Trésorerie</th>
+                            <th style="min-width:200px">À surveiller</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in _donnees.Structures.OrderByDescending(x => x.CaMois))
+                        {
+                            var evol = Evolution(s.CaMois, s.CaMoisPrecedent);
+                            var max = _donnees.Structures.Where(x => x.Devise == s.Devise).Max(x => x.CaMois);
+                            var part = max > 0 ? (int)Math.Round(s.CaMois * 100 / max) : 0;
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-semibold">@s.Nom</div>
+                                    <div class="small text-muted">
+                                        @s.Pays
+                                        @if (s.EstCourante) { <span class="badge bg-success-subtle text-success ms-1">Actuelle</span> }
+                                        @if (!s.EstActive) { <span class="badge bg-danger-subtle text-danger ms-1">Abonnement expiré</span> }
+                                        else if (s.Plan == "Trial") { <span class="badge bg-info-subtle text-info ms-1">Essai</span> }
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="fw-semibold">@M(s.CaJour)</div>
+                                    <div class="small text-muted">@s.NbVentesJour vente@(s.NbVentesJour > 1 ? "s" : "")</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-semibold">@M(s.CaMois) <small class="text-muted">@s.Devise</small></span>
+                                        <small class="@(evol is null ? "text-muted" : evol >= 0 ? "text-success" : "text-danger")">
+                                            @(evol is null ? "" : (evol >= 0 ? "+" : "") + evol.Value.ToString("0") + " %")
+                                        </small>
+                                    </div>
+                                    <div class="progress mt-1" style="height:6px" title="Part par rapport à la structure qui vend le plus">
+                                        <div class="progress-bar bg-success" style="width:@(part)%"></div>
+                                    </div>
+                                </td>
+                                <td class="text-end @(s.MargeMois < 0 ? "text-danger" : "")">@M(s.MargeMois)</td>
+                                <td class="text-end">@M(s.DepensesPayeesMois)</td>
+                                <td class="text-end">@(s.Tresorerie is null ? "—" : M(s.Tresorerie.Value))</td>
+                                <td class="small">
+                                    @foreach (var a in Alertes(s)) { <div class="@a.Classe"><i class="bi @a.Icone me-1"></i>@a.Texte</div> }
+                                    @if (!Alertes(s).Any()) { <span class="text-muted">Rien à signaler</span> }
+                                </td>
+                                <td class="text-end pe-3">
+                                    @if (!s.EstCourante)
+                                    {
+                                        <button class="btn btn-sm btn-outline-success" disabled="@(!s.EstActive || _ouverture != null)" @onclick="() => Ouvrir(s)">
+                                            @if (_ouverture == s.TenantId) { <span class="spinner-border spinner-border-sm"></span> } else { <span>Ouvrir</span> }
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="small text-muted mt-2">
+        Marge = ventes HT moins coût d'achat des articles vendus. Ce mois est comparé au mois dernier à la même date.
+        Trésorerie = caisse, banque et Mobile Money en comptabilité (« — » si la comptabilité n'est pas tenue dans Finama).
+    </div>
+}
+
+<ChoixStructure @ref="_choix" />
+
+@code {
+    private static readonly (string Cle, string Libelle, string Icone)[] Onglets =
+    [
+        ("ensemble", "Vue d'ensemble", "bi-grid-1x2"), ("statistiques", "Statistiques", "bi-graph-up"), ("acces", "Accès", "bi-people"),
+        ("articles", "Copier des articles", "bi-box-seam"), ("transferts", "Transferts", "bi-truck"), ("bilan", "Bilan combiné", "bi-journal-text")
+    ];
+    private string _onglet = "ensemble";
+
+    private sealed record StructureGroupe(
+        Guid TenantId, string Nom, string Pays, string Devise, bool EstCourante, bool EstActive, string Plan, DateTime? AbonnementExpireAt,
+        decimal CaJour, int NbVentesJour, decimal CaMois, int NbVentesMois, decimal CaMoisPrecedent, decimal MargeMois,
+        decimal DepensesPayeesMois, decimal DepensesAPayer, int DepensesAValider,
+        decimal? Tresorerie, decimal Creances, int ArticlesSousSeuil);
+    private sealed record TotalGroupe(
+        string Devise, int NbStructures, decimal CaJour, int NbVentesJour, decimal CaMois, decimal CaMoisPrecedent, decimal MargeMois,
+        decimal DepensesPayeesMois, decimal DepensesAPayer, decimal? Tresorerie, decimal Creances);
+    private sealed record Groupe(DateTime CalculeLe, List<StructureGroupe> Structures, List<TotalGroupe> Totaux);
+    private sealed record Alerte(string Texte, string Icone, string Classe);
+
+    private Groupe? _donnees;
+    private bool _chargement;
+    private Guid? _ouverture;
+    private ChoixStructure? _choix;
+
+    protected override Task OnInitializedAsync() => ChargerAsync();
+
+    private async Task ChargerAsync()
+    {
+        _chargement = true;
+        try
+        {
+            var r = await Api.GetAsync<Groupe>("api/groupe/tableau-bord");
+            _donnees = r is { Succes: true, Donnees: { } d } ? d : new Groupe(DateTime.UtcNow, new(), new());
+        }
+        finally { _chargement = false; }
+    }
+
+    private async Task Ouvrir(StructureGroupe s)
+    {
+        _ouverture = s.TenantId;
+        try { if (_choix is not null) await _choix.ChangerVersAsync(s.TenantId); }
+        finally { _ouverture = null; }
+    }
+
+    private static string M(decimal v) => v.ToString("N0");
+
+    private static decimal? Evolution(decimal actuel, decimal precedent)
+        => precedent > 0 ? Math.Round((actuel - precedent) * 100 / precedent) : null;
+
+    private static IEnumerable<Alerte> Alertes(StructureGroupe s)
+    {
+        if (s.AbonnementExpireAt is { } fin && s.EstActive)
+        {
+            var jours = (int)Math.Ceiling((fin - DateTime.UtcNow).TotalDays);
+            if (jours <= 7) yield return new($"{(s.Plan == "Trial" ? "Essai" : "Abonnement")} : fin dans {jours} jour{(jours > 1 ? "s" : "")}", "bi-hourglass-split", "text-warning");
+        }
+        if (s.ArticlesSousSeuil > 0) yield return new($"{s.ArticlesSousSeuil} article{(s.ArticlesSousSeuil > 1 ? "s" : "")} à réapprovisionner", "bi-box-seam", "text-warning");
+        if (s.DepensesAValider > 0) yield return new($"{s.DepensesAValider} dépense{(s.DepensesAValider > 1 ? "s" : "")} à valider", "bi-receipt", "text-primary");
+        if (s.DepensesAPayer > 0) yield return new($"{s.DepensesAPayer:N0} à payer (dépenses)", "bi-cash-stack", "text-muted");
+        if (s.Creances > 0) yield return new($"{s.Creances:N0} dus par les clients", "bi-person-exclamation", "text-muted");
+    }
+}

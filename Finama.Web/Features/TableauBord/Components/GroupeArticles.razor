@@ -1,0 +1,145 @@
+@using Finama.Web.Shared
+@inject ApiClient Api
+
+@* Copie d'articles d'une autre structure vers la structure ouverte (sans stock). *@
+
+@if (_structures is null)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_structures.Count == 0)
+{
+    <div class="alert alert-light border">Vous n'êtes gérant d'aucune autre structure.</div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <p class="small text-muted">
+                Les articles sont copiés <strong>dans la structure ouverte (@_courante)</strong>, avec leur catégorie, leurs prix, leurs codes-barres
+                et, si vous le souhaitez, leurs photos. Le stock n'est pas copié. Un article déjà présent ici (même référence,
+                même code-barres ou même nom) n'est pas copié une deuxième fois.
+            </p>
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small">Copier les articles de</label>
+                    <select class="form-select" value="@_source" @onchange="ChoisirSource">
+                        <option value="">Choisir une structure…</option>
+                        @foreach (var s in _structures) { <option value="@s.TenantId">@s.Nom</option> }
+                    </select>
+                </div>
+            </div>
+
+            @if (_chargement)
+            {
+                <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-success"></div></div>
+            }
+            else if (_apercu is not null)
+            {
+                <div class="d-flex flex-wrap gap-3 small mb-3">
+                    <span><strong>@_apercu.NbArticles</strong> articles dans @_apercu.Source</span>
+                    <span class="text-success"><strong>@_apercu.NbACopier</strong> à copier</span>
+                    <span class="text-muted"><strong>@_apercu.NbDejaPresents</strong> déjà présents ici</span>
+                </div>
+
+                @if (_apercu.NbACopier == 0)
+                {
+                    <div class="alert alert-light border small mb-0">Tous les articles de @_apercu.Source sont déjà dans cette structure.</div>
+                }
+                else
+                {
+                    <div class="small fw-semibold mb-2">Catégories à copier</div>
+                    <div class="border rounded-3 p-2 mb-3" style="max-height:280px;overflow:auto">
+                        @foreach (var c in _apercu.Categories.Where(c => c.NbACopier > 0))
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="cat-@c.GetHashCode()" checked="@_choix.Contains(c.Categorie)"
+                                       @onchange="e => Basculer(c.Categorie, (bool)e.Value!)" />
+                                <label class="form-check-label small" for="cat-@c.GetHashCode()">@c.Categorie <span class="text-muted">(@c.NbACopier)</span></label>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="photos" @bind="_photos" />
+                        <label class="form-check-label small" for="photos">Copier aussi les photos</label>
+                    </div>
+                    <button class="btn btn-success" disabled="@(_copie || NbChoisis == 0)" @onclick="Copier">
+                        @if (_copie) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Copier @NbChoisis article@(NbChoisis > 1 ? "s" : "") ici
+                    </button>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private sealed record Structure(Guid TenantId, string Nom, string Pays, string Role, bool EstCourante, bool EstActive, DateTime? AbonnementExpireAt);
+    private sealed record CategorieApercu(string Categorie, int NbACopier, int NbDejaPresents);
+    private sealed record Apercu(string Source, int NbArticles, int NbACopier, int NbDejaPresents, List<CategorieApercu> Categories);
+    private sealed record Resultat(int Copies, int DejaPresents, int CategoriesCreees);
+
+    private List<Structure>? _structures;
+    private string _courante = "";
+    private string _source = "";
+    private Apercu? _apercu;
+    private readonly HashSet<string> _choix = new();
+    private bool _chargement, _copie, _photos = true;
+
+    private int NbChoisis => _apercu?.Categories.Where(c => _choix.Contains(c.Categorie)).Sum(c => c.NbACopier) ?? 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetAsync<List<Structure>>("api/auth/structures");
+        var toutes = r is { Succes: true, Donnees: { } l } ? l : new();
+        _courante = toutes.FirstOrDefault(s => s.EstCourante)?.Nom ?? "";
+        _structures = toutes.Where(s => !s.EstCourante && s.Role == "AdminTenant").ToList();
+    }
+
+    private async Task ChoisirSource(ChangeEventArgs e)
+    {
+        _source = e.Value?.ToString() ?? "";
+        await ChargerApercuAsync();
+    }
+
+    private async Task ChargerApercuAsync()
+    {
+        _apercu = null;
+        _choix.Clear();
+        if (!Guid.TryParse(_source, out var id)) return;
+        _chargement = true;
+        try
+        {
+            var r = await Api.GetAsync<Apercu>($"api/groupe/articles/apercu?source={id}");
+            if (r is { Succes: true, Donnees: { } a })
+            {
+                _apercu = a;
+                foreach (var c in a.Categories.Where(c => c.NbACopier > 0)) _choix.Add(c.Categorie);
+            }
+        }
+        finally { _chargement = false; }
+    }
+
+    private void Basculer(string categorie, bool coche)
+    {
+        if (coche) _choix.Add(categorie); else _choix.Remove(categorie);
+    }
+
+    private async Task Copier()
+    {
+        _copie = true;
+        try
+        {
+            var r = await Api.PostAsync<Resultat>("api/groupe/articles/copier",
+                new { SourceTenantId = Guid.Parse(_source), Categories = _choix.ToList(), AvecPhotos = _photos });
+            if (r is { Succes: true, Donnees: { } res })
+            {
+                Notif.Succes($"{res.Copies} article(s) copié(s)" + (res.CategoriesCreees > 0 ? $", {res.CategoriesCreees} catégorie(s) créée(s)." : "."), "Articles copiés");
+                await ChargerApercuAsync();
+            }
+        }
+        finally { _copie = false; }
+    }
+
+    [Inject] private NotificationService Notif { get; set; } = default!;
+}

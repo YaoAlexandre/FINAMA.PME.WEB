@@ -156,6 +156,8 @@ public class TicketPosDto
     public decimal TotalTTC { get; set; }
     public decimal MontantPaye { get; set; }
     public decimal RenduMonnaie { get; set; }
+    /// <summary>Facture normalisée e-MECeF (Bénin), si activée.</summary>
+    public EmecefTicketDto? Emecef { get; set; }
 }
 
 public class ClotureLignePosDto
@@ -524,4 +526,19 @@ public class ImportHistoriqueDto
     public int NbIgnorees { get; set; }
     public int NbErreurs { get; set; }
     public string? Details { get; set; }
+}
+
+/// <summary>Facture normalisée e-MECeF du ticket. Statut : EnAttente, Normalisee ou Erreur.</summary>
+public class EmecefTicketDto
+{
+    public string Statut { get; set; } = "";
+    public string? Ifu { get; set; }
+    public string? CodeMecef { get; set; }
+    public string? QrCode { get; set; }
+    public string? Compteurs { get; set; }
+    public string? Nim { get; set; }
+    public string? DateMecef { get; set; }
+    public bool ModeTest { get; set; }
+    public string? Erreur { get; set; }
+    public bool EstNormalisee => Statut == "Normalisee";
 }

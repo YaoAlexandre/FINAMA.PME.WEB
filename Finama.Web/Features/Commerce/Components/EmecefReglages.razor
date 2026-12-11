@@ -1,0 +1,190 @@
+@using Finama.Web
+@inject ApiClient Api
+@inject NotificationService Notif
+
+@* e-MECeF (Bénin) : chaque ticket de caisse devient une facture normalisée DGI (code MECeF + QR code). *@
+@* Affiché seulement pour une structure au Bénin (le serveur refuse aussi l'activation ailleurs). *@
+@if (_disponible)
+{
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-transparent py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-qr-code me-2 text-warning"></i>4. Facture normalisée e-MECeF (Bénin)</h5>
+        <small class="text-muted">Pour les entreprises au Bénin : chaque ticket est envoyé à la DGI et reçoit son code MECeF et son QR code.</small>
+    </div>
+    <div class="card-body">
+        @if (_chargement)
+        {
+            <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-success"></div></div>
+        }
+        else
+        {
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="emecef-actif" @bind="_actif" />
+                <label class="form-check-label fw-semibold" for="emecef-actif">Activer la facture normalisée e-MECeF</label>
+            </div>
+
+            @if (_actif)
+            {
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">IFU de l'entreprise (13 chiffres)</label>
+                        <input class="form-control" @bind="_ifu" maxlength="13" inputmode="numeric" placeholder="Ex. : 0202312345678" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Jeton e-MECeF donné par la DGI</label>
+                        <input class="form-control" type="password" @bind="_jeton" autocomplete="off"
+                               placeholder="@(_jetonConfigure ? "Jeton enregistré : laisser vide pour le garder" : "Collez le jeton ici")" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="emecef-test" @bind="_modeTest" />
+                            <label class="form-check-label small" for="emecef-test">Mode test (serveur de test de la DGI)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="emecef-tps" @bind="_regimeTps" />
+                            <label class="form-check-label small" for="emecef-tps">Entreprise au régime TPS (pas de TVA)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">
+                    Articles à 0 % de TVA : groupe A (exonéré). Autres articles : groupe B (TVA 18 %). Régime TPS : groupe E.
+                </div>
+
+                @if (_test is { } t)
+                {
+                    <div class="alert @(t.Ok ? "alert-success" : "alert-danger") small mt-3 mb-0">
+                        @t.Message
+                        @if (t.Ok && t.JetonValideJusquau is { } fin) { <span> Jeton valable jusqu'au @fin.ToLocalTime().ToString("dd/MM/yyyy").</span> }
+                    </div>
+                }
+            }
+
+            @if (_enErreur.Count > 0)
+            {
+                <div class="mt-4">
+                    <div class="fw-semibold mb-2 text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Tickets pas encore normalisés (@_enErreur.Count)</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead><tr><th>Ticket</th><th>Date</th><th class="text-end">Total</th><th>Raison</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var e in _enErreur)
+                                {
+                                    <tr>
+                                        <td>@e.NumeroTicket@(e.TypeFacture == "FA" ? " (avoir)" : "")</td>
+                                        <td>@e.DateVente.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                                        <td class="text-end">@e.TotalTTC.ToString("N0")</td>
+                                        <td class="text-muted">@e.Erreur</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-outline-primary btn-sm" disabled="@(_renvoi == e.VenteId)" @onclick="() => Renvoyer(e.VenteId)">
+                                                @if (_renvoi == e.VenteId) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                                Renvoyer
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+    @if (!_chargement)
+    {
+        <div class="card-footer bg-light text-end">
+            @if (_actif && _jetonConfigure)
+            {
+                <button class="btn btn-outline-secondary me-2" @onclick="Tester" disabled="@_enCours">Tester la connexion</button>
+            }
+            <button class="btn btn-success fw-bold px-4" @onclick="Enregistrer" disabled="@_enCours">
+                @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Enregistrer
+            </button>
+        </div>
+    }
+</div>
+}
+
+@code {
+    private sealed record ParametresEmecef(bool Actif, string? Ifu, bool JetonConfigure, bool ModeTest, bool RegimeTps, bool Disponible);
+    private sealed record TestEmecef(bool Ok, string Message, string? Ifu, string? Nim, DateTime? JetonValideJusquau);
+    private sealed record TicketEnErreur(Guid VenteId, string NumeroTicket, DateTime DateVente, decimal TotalTTC, string TypeFacture, string? Erreur, int Tentatives);
+
+    private bool _disponible;
+    private bool _chargement = true, _enCours, _actif, _jetonConfigure, _modeTest = true, _regimeTps;
+    private string? _ifu, _jeton;
+    private TestEmecef? _test;
+    private List<TicketEnErreur> _enErreur = new();
+    private Guid? _renvoi;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetAsync<ParametresEmecef>("api/commerce/emecef/parametres");
+        if (r is not { Succes: true, Donnees: { Disponible: true } p }) return;   // pas au Bénin : rien à afficher
+        _disponible = true;
+        Appliquer(p);
+        await ChargerErreursAsync();
+        _chargement = false;
+    }
+
+    private void Appliquer(ParametresEmecef p)
+    {
+        _actif = p.Actif;
+        _ifu = p.Ifu;
+        _jetonConfigure = p.JetonConfigure;
+        _modeTest = p.ModeTest;
+        _regimeTps = p.RegimeTps;
+        _jeton = null;
+    }
+
+    private async Task ChargerErreursAsync()
+    {
+        var r = await Api.GetAsync<List<TicketEnErreur>>("api/commerce/emecef/en-erreur");
+        _enErreur = r is { Succes: true, Donnees: { } liste } ? liste : new();
+    }
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        _test = null;
+        try
+        {
+            var corps = new { Actif = _actif, Ifu = _ifu, Jeton = string.IsNullOrWhiteSpace(_jeton) ? null : _jeton, ModeTest = _modeTest, RegimeTps = _regimeTps };
+            var r = await Api.PutAsync<ParametresEmecef>("api/commerce/emecef/parametres", corps, succes: "Réglages e-MECeF enregistrés.");
+            if (r is { Succes: true, Donnees: { } p })
+            {
+                Appliquer(p);
+                if (_actif) await TesterInterne();
+            }
+        }
+        finally { _enCours = false; }
+    }
+
+    private async Task Tester()
+    {
+        _enCours = true;
+        try { await TesterInterne(); }
+        finally { _enCours = false; }
+    }
+
+    private async Task TesterInterne()
+    {
+        var r = await Api.PostAsync<TestEmecef>("api/commerce/emecef/tester", null);
+        _test = r is { Succes: true, Donnees: { } t } ? t : new TestEmecef(false, "Test impossible.", null, null, null);
+    }
+
+    private async Task Renvoyer(Guid venteId)
+    {
+        _renvoi = venteId;
+        try
+        {
+            var r = await Api.PostAsync<EmecefTicketDto>($"api/commerce/emecef/ventes/{venteId}/renvoyer", null);
+            if (r is { Succes: true, Donnees.Statut: "Normalisee" }) Notif.Succes("Ticket normalisé par la DGI.", "e-MECeF");
+            else if (r is { Succes: true }) Notif.Avertir(r.Donnees?.Erreur ?? "La DGI n'a pas encore accepté ce ticket.", "e-MECeF");
+            await ChargerErreursAsync();
+        }
+        finally { _renvoi = null; }
+    }
+}

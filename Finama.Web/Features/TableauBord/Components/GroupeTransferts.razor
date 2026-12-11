@@ -1,0 +1,290 @@
+@using Finama.Web.Shared
+@inject ApiClient Api
+@inject NotificationService Notif
+
+@* Transferts de marchandises entre structures : envoi depuis la structure ouverte, réception par l'autre structure. *@
+
+@if (_transferts is null)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="small text-muted">
+            Envoi depuis <strong>@_courante</strong> : le stock sort tout de suite. La structure qui reçoit valide la réception
+            (ouvrez-la avec « Mes structures ») et choisit son magasin. Tant que ce n'est pas reçu, vous pouvez annuler.
+        </div>
+        @if (!_formulaire && _destinations.Count > 0)
+        {
+            <button class="btn btn-success" @onclick="OuvrirFormulaire"><i class="bi bi-truck me-1"></i>Nouveau transfert</button>
+        }
+    </div>
+
+    @if (_formulaire)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="fw-semibold mb-3">Nouveau transfert depuis @_courante</div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small">Envoyer à</label>
+                        <select class="form-select" @bind="_cible">
+                            <option value="">Choisir…</option>
+                            @foreach (var d in _destinations) { <option value="@d.TenantId">@d.Nom</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Depuis le magasin</label>
+                        <select class="form-select" value="@_magasin" @onchange="ChangerMagasin">
+                            @foreach (var m in _magasins) { <option value="@m.Id">@m.Nom</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Note (facultatif)</label>
+                        <input class="form-control" @bind="_note" maxlength="500" placeholder="Ex. : réassort de la boutique" />
+                    </div>
+                </div>
+
+                <label class="form-label small">Ajouter un article</label>
+                <div class="position-relative mb-3">
+                    <input class="form-control" placeholder="Nom, référence ou code-barres…" @bind="_recherche" @bind:event="oninput" @bind:after="ChercherAsync" />
+                    @if (_resultats.Count > 0)
+                    {
+                        <div class="list-group position-absolute w-100 shadow mt-1" style="z-index:20;max-height:260px;overflow:auto">
+                            @foreach (var a in _resultats)
+                            {
+                                <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between small" @onclick="() => Ajouter(a)">
+                                    <span>@a.Libelle <span class="text-muted">· @a.Reference</span></span>
+                                    <span class="text-muted">stock @a.Stock.ToString("0.###")</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (_lignes.Count > 0)
+                {
+                    <table class="table table-sm align-middle small">
+                        <thead class="text-muted"><tr><th>Article</th><th class="text-end">En stock</th><th style="width:140px">Quantité</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in _lignes)
+                            {
+                                <tr>
+                                    <td>@l.Article.Libelle @if (l.Article.SuiviLots) { <span class="badge bg-light text-muted ms-1">lots</span> }</td>
+                                    <td class="text-end">@l.Article.Stock.ToString("0.###")</td>
+                                    <td><input type="number" class="form-control form-control-sm" min="0" max="@l.Article.Stock" step="@(l.Article.AuPoids ? "0.001" : "1")" @bind="l.Quantite" /></td>
+                                    <td class="text-end"><button class="btn btn-link btn-sm text-danger p-0" @onclick="() => _lignes.Remove(l)"><i class="bi bi-trash"></i></button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <div class="d-flex gap-2 justify-content-end">
+                    <button class="btn btn-light" disabled="@_occupe" @onclick="() => _formulaire = false">Annuler</button>
+                    <button class="btn btn-success fw-bold" disabled="@(_occupe || _lignes.Count == 0 || string.IsNullOrEmpty(_cible))" @onclick="Envoyer">
+                        @if (_occupe) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Envoyer
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_transferts.Count == 0)
+    {
+        <div class="alert alert-light border">Aucun transfert pour cette structure.</div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 small">
+                        <thead class="text-muted">
+                            <tr><th class="ps-3">N°</th><th>Date</th><th>Sens</th><th>Magasins</th><th class="text-end">Articles</th><th class="text-end">Valeur (coût)</th><th>État</th><th class="pe-3"></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in _transferts)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        <button class="btn btn-link btn-sm p-0" @onclick="() => _detail = _detail == t.Id ? null : t.Id">@t.Numero</button>
+                                    </td>
+                                    <td>@t.DateEnvoi.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@(t.EstEnvoi ? $"Envoyé à {t.CibleNom}" : $"Reçu de {t.SourceNom}")</td>
+                                    <td class="text-muted">@t.MagasinSourceNom → @(t.MagasinCibleNom ?? (t.Statut == "Annule" ? "—" : "à choisir"))</td>
+                                    <td class="text-end">@t.Lignes.Sum(l => l.Quantite).ToString("0.###")</td>
+                                    <td class="text-end">@t.Valeur.ToString("N0")</td>
+                                    <td>
+                                        @switch (t.Statut)
+                                        {
+                                            case "Recu": <span class="badge bg-success-subtle text-success">Reçu</span> break;
+                                            case "Annule": <span class="badge bg-secondary-subtle text-secondary">Annulé</span> break;
+                                            default: <span class="badge bg-warning-subtle text-warning">En route</span> break;
+                                        }
+                                    </td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        @if (t.Statut == "Envoye" && !t.EstEnvoi)
+                                        {
+                                            @if (_reception == t.Id)
+                                            {
+                                                <select class="form-select form-select-sm d-inline-block" style="width:auto" @bind="_magasinReception">
+                                                    @foreach (var m in _magasins) { <option value="@m.Id">@m.Nom</option> }
+                                                </select>
+                                                <button class="btn btn-success btn-sm" disabled="@_occupe" @onclick="() => Recevoir(t)">Valider</button>
+                                                <button class="btn btn-light btn-sm" disabled="@_occupe" @onclick="() => _reception = null">Annuler</button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-success btn-sm" @onclick="() => { _reception = t.Id; _magasinReception = _magasins.FirstOrDefault()?.Id.ToString() ?? string.Empty; }">Recevoir</button>
+                                            }
+                                        }
+                                        else if (t.Statut == "Envoye" && t.EstEnvoi)
+                                        {
+                                            <button class="btn btn-outline-danger btn-sm" disabled="@_occupe" @onclick="() => AnnulerEnvoi(t)">Annuler l'envoi</button>
+                                        }
+                                    </td>
+                                </tr>
+                                @if (_detail == t.Id)
+                                {
+                                    <tr>
+                                        <td colspan="8" class="bg-light-subtle ps-4">
+                                            @if (!string.IsNullOrWhiteSpace(t.Note)) { <div class="mb-1"><em>@t.Note</em></div> }
+                                            <div class="text-muted mb-1">Envoyé par @t.EnvoyeParNom@(t.DateReception is { } d ? $" · reçu le {d.ToLocalTime():dd/MM/yyyy HH:mm} par {t.RecuParNom}" : "")</div>
+                                            @foreach (var l in t.Lignes)
+                                            {
+                                                <div>@l.Quantite.ToString("0.###") × @l.Libelle <span class="text-muted">(@l.Reference@(l.NumeroLot is null ? "" : $", lot {l.NumeroLot}")@(l.DatePeremption is { } p ? $", périme le {p:dd/MM/yyyy}" : ""))</span></div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private sealed record Structure(Guid TenantId, string Nom, string Pays, string Role, bool EstCourante, bool EstActive, DateTime? AbonnementExpireAt);
+    private sealed record Magasin(Guid Id, string Nom, bool EstPrincipal);
+    private sealed record Article(Guid Id, string Libelle, string Reference, decimal Stock, bool SuiviLots, bool AuPoids);
+    private sealed record LigneTransfert(string Libelle, string Reference, decimal Quantite, decimal CoutUnitaire, string? NumeroLot, DateOnly? DatePeremption);
+    private sealed record Transfert(Guid Id, string Numero, bool EstEnvoi, string SourceNom, string CibleNom, string MagasinSourceNom, string? MagasinCibleNom,
+        string Statut, string? Note, DateTime DateEnvoi, string EnvoyeParNom, DateTime? DateReception, string? RecuParNom, decimal Valeur, List<LigneTransfert> Lignes);
+    private sealed class Ligne { public required Article Article { get; init; } public decimal Quantite { get; set; } }
+
+    private List<Transfert>? _transferts;
+    private List<Structure> _destinations = new();
+    private List<Magasin> _magasins = new();
+    private string _courante = "";
+    private bool _formulaire, _occupe;
+    private string _cible = "", _magasin = "", _magasinReception = "";
+    private string? _note, _recherche;
+    private List<Article> _resultats = new();
+    private readonly List<Ligne> _lignes = new();
+    private Guid? _detail, _reception;
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await Api.GetAsync<List<Structure>>("api/auth/structures");
+        var toutes = s is { Succes: true, Donnees: { } l } ? l : new();
+        _courante = toutes.FirstOrDefault(x => x.EstCourante)?.Nom ?? "";
+        _destinations = toutes.Where(x => !x.EstCourante && x.Role == "AdminTenant").ToList();
+        var m = await Api.GetAsync<List<Magasin>>("api/groupe/transferts/magasins");
+        _magasins = m is { Succes: true, Donnees: { } lm } ? lm : new();
+        _magasin = _magasins.FirstOrDefault()?.Id.ToString() ?? "";
+        await ChargerAsync();
+    }
+
+    private async Task ChargerAsync()
+    {
+        var r = await Api.GetAsync<List<Transfert>>("api/groupe/transferts");
+        _transferts = r is { Succes: true, Donnees: { } l } ? l : new();
+    }
+
+    private void OuvrirFormulaire()
+    {
+        _formulaire = true;
+        _lignes.Clear();
+        _note = null;
+        _recherche = null;
+        _resultats.Clear();
+        if (_destinations.Count == 1) _cible = _destinations[0].TenantId.ToString();
+    }
+
+    private async Task ChangerMagasin(ChangeEventArgs e)
+    {
+        _magasin = e.Value?.ToString() ?? "";
+        _lignes.Clear();   // le stock disponible dépend du magasin
+        await ChercherAsync();
+    }
+
+    private async Task ChercherAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_recherche) || _recherche.Trim().Length < 2 || !Guid.TryParse(_magasin, out var mag)) { _resultats.Clear(); return; }
+        var r = await Api.GetAsync<List<Article>>($"api/groupe/transferts/articles?magasinId={mag}&recherche={Uri.EscapeDataString(_recherche.Trim())}");
+        _resultats = r is { Succes: true, Donnees: { } l } ? l.Where(a => _lignes.All(x => x.Article.Id != a.Id)).ToList() : new();
+    }
+
+    private void Ajouter(Article a)
+    {
+        _lignes.Add(new Ligne { Article = a, Quantite = Math.Min(1, a.Stock) });
+        _recherche = null;
+        _resultats.Clear();
+    }
+
+    private async Task Envoyer()
+    {
+        if (_lignes.Any(l => l.Quantite <= 0 || l.Quantite > l.Article.Stock))
+        {
+            Notif.Avertir("Chaque quantité doit être supérieure à zéro et ne pas dépasser le stock.", "Quantités");
+            return;
+        }
+        var dest = _destinations.First(d => d.TenantId.ToString() == _cible);
+        if (!await _confirm.DemanderAsync($"Le stock sort maintenant de {_courante}. {dest.Nom} devra valider la réception.",
+                $"Envoyer à {dest.Nom} ?", "Envoyer")) return;
+        _occupe = true;
+        try
+        {
+            var r = await Api.PostAsync<Transfert>("api/groupe/transferts",
+                new { CibleTenantId = dest.TenantId, MagasinSourceId = Guid.Parse(_magasin), Note = _note, Lignes = _lignes.Select(l => new { ProduitId = l.Article.Id, l.Quantite }) },
+                succes: $"Marchandise envoyée à {dest.Nom}.");
+            if (r.Succes) { _formulaire = false; await ChargerAsync(); }
+        }
+        finally { _occupe = false; }
+    }
+
+    private async Task Recevoir(Transfert t)
+    {
+        if (!Guid.TryParse(_magasinReception, out var mag)) { Notif.Avertir("Choisissez le magasin qui reçoit.", "Réception"); return; }
+        _occupe = true;
+        try
+        {
+            var r = await Api.PostAsync<Transfert>($"api/groupe/transferts/{t.Id}/recevoir", new { MagasinCibleId = mag },
+                succes: "Marchandise reçue : le stock est à jour.");
+            if (r.Succes) { _reception = null; await ChargerAsync(); }
+        }
+        finally { _occupe = false; }
+    }
+
+    private async Task AnnulerEnvoi(Transfert t)
+    {
+        if (!await _confirm.DemanderAsync($"Le stock revient dans le magasin « {t.MagasinSourceNom} ».", $"Annuler le transfert {t.Numero} ?",
+                "Annuler l'envoi", "Garder", ConfirmationType.Avertissement)) return;
+        _occupe = true;
+        try
+        {
+            var r = await Api.PostAsync($"api/groupe/transferts/{t.Id}/annuler", null, succes: "Transfert annulé : le stock est revenu.");
+            if (r.Succes) await ChargerAsync();
+        }
+        finally { _occupe = false; }
+    }
+}

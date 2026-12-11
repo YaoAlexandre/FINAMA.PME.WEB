@@ -1,0 +1,180 @@
+@using Finama.Web.Shared
+@inject ApiClient Api
+
+@* Statistiques comparées des structures du gérant : ventes des 12 derniers mois, meilleurs articles, dépenses par catégorie. *@
+
+@if (_donnees is null)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_donnees.Structures.Count == 0)
+{
+    <div class="alert alert-light border">Aucune structure à comparer.</div>
+}
+else
+{
+    var structures = _donnees.Structures.Where(s => s.Devise == _devise).ToList();
+    var devises = _donnees.Structures.Select(s => s.Devise).Distinct().ToList();
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <div class="fw-semibold">Ventes des 12 derniers mois</div>
+                    <div class="small text-muted">Total TTC des tickets validés, par mois et par structure.</div>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (devises.Count > 1)
+                    {
+                        <select class="form-select form-select-sm" style="width:auto" @bind="_devise">
+                            @foreach (var d in devises) { <option value="@d">@d</option> }
+                        </select>
+                    }
+                    <select class="form-select form-select-sm" style="width:auto" @bind="_mesure">
+                        <option value="ventes">Ventes</option>
+                        <option value="marge">Marge</option>
+                        <option value="depenses">Dépenses payées</option>
+                    </select>
+                </div>
+            </div>
+
+            @{
+                var valeurs = structures.SelectMany(s => s.Mois).Select(Valeur).DefaultIfEmpty(0).ToList();
+                var max = Math.Max(0, valeurs.Max());
+                var min = Math.Min(0, valeurs.Min());   // une marge peut être négative
+                if (max - min <= 0) max = min + 1;
+                const double L = 640, H = 220, G = 48, B = 26;
+                double X(int i) => G + i * (L - G - 10) / 11.0;
+                double Y(decimal v) => H - B - (double)((v - min) / (max - min)) * (H - B - 10);
+            }
+            <svg viewBox="0 0 @F(L) @F(H)" class="w-100" style="max-height:280px" role="img" aria-label="Évolution sur 12 mois">
+                @for (var k = 0; k <= 4; k++)
+                {
+                    var v = min + (max - min) * k / 4;
+                    <line x1="@F(G)" x2="@F(L - 10)" y1="@F(Y(v))" y2="@F(Y(v))" stroke="currentColor" stroke-opacity=".08" />
+                    @Etiquette(G - 6, Y(v) + 4, "end", Court(v))
+                }
+                @for (var i = 0; i < _donnees.Mois.Count; i++)
+                {
+                    @Etiquette(X(i), H - 8, "middle", NomMois(_donnees.Mois[i]))
+                }
+                @for (var si = 0; si < structures.Count; si++)
+                {
+                    var s = structures[si];
+                    var points = string.Join(" ", s.Mois.Select((m, i) => $"{F(X(i))},{F(Y(Valeur(m)))}"));
+                    <polyline points="@points" fill="none" stroke="@Couleur(si)" stroke-width="2.2" stroke-linejoin="round" />
+                    @for (var i = 0; i < s.Mois.Count; i++)
+                    {
+                        <circle cx="@F(X(i))" cy="@F(Y(Valeur(s.Mois[i])))" r="2.8" fill="@Couleur(si)"><title>@s.Nom · @NomMois(s.Mois[i].Mois) : @Valeur(s.Mois[i]).ToString("N0") @s.Devise</title></circle>
+                    }
+                }
+            </svg>
+            <div class="d-flex flex-wrap gap-3 small mt-2">
+                @for (var si = 0; si < structures.Count; si++)
+                {
+                    <span><span class="d-inline-block rounded-circle me-1" style="width:10px;height:10px;background:@Couleur(si)"></span>@structures[si].Nom</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 small">
+                    <thead class="text-muted">
+                        <tr><th class="ps-3">Structure (12 mois)</th><th class="text-end">Ventes</th><th class="text-end">Marge</th><th class="text-end">Taux de marge</th><th class="text-end">Dépenses payées</th><th class="text-end pe-3">Meilleur mois</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in structures.OrderByDescending(x => x.Mois.Sum(m => m.Ventes)))
+                        {
+                            var ventes = s.Mois.Sum(m => m.Ventes);
+                            var marge = s.Mois.Sum(m => m.Marge);
+                            var meilleur = s.Mois.OrderByDescending(m => m.Ventes).First();
+                            <tr>
+                                <td class="ps-3 fw-semibold">@s.Nom</td>
+                                <td class="text-end">@ventes.ToString("N0") <span class="text-muted">@s.Devise</span></td>
+                                <td class="text-end">@marge.ToString("N0")</td>
+                                <td class="text-end">@(ventes > 0 ? (marge * 100 / ventes).ToString("0.#") + " %" : "—")</td>
+                                <td class="text-end">@s.Mois.Sum(m => m.Depenses).ToString("N0")</td>
+                                <td class="text-end pe-3">@(meilleur.Ventes > 0 ? NomMois(meilleur.Mois) + " (" + meilleur.Ventes.ToString("N0") + ")" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var s in structures)
+        {
+            <div class="col-12 col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="fw-semibold mb-3">@s.Nom</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="small text-muted mb-2">Meilleurs articles (12 mois)</div>
+                                @if (s.TopArticles.Count == 0) { <div class="small text-muted">Aucune vente.</div> }
+                                @foreach (var a in s.TopArticles)
+                                {
+                                    var part = s.TopArticles[0].Montant > 0 ? (int)(a.Montant * 100 / s.TopArticles[0].Montant) : 0;
+                                    <div class="small mb-2">
+                                        <div class="d-flex justify-content-between"><span class="text-truncate me-2">@a.Libelle</span><span class="text-nowrap">@a.Montant.ToString("N0")</span></div>
+                                        <div class="progress" style="height:5px"><div class="progress-bar bg-success" style="width:@(part)%"></div></div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small text-muted mb-2">Dépenses par catégorie (12 mois)</div>
+                                @if (s.DepensesParCategorie.Count == 0) { <div class="small text-muted">Aucune dépense payée.</div> }
+                                @foreach (var d in s.DepensesParCategorie)
+                                {
+                                    var part = s.DepensesParCategorie[0].Montant > 0 ? (int)(d.Montant * 100 / s.DepensesParCategorie[0].Montant) : 0;
+                                    <div class="small mb-2">
+                                        <div class="d-flex justify-content-between"><span class="text-truncate me-2">@d.Categorie</span><span class="text-nowrap">@d.Montant.ToString("N0")</span></div>
+                                        <div class="progress" style="height:5px"><div class="progress-bar bg-warning" style="width:@(part)%"></div></div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private sealed record MoisChiffres(string Mois, decimal Ventes, decimal Marge, decimal Depenses);
+    private sealed record TopArticle(string Libelle, decimal Quantite, decimal Montant);
+    private sealed record CategorieMontant(string Categorie, decimal Montant);
+    private sealed record StatStructure(Guid TenantId, string Nom, string Devise, List<MoisChiffres> Mois, List<TopArticle> TopArticles, List<CategorieMontant> DepensesParCategorie);
+    private sealed record Statistiques(List<string> Mois, List<StatStructure> Structures);
+
+    private static readonly string[] Couleurs = ["#14B07E", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6", "#06B6D4", "#EC4899", "#84CC16", "#F97316", "#64748B"];
+    private static readonly string[] NomsMois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+    private Statistiques? _donnees;
+    private string _devise = "";
+    private string _mesure = "ventes";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetAsync<Statistiques>("api/groupe/statistiques");
+        _donnees = r is { Succes: true, Donnees: { } d } ? d : new Statistiques(new(), new());
+        _devise = _donnees.Structures.GroupBy(s => s.Devise).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? "";
+    }
+
+    private decimal Valeur(MoisChiffres m) => _mesure switch { "marge" => m.Marge, "depenses" => m.Depenses, _ => m.Ventes };
+    private static string Couleur(int i) => Couleurs[i % Couleurs.Length];
+    private static string NomMois(string aaaaMm) => int.TryParse(aaaaMm[5..], out var m) ? NomsMois[m - 1] : aaaaMm;
+    private static string F(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+    // Étiquette d'axe SVG : la balise <text> est réservée par Razor dans un bloc de code
+    private static MarkupString Etiquette(double x, double y, string ancre, string texte)
+        => new($"<text x=\"{x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{y.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"{ancre}\" font-size=\"10\" fill=\"currentColor\" fill-opacity=\".55\">{System.Net.WebUtility.HtmlEncode(texte)}</text>");
+
+    private static string Court(decimal v) => v >= 1_000_000 ? (v / 1_000_000).ToString("0.#") + " M" : v >= 1_000 ? (v / 1_000).ToString("0.#") + " k" : v.ToString("0");
+}

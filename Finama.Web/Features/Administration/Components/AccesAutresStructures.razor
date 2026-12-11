@@ -1,0 +1,113 @@
+@using Finama.Web.Shared
+@inject ApiClient Api
+
+@* Donner accès à la structure actuelle à une personne d'une autre structure du gérant (même e-mail, même mot de passe). *@
+<button class="btn btn-outline-primary shadow-sm px-3" @onclick="Ouvrir" title="Donner accès à une personne de vos autres structures">
+    <i class="bi bi-buildings me-2"></i>Ajouter depuis mes structures
+</button>
+
+@if (_ouvert)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.35)" @onclick="Fermer">
+        <div class="modal-dialog modal-dialog-centered modal-lg" @onclick:stopPropagation="true">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-buildings me-2 text-primary"></i>Ajouter une personne de mes structures</h5>
+                    <button type="button" class="btn-close" @onclick="Fermer" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        La personne garde son e-mail et son mot de passe. Elle verra cette structure dans « Mes structures », avec le rôle choisi ici.
+                    </p>
+                    @if (_personnes is null)
+                    {
+                        <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+                    }
+                    else if (_personnes.Count == 0)
+                    {
+                        <div class="alert alert-light border small mb-0">
+                            Aucune personne à ajouter : tous les utilisateurs de vos autres structures ont déjà accès à celle-ci,
+                            ou vous n'êtes administrateur d'aucune autre structure.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle small mb-0">
+                                <thead><tr><th>Personne</th><th>Structure(s)</th><th style="width:170px">Rôle ici</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var p in _personnes)
+                                    {
+                                        <tr>
+                                            <td><div class="fw-semibold">@p.Nom</div><div class="text-muted">@p.Email</div></td>
+                                            <td class="text-muted">@p.Structures</td>
+                                            <td>
+                                                <select class="form-select form-select-sm" value="@RoleChoisi(p)" @onchange="e => _roles[p.UtilisateurId] = e.Value?.ToString() ?? p.Role">
+                                                    @foreach (var r in Roles) { <option value="@r.Valeur">@r.Libelle</option> }
+                                                </select>
+                                            </td>
+                                            <td class="text-end">
+                                                <button class="btn btn-primary btn-sm" disabled="@(_enCours != null)" @onclick="() => Donner(p)">
+                                                    @if (_enCours == p.UtilisateurId) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                                    Donner accès
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public EventCallback OnAccesDonne { get; set; }
+
+    private sealed record Personne(Guid UtilisateurId, string Nom, string Email, string Structures, string Role);
+
+    private static readonly (string Valeur, string Libelle)[] Roles =
+    [
+        ("AdminTenant", "Administrateur"), ("Comptable", "Comptable"), ("Collaborateur", "Collaborateur"),
+        ("Lecture", "Lecture seule"), ("Commercial", "Commercial"), ("Caissier", "Caissier"), ("Magasinier", "Magasinier")
+    ];
+
+    private bool _ouvert;
+    private List<Personne>? _personnes;
+    private readonly Dictionary<Guid, string> _roles = new();
+    private Guid? _enCours;
+
+    // Rôle proposé : celui qu'elle a déjà dans son autre structure
+    private string RoleChoisi(Personne p) => _roles.TryGetValue(p.UtilisateurId, out var r) ? r
+        : Roles.Any(x => x.Valeur == p.Role) ? p.Role : "Caissier";
+
+    private async Task Ouvrir()
+    {
+        _ouvert = true;
+        _personnes = null;
+        _roles.Clear();
+        var r = await Api.GetAsync<List<Personne>>("api/auth/structures/personnes");
+        _personnes = r is { Succes: true, Donnees: { } liste } ? liste : new();
+    }
+
+    private void Fermer() { if (_enCours is null) _ouvert = false; }
+
+    private async Task Donner(Personne p)
+    {
+        _enCours = p.UtilisateurId;
+        try
+        {
+            var r = await Api.PostAsync("api/auth/structures/acces", new { p.UtilisateurId, Role = RoleChoisi(p) },
+                succes: $"{p.Nom} a maintenant accès à cette structure.");
+            if (r.Succes)
+            {
+                _personnes?.Remove(p);
+                await OnAccesDonne.InvokeAsync();
+            }
+        }
+        finally { _enCours = null; }
+    }
+}

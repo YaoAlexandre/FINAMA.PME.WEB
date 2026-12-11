@@ -1,0 +1,141 @@
+@using Finama.Web.Shared
+@inject ApiClient Api
+
+@* Bilan et compte de résultat combinés (addition des structures de même devise, SYSCOHADA). *@
+
+@if (_donnees is null)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_donnees.Annees.Count == 0)
+{
+    <div class="alert alert-light border">Aucune de vos structures n'a encore d'exercice comptable.</div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+        <div>
+            <label class="form-label small mb-1">Exercice</label>
+            <select class="form-select form-select-sm" value="@_donnees.Annee" @onchange="e => Charger(int.Parse(e.Value!.ToString()!), _donnees.Devise)">
+                @foreach (var a in _donnees.Annees) { <option value="@a">@a</option> }
+            </select>
+        </div>
+        @if (_donnees.Devises.Count > 1)
+        {
+            <div>
+                <label class="form-label small mb-1">Devise</label>
+                <select class="form-select form-select-sm" value="@_donnees.Devise" @onchange="e => Charger(_donnees.Annee, e.Value?.ToString())">
+                    @foreach (var d in _donnees.Devises) { <option value="@d">@d</option> }
+                </select>
+            </div>
+        }
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="fw-semibold mb-2">Structures additionnées</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="text-muted"><tr><th>Structure</th><th class="text-end">Chiffre d'affaires</th><th class="text-end">Résultat net</th><th>Exercice</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in _donnees.Structures)
+                        {
+                            <tr class="@(s.Incluse ? "" : "text-muted")">
+                                <td>@s.Nom</td>
+                                @if (s.Incluse)
+                                {
+                                    <td class="text-end">@M(s.ChiffreAffaires)</td>
+                                    <td class="text-end @(s.Resultat < 0 ? "text-danger" : "")">@M(s.Resultat)</td>
+                                    <td>@(s.ExerciceCloture == true ? "Clôturé" : "En cours")</td>
+                                }
+                                else
+                                {
+                                    <td colspan="3">Non incluse : @s.Raison</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-xl-6">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="fw-semibold mb-2">Bilan — Actif (net)</div>
+                @Sections(_donnees.Actif, "TOTAL ACTIF", _donnees.TotalActif)
+            </div></div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="fw-semibold mb-2">Bilan — Passif</div>
+                @Sections(_donnees.Passif, "TOTAL PASSIF", _donnees.TotalPassif)
+            </div></div>
+        </div>
+        <div class="col-12">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="fw-semibold mb-2">Compte de résultat combiné</div>
+                <table class="table table-sm mb-0 small">
+                    <tbody>
+                        @foreach (var l in _donnees.CompteResultat.Where(l => l.EstSolde || l.Montant != 0))
+                        {
+                            <tr class="@(l.EstSolde ? "fw-semibold table-light" : "")">
+                                <td class="text-muted" style="width:50px">@l.Ref</td>
+                                <td>@l.Libelle</td>
+                                <td class="text-end @(l.EstSolde && l.Montant < 0 ? "text-danger" : "")">@l.Montant.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+    </div>
+    <div class="small text-muted mt-2">
+        Montants en @_donnees.Devise. C'est une <strong>addition</strong> des comptes des structures (bilan combiné) :
+        les ventes, prêts ou transferts entre vos structures ne sont pas retirés, et les titres de participation ne sont pas éliminés.
+        Pour une consolidation officielle, faites valider par votre expert-comptable.
+        @if (Math.Abs(_donnees.TotalActif - _donnees.TotalPassif) >= 1)
+        {
+            <span class="text-warning">Écart actif / passif : @((_donnees.TotalActif - _donnees.TotalPassif).ToString("N0")) (exercice non clôturé ou écritures en attente).</span>
+        }
+    </div>
+}
+
+@code {
+    private sealed record LigneMontant(string Ref, string Libelle, decimal Montant, bool EstSolde);
+    private sealed record SectionBilan(string Section, List<LigneMontant> Lignes, decimal Total);
+    private sealed record StructureBilan(string Nom, bool Incluse, string? Raison, decimal? ChiffreAffaires, decimal? Resultat, bool? ExerciceCloture);
+    private sealed record Bilan(int Annee, string Devise, List<int> Annees, List<string> Devises, List<StructureBilan> Structures,
+        List<SectionBilan> Actif, decimal TotalActif, List<SectionBilan> Passif, decimal TotalPassif, List<LigneMontant> CompteResultat);
+
+    private Bilan? _donnees;
+
+    protected override Task OnInitializedAsync() => Charger(null, null);
+
+    private async Task Charger(int? annee, string? devise)
+    {
+        var url = "api/groupe/bilan-combine" + (annee is null ? "" : $"?annee={annee}") + (devise is null ? "" : $"{(annee is null ? "?" : "&")}devise={Uri.EscapeDataString(devise)}");
+        var r = await Api.GetAsync<Bilan>(url);
+        _donnees = r is { Succes: true, Donnees: { } d } ? d : new Bilan(0, "", new(), new(), new(), new(), 0, new(), 0, new());
+    }
+
+    private static string M(decimal? v) => v is null ? "—" : v.Value.ToString("N0");
+
+    private RenderFragment Sections(List<SectionBilan> sections, string titreTotal, decimal total) => __builder =>
+    {
+        <table class="table table-sm mb-0 small">
+            <tbody>
+                @foreach (var s in sections.Where(s => s.Total != 0 || s.Lignes.Any(l => l.Montant != 0)))
+                {
+                    <tr class="table-light fw-semibold"><td colspan="2">@s.Section</td><td class="text-end">@s.Total.ToString("N0")</td></tr>
+                    @foreach (var l in s.Lignes.Where(l => l.Montant != 0))
+                    {
+                        <tr><td class="text-muted" style="width:50px">@l.Ref</td><td>@l.Libelle</td><td class="text-end">@l.Montant.ToString("N0")</td></tr>
+                    }
+                }
+                <tr class="fw-bold"><td colspan="2">@titreTotal</td><td class="text-end">@total.ToString("N0")</td></tr>
+            </tbody>
+        </table>
+    };
+}

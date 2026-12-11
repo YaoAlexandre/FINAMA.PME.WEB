@@ -86,7 +86,26 @@
     }
 
     <div class="t-sep"></div>
-    @if (R.AfficherQr && !string.IsNullOrEmpty(QrSvg))
+    @if (Recu.Ticket.Emecef is { } mecef)
+    {
+        @* Facture normalisée DGI (Bénin) : éléments de sécurité obligatoires, QR code DGI toujours imprimé *@
+        @if (mecef.EstNormalisee)
+        {
+            <div class="t-centre t-gras">FACTURE NORMALISÉE@(mecef.ModeTest ? " (TEST)" : "")</div>
+            @if (!string.IsNullOrWhiteSpace(mecef.Ifu)) { <div class="t-petit">IFU : @mecef.Ifu</div> }
+            <div class="t-petit t-gras">Code MECeF/DGI : @mecef.CodeMecef</div>
+            <div class="t-petit">MECeF NIM : @mecef.Nim</div>
+            <div class="t-petit">Compteurs : @mecef.Compteurs</div>
+            <div class="t-petit">Heure MECeF : @mecef.DateMecef</div>
+            @if (!string.IsNullOrEmpty(QrSvg)) { <div class="t-qr">@((MarkupString)QrSvg)</div> }
+        }
+        else
+        {
+            <div class="t-centre t-petit">Facture normalisée en attente (DGI)</div>
+        }
+        <div class="t-sep"></div>
+    }
+    else if (R.AfficherQr && !string.IsNullOrEmpty(QrSvg))
     {
         <div class="t-qr">@((MarkupString)QrSvg)</div>
     }
@@ -99,7 +118,7 @@
     {
         @foreach (var ligne in pied) { <div class="t-centre t-gras">@ligne</div> }
     }
-    @if (R.MentionFacture)
+    @if (R.MentionFacture && Recu.Ticket.Emecef?.EstNormalisee != true)
     {
         <div class="t-centre t-petit">Ce ticket ne tient pas lieu de facture.<br />Facture disponible sur demande.</div>
     }

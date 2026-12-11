@@ -35,8 +35,10 @@ public partial class Caisse
         {
             _jsCodes ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/finama-codes.js");
             var t = recu.Ticket;
+            // e-MECeF (Bénin) : le QR code est celui donné par la DGI
             _qrTicket = await _jsCodes.InvokeAsync<string>("qrSvg",
-                $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\nTicket {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\nTotal {t.TotalTTC:N0} {Devise.Symbole}");
+                t.Emecef is { EstNormalisee: true, QrCode: { Length: > 0 } qrDgi } ? qrDgi
+                : $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\nTicket {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\nTotal {t.TotalTTC:N0} {Devise.Symbole}");
         }
         catch { _qrTicket = null; /* ticket imprimé sans QR */ }
 

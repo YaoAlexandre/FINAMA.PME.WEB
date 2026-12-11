@@ -9,6 +9,7 @@
 @inject ModulesService Modules
 
 <RadzenNotification />
+<ChoixStructure @ref="_choixStructure" />
 
 <div class="finama-layout">
     <!-- Overlay de chargement maintenu uniquement pendant la première vérification -->
@@ -115,6 +116,14 @@
             <MenuLateral Module="@_moduleActif" AvecDepenses="@Modules.Actuels.Depenses" />
         </nav>
 
+        @if (!Modules.Actuels.SansEntreprise)
+        {
+            <div class="px-3 pb-2">
+                <button class="btn btn-sm btn-outline-secondary w-100 structure-bouton" @onclick="() => _choixStructure!.OuvrirAsync()" title="Changer de structure">
+                    <i class="bi bi-buildings me-1"></i>Mes structures
+                </button>
+            </div>
+        }
         <div class="sidebar-footer">
             <div class="user-card">
                 <div class="user-avatar">@(_userInitiales)</div>
@@ -197,6 +206,7 @@
     private string _userNom = "";
     private string _userInitiales = "?";
     private string _entrepriseNom = "";
+    private ChoixStructure? _choixStructure;
     private string _deviseSymbole = "FCFA";
     private List<DeviseDto>? _listeDevises;
     private string _deviseActiveCode = "XOF";

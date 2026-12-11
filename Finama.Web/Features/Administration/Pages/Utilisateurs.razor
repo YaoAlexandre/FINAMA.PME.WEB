@@ -14,9 +14,12 @@
             <h2 class="page-title"><i class="bi bi-shield-lock me-2"></i>Gestion des Utilisateurs</h2>
             <p class="page-subtitle text-muted">Attribuez les accès et gérez l'équipe de votre entreprise</p>
         </div>
-        <button class="btn btn-primary shadow-sm px-4" @onclick="() => _afficherFormulaire = true">
-            <i class="bi bi-person-plus-fill me-2"></i>Nouvel Utilisateur
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+            <Finama.Web.Features.Administration.Components.AccesAutresStructures OnAccesDonne="ChargerUtilisateurs" />
+            <button class="btn btn-primary shadow-sm px-4" @onclick="() => _afficherFormulaire = true">
+                <i class="bi bi-person-plus-fill me-2"></i>Nouvel Utilisateur
+            </button>
+        </div>
     </div>
 
     <div class="card border-0 shadow-sm">
