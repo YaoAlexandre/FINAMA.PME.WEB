@@ -528,6 +528,31 @@
             document.querySelectorAll('.fn-messages span').forEach((s, i) => { if (textes[i]) s.textContent = textes[i]; });
             document.querySelector('.fn-load')?.setAttribute('aria-label', 'Loading Finama');
         }
+
+        // Rechargement complet (changement de langue) : si une nouvelle version de l'application attend dans le
+        // cache hors ligne, elle est installée d'abord ; sinon le rechargement ressortirait l'ancienne version.
+        window.finamaRecharger = async function () {
+            try {
+                const reg = await navigator.serviceWorker?.getRegistration();
+                if (reg) {
+                    await Promise.race([reg.update().catch(() => { }), new Promise(r => setTimeout(r, 4000))]);
+                    const enAttente = reg.waiting || await new Promise(r => {
+                        const nouveau = reg.installing;
+                        if (!nouveau) return r(null);
+                        nouveau.addEventListener('statechange', () => { if (nouveau.state === 'installed') r(reg.waiting); });
+                        setTimeout(() => r(reg.waiting), 15000);
+                    });
+                    if (enAttente && navigator.serviceWorker.controller) {
+                        await new Promise(r => {
+                            navigator.serviceWorker.addEventListener('controllerchange', r, { once: true });
+                            enAttente.postMessage('FINAMA_MAJ');
+                            setTimeout(r, 5000);
+                        });
+                    }
+                }
+            } catch { /* rechargement simple */ }
+            location.reload();
+        };
     </script>
 
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js"></script>

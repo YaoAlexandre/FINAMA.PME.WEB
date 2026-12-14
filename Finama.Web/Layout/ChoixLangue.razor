@@ -3,6 +3,7 @@
    Lien="true" : simple lien vers l'autre langue (pages de connexion). *@
 @inject ILocalStorage Stockage
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 @if (Lien)
 {
@@ -42,6 +43,8 @@ else
     {
         if (code == Langue.Code) return;
         await Stockage.EcrireAsync(ClesStockage.Langue, code);
-        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        // Rechargement par index.html : installe d'abord la nouvelle version en attente dans le cache hors ligne
+        try { await JS.InvokeVoidAsync("finamaRecharger"); }
+        catch { Nav.NavigateTo(Nav.Uri, forceLoad: true); }
     }
 }
