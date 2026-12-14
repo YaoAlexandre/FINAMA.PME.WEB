@@ -6,10 +6,14 @@
 
 @if (Lien)
 {
-    <button type="button" class="btn btn-link btn-sm text-decoration-none text-secondary p-0" @onclick="() => ChoisirAsync(Langue.EstAnglais ? Langue.Francais : Langue.Anglais)"
-            title="@T["Langue de l'interface"]" lang="@(Langue.EstAnglais ? "fr" : "en")">
-        <i class="bi bi-translate me-1"></i>@(Langue.EstAnglais ? Langue.T("Français") : Langue.T("English"))
-    </button>
+    <div class="choix-langue-auth" role="group" aria-label="@T["Langue de l'interface"]">
+        <i class="bi bi-globe2" aria-hidden="true"></i>
+        @foreach (var (cle, _, nom) in Langues)
+        {
+            <button type="button" class="@(Langue.Code == cle ? "actif" : null)" lang="@cle"
+                    aria-pressed="@(Langue.Code == cle ? "true" : "false")" @onclick="() => ChoisirAsync(cle)">@nom</button>
+        }
+    </div>
 }
 else
 {
