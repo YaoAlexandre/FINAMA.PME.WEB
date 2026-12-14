@@ -142,7 +142,7 @@
         <BandeauSupport />
         @if (!Modules.Actuels.SansEntreprise)
         {
-            <BandeauEssai FinEssai="Modules.Actuels.FinEssai" />
+            <BandeauEssai FinEssai="Modules.Actuels.FinEssai" Abonnement="Modules.Actuels.Abonnement" />
         }
         <div class="topbar px-4">
             <button class="btn-menu" @onclick="ToggleSidebar" aria-label="@T["Afficher ou masquer le menu"]">

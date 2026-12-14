@@ -59,12 +59,19 @@ public class ModulesService
     };
 }
 
+/// <summary>Abonnement de l'entreprise : formule, échéance, délai de grâce et essai des fonctions payantes.</summary>
+/// <param name="Plan">Trial, Starter, Pro ou Business.</param>
+/// <param name="FinAcces">Échéance + délai de grâce : au-delà, l'accès est bloqué.</param>
+/// <param name="EnGrace">Échéance dépassée, encore dans le délai de grâce.</param>
+/// <param name="EssaiProJusquau">Essai : fonctions payantes ouvertes jusqu'à cette date (null sinon).</param>
+public record AbonnementEntreprise(string Plan, DateTime? ExpireAt, int JoursGrace, DateTime? FinAcces, bool EnGrace, DateTime? EssaiProJusquau);
+
 /// <param name="SansEntreprise">Compte plateforme (SuperAdmin hors mode support) : aucune donnée d'entreprise.</param>
 /// <param name="AbonnementPayant">Faux pendant l'essai gratuit : les fonctions réservées sont verrouillées.</param>
 /// <param name="FinEssai">Date de fin de l'essai gratuit (null si l'entreprise paie) : bandeau « il vous reste X jours ».</param>
 /// <param name="Depenses">Module optionnel « Dépenses », activé par le SuperAdmin pour certaines entreprises.</param>
 public record ModulesEntreprise(int Modules, bool Comptabilite, bool GestionCommerciale, bool Commerce, bool SansEntreprise = false,
-    bool AbonnementPayant = true, DateTime? FinEssai = null, bool Depenses = false)
+    bool AbonnementPayant = true, DateTime? FinEssai = null, bool Depenses = false, AbonnementEntreprise? Abonnement = null)
 {
     public static readonly ModulesEntreprise Tous = new(7, true, true, true);
 }

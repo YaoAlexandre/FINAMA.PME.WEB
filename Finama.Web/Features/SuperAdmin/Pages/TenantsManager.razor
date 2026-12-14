@@ -113,6 +113,10 @@
                                     <td>
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@PlansAbonnement.Libelle(t.Plan)</span>
                                         <div class="small @classe mt-1">@T[texte]</div>
+                                        @if (t.EssaiProJusquau is { } ep && ep > DateTime.UtcNow)
+                                        {
+                                            <div class="small text-success"><i class="bi bi-unlock me-1"></i>@T["Fonctions payantes jusqu'au {0:dd/MM/yyyy}", ep.ToLocalTime()]</div>
+                                        }
                                     </td>
                                     <td><span class="badge bg-secondary-subtle text-secondary border"><i class="bi bi-person me-1"></i>@t.NbUtilisateurs</span></td>
                                     <td>@BadgeStatut(t.EstActif)</td>
@@ -502,6 +506,86 @@
     </div>
 }
 
+@* ===== Fenêtre : essai des fonctions payantes et délai de grâce ===== *@
+@if (tenantAcces is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold">@T["Essai Pro et délai de grâce"]</h5>
+                        <div class="text-muted small">@tenantAcces.Nom · <strong>@PlansAbonnement.Libelle(tenantAcces.Plan)</strong></div>
+                    </div>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantAcces = null" disabled="@accesBusy"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="border rounded p-3 mb-3">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="essaiPro" @bind="essaiProActif" />
+                            <label class="form-check-label fw-medium" for="essaiPro">@T["Ouvrir les fonctions payantes pendant l'essai"]</label>
+                        </div>
+                        @if (essaiProActif)
+                        {
+                            <label class="form-label small mb-1">@T["Jusqu'au (inclus)"]</label>
+                            <input type="date" class="form-control form-control-sm mb-2" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   value="@essaiProDate.ToString("yyyy-MM-dd")"
+                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) essaiProDate = d; }" />
+                            <div class="btn-group btn-group-sm mb-2" role="group">
+                                @foreach (var j in new[] { 7, 14, 30 })
+                                {
+                                    <button type="button" class="btn btn-outline-secondary" @onclick="() => essaiProDate = DateTime.Today.AddDays(j)">@T["{0} jours", j]</button>
+                                }
+                            </div>
+                        }
+                        <div class="small text-muted">
+                            @if (PlansAbonnement.Valeur(tenantAcces.Plan) != PlansAbonnement.Essai)
+                            {
+                                @T["Cette entreprise a déjà une formule payante : ce réglage ne servira que si elle repasse en essai."]
+                            }
+                            else
+                            {
+                                @T["Le client utilise les fonctions marquées d'un cadenas comme un abonné, jusqu'à cette date. Ensuite les cadenas reviennent, ses données sont gardées."]
+                            }
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-medium">@T["Délai de grâce après l'échéance"]</label>
+                    <div class="input-group input-group-sm mb-1" style="max-width: 200px;">
+                        <input type="number" min="0" max="90" class="form-control" @bind="joursGrace" @bind:event="oninput" />
+                        <span class="input-group-text">@T["jours"]</span>
+                    </div>
+                    <div class="form-text mb-3">@T["Après la fin de l'abonnement ou de l'essai, l'entreprise garde l'accès pendant ce délai, avec un bandeau rouge pour renouveler. Ensuite la connexion est bloquée. 0 = blocage le jour même."]</div>
+
+                    @if (tenantAcces.NbStructures > 1)
+                    {
+                        <div class="form-check form-switch small mb-3">
+                            <input class="form-check-input" type="checkbox" id="accesGroupe" @bind="accesAuGroupe" />
+                            <label class="form-check-label" for="accesGroupe">@T["Appliquer aux {0} structures du groupe", tenantAcces.NbStructures]</label>
+                        </div>
+                    }
+
+                    @if (tenantAcces.AbonnementExpireAt is { } fin)
+                    {
+                        <div class="rounded bg-light p-3 small">
+                            @T["Échéance :"] <strong>@fin.ToLocalTime().ToString("dd/MM/yyyy")</strong><br />
+                            @T["Blocage :"] <strong>@fin.AddDays(Math.Clamp(joursGrace, 0, 90)).ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => tenantAcces = null" disabled="@accesBusy">@T["Annuler"]</button>
+                    <button class="btn btn-primary" @onclick="EnregistrerAcces" disabled="@(accesBusy || joursGrace < 0 || joursGrace > 90)">
+                        @if (accesBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                        @T["Enregistrer"]
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @* ===== Fenêtre : utilisateurs ===== *@
 @if (tenantUsers is not null)
 {
@@ -747,6 +831,40 @@
 
     private sealed record ModulesTenant(int Modules);
 
+    // ---- Essai des fonctions payantes et délai de grâce ----
+    private TenantAdminDto? tenantAcces;
+    private bool essaiProActif, accesAuGroupe, accesBusy;
+    private DateTime essaiProDate = DateTime.Today.AddDays(14);
+    private int joursGrace = 7;
+
+    private void OuvrirAcces(TenantAdminDto t)
+    {
+        tenantAcces = t;
+        essaiProActif = t.EssaiProJusquau > DateTime.UtcNow;
+        essaiProDate = essaiProActif ? t.EssaiProJusquau!.Value.ToLocalTime().Date : DateTime.Today.AddDays(14);
+        joursGrace = t.JoursGrace;
+        accesAuGroupe = false;
+    }
+
+    private async Task EnregistrerAcces()
+    {
+        if (tenantAcces is null) return;
+        accesBusy = true;
+        try
+        {
+            var ok = await Executer(() => TenantService.ModifierAccesAbonnementAsync(tenantAcces.Id, new ModifierAccesAbonnementRequest
+            {
+                EssaiProJusquau = essaiProActif ? DateTime.SpecifyKind(essaiProDate.Date, DateTimeKind.Utc) : null,
+                JoursGrace = joursGrace,
+                AppliquerAuGroupe = accesAuGroupe && tenantAcces.NbStructures > 1
+            }));
+            if (!ok) return;
+            tenantAcces = null;
+            await ChargerDonnees();
+        }
+        finally { accesBusy = false; }
+    }
+
     private TenantAdminDto? tenantUsers;
     private List<UtilisateurAdminDto>? utilisateurs;
 
@@ -840,6 +958,9 @@
             </button>
             <button class="btn btn-outline-success" title="Modules accessibles" @onclick="() => OuvrirModules(t)">
                 <i class="bi bi-grid-3x3-gap"></i>
+            </button>
+            <button class="btn @(t.EssaiProJusquau > DateTime.UtcNow ? "btn-success" : "btn-outline-secondary")" title="@T["Essai Pro et délai de grâce"]" @onclick="() => OuvrirAcces(t)">
+                <i class="bi bi-unlock"></i>
             </button>
         }
         <button class="btn btn-outline-secondary" title="Voir les utilisateurs" @onclick="() => OuvrirUtilisateurs(t)">

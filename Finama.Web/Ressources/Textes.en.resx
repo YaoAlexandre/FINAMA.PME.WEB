@@ -8601,4 +8601,133 @@ Typical categories are only created if your catalogue has no categories yet: not
   <data name="Donner accès à {0}" xml:space="preserve">
     <value>Give access to {0}</value>
   </data>
+  <data name="Mon abonnement" xml:space="preserve">
+    <value>My subscription</value>
+  </data>
+  <data name="Mon abonnement — Finama" xml:space="preserve">
+    <value>My subscription — Finama</value>
+  </data>
+  <data name="Votre abonnement a expiré." xml:space="preserve">
+    <value>Your subscription has expired.</value>
+  </data>
+  <data name="Il vous reste {0} jours pour renouveler, ensuite l'accès sera bloqué." xml:space="preserve">
+    <value>You have {0} days left to renew, then access will be blocked.</value>
+  </data>
+  <data name="Dernier jour pour renouveler : l'accès sera bloqué demain." xml:space="preserve">
+    <value>Last day to renew: access will be blocked tomorrow.</value>
+  </data>
+  <data name="Renouveler" xml:space="preserve">
+    <value>Renew</value>
+  </data>
+  <data name="il vous reste {0} jours." xml:space="preserve">
+    <value>{0} days left.</value>
+  </data>
+  <data name="dernier jour." xml:space="preserve">
+    <value>last day.</value>
+  </data>
+  <data name="Les fonctions payantes sont ouvertes jusqu'au {0:dd/MM/yyyy}." xml:space="preserve">
+    <value>Paid features are unlocked until {0:dd/MM/yyyy}.</value>
+  </data>
+  <data name="Essai gratuit :" xml:space="preserve">
+    <value>Free trial:</value>
+  </data>
+  <data name="Il se termine le {0:dd/MM/yyyy}, dans {1} jours." xml:space="preserve">
+    <value>It ends on {0:dd/MM/yyyy}, in {1} days.</value>
+  </data>
+  <data name="Il se termine le {0:dd/MM/yyyy}." xml:space="preserve">
+    <value>It ends on {0:dd/MM/yyyy}.</value>
+  </data>
+  <data name="Votre abonnement arrive à échéance." xml:space="preserve">
+    <value>Your subscription is ending soon.</value>
+  </data>
+  <data name="Votre formule Finama, sa date de fin et comment la renouveler" xml:space="preserve">
+    <value>Your Finama plan, its end date and how to renew it</value>
+  </data>
+  <data name="Aucun abonnement à afficher pour ce compte." xml:space="preserve">
+    <value>No subscription to show for this account.</value>
+  </data>
+  <data name="Échéance dépassée" xml:space="preserve">
+    <value>Past due</value>
+  </data>
+  <data name="Se termine bientôt" xml:space="preserve">
+    <value>Ending soon</value>
+  </data>
+  <data name="Fin de l'essai gratuit" xml:space="preserve">
+    <value>Free trial ends</value>
+  </data>
+  <data name="Fin de l'abonnement" xml:space="preserve">
+    <value>Subscription ends</value>
+  </data>
+  <data name="Sans échéance" xml:space="preserve">
+    <value>No end date</value>
+  </data>
+  <data name="Jours restants" xml:space="preserve">
+    <value>Days left</value>
+  </data>
+  <data name="Délai de grâce après la fin" xml:space="preserve">
+    <value>Grace period after the end</value>
+  </data>
+  <data name="Aucun" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Accès ouvert jusqu'au" xml:space="preserve">
+    <value>Access open until</value>
+  </data>
+  <data name="Fonctions payantes" xml:space="preserve">
+    <value>Paid features</value>
+  </data>
+  <data name="Ouvertes jusqu'au {0:dd/MM/yyyy}" xml:space="preserve">
+    <value>Unlocked until {0:dd/MM/yyyy}</value>
+  </data>
+  <data name="Verrouillées pendant l'essai" xml:space="preserve">
+    <value>Locked during the trial</value>
+  </data>
+  <data name="Votre échéance est passée. Vous gardez l'accès pendant le délai de grâce : renouvelez avant la date de blocage pour ne pas être interrompu." xml:space="preserve">
+    <value>Your end date has passed. You keep access during the grace period: renew before the blocking date to avoid any interruption.</value>
+  </data>
+  <data name="Écrivez-nous sur WhatsApp : nous activons votre formule dès réception du paiement, sans perdre vos données." xml:space="preserve">
+    <value>Message us on WhatsApp: we activate your plan as soon as payment is received, and you keep all your data.</value>
+  </data>
+  <data name="Pour prolonger, écrivez-nous sur WhatsApp. La durée payée s'ajoute à votre date de fin actuelle." xml:space="preserve">
+    <value>To extend, message us on WhatsApp. The paid period is added to your current end date.</value>
+  </data>
+  <data name="Écrire à Finama" xml:space="preserve">
+    <value>Message Finama</value>
+  </data>
+  <data name="Voir les tarifs" xml:space="preserve">
+    <value>See pricing</value>
+  </data>
+  <data name="Essai gratuit" xml:space="preserve">
+    <value>Free trial</value>
+  </data>
+  <data name="Fonctions payantes jusqu'au {0:dd/MM/yyyy}" xml:space="preserve">
+    <value>Paid features until {0:dd/MM/yyyy}</value>
+  </data>
+  <data name="Essai Pro et délai de grâce" xml:space="preserve">
+    <value>Pro trial and grace period</value>
+  </data>
+  <data name="Ouvrir les fonctions payantes pendant l'essai" xml:space="preserve">
+    <value>Unlock paid features during the trial</value>
+  </data>
+  <data name="Jusqu'au (inclus)" xml:space="preserve">
+    <value>Until (inclusive)</value>
+  </data>
+  <data name="Cette entreprise a déjà une formule payante : ce réglage ne servira que si elle repasse en essai." xml:space="preserve">
+    <value>This business already has a paid plan: this setting only applies if it goes back to a trial.</value>
+  </data>
+  <data name="Le client utilise les fonctions marquées d'un cadenas comme un abonné, jusqu'à cette date. Ensuite les cadenas reviennent, ses données sont gardées." xml:space="preserve">
+    <value>The customer uses the padlocked features like a subscriber until this date. Then the padlocks come back and the data is kept.</value>
+  </data>
+  <data name="Délai de grâce après l'échéance" xml:space="preserve">
+    <value>Grace period after the end date</value>
+  </data>
+  <data name="Après la fin de l'abonnement ou de l'essai, l'entreprise garde l'accès pendant ce délai, avec un bandeau rouge pour renouveler. Ensuite la connexion est bloquée. 0 = blocage le jour même." xml:space="preserve">
+    <value>After the subscription or trial ends, the business keeps access for this period, with a red banner asking to renew. Then sign-in is blocked. 0 = blocked the same day.</value>
+  </data>
+  <data name="Échéance :" xml:space="preserve">
+    <value>End date:</value>
+  </data>
+  <data name="Blocage :" xml:space="preserve">
+    <value>Blocked on:</value>
+  </data>
 </root>

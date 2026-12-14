@@ -16,6 +16,10 @@ public class TenantAdminDto
     public int NbStructures { get; set; } = 1;
     public List<string>? AutresStructures { get; set; }
 
+    // Essai des fonctions payantes (date de fin) et délai de grâce après l'échéance
+    public DateTime? EssaiProJusquau { get; set; }
+    public int JoursGrace { get; set; } = 7;
+
     public int? JoursRestants => AbonnementExpireAt.HasValue
         ? (int)Math.Ceiling((AbonnementExpireAt.Value - DateTime.UtcNow).TotalDays)
         : null;
@@ -108,6 +112,14 @@ public static class PlansAbonnement
 
     /// <summary>Libellé affiché : « Trial » devient « Essai ».</summary>
     public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? Langue.T("Essai") : plan ?? "";
+}
+
+/// <summary>Essai des fonctions payantes jusqu'à une date (null = verrouillées) et délai de grâce après l'échéance.</summary>
+public class ModifierAccesAbonnementRequest
+{
+    public DateTime? EssaiProJusquau { get; set; }
+    public int JoursGrace { get; set; }
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 /// <summary>Correction directe de la formule et de la date de fin (aucun paiement).</summary>

@@ -153,7 +153,7 @@ public partial class MainLayout
         if (relatif.StartsWith("commerce")) return "COMMERCE";
         if (relatif.StartsWith("depenses")) return "DEPENSES";
         if (relatif.StartsWith("ventes") || relatif.StartsWith("commercial")) return "VENTES";
-        if (relatif.StartsWith("configuration") || relatif.StartsWith("administration") || relatif.StartsWith("utilisateurs") || relatif.StartsWith("entreprise") || relatif.StartsWith("superadmin")) return "ADMIN";
+        if (relatif.StartsWith("configuration") || relatif.StartsWith("administration") || relatif.StartsWith("utilisateurs") || relatif.StartsWith("entreprise") || relatif.StartsWith("mon-abonnement") || relatif.StartsWith("structures") || relatif.StartsWith("superadmin")) return "ADMIN";
         if (relatif.StartsWith("modules") || relatif.StartsWith("notifications")) return "MODULES";   // pages communes à tous
         return "COMPTA";
     }
