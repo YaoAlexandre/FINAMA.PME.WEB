@@ -71,6 +71,7 @@
                             Sur la période : <strong>@periode.Count</strong> livraison(s)
                             · payé au livreur <strong>@periode.Sum(x => x.MontantLivreur).ToString("N0")</strong>
                             @if (periode.Sum(x => x.FraisLivraison) > 0) { <span> · frais <strong>@periode.Sum(x => x.FraisLivraison).ToString("N0")</strong></span> }
+                            · versé <strong>@_versements.Where(v => v.LivreurId == l.Id).Sum(v => v.Montant).ToString("N0")</strong>
                         </div>
                         @if (l.SoldeLivreur > 0)
                         {
@@ -95,6 +96,82 @@ else if (!_chargement)
     </div>
 }
 
+<div class="btn-group btn-group-sm mb-3" role="group">
+    <button class="btn @(_onglet == 0 ? "btn-dark" : "btn-outline-secondary")" @onclick="() => _onglet = 0">
+        <i class="bi bi-bicycle me-1"></i>Livraisons
+    </button>
+    <button class="btn @(_onglet == 1 ? "btn-dark" : "btn-outline-secondary")" @onclick="() => _onglet = 1">
+        <i class="bi bi-cash-coin me-1"></i>Versements reçus <span class="badge bg-light text-dark border ms-1">@_versements.Count</span>
+    </button>
+</div>
+
+@if (_onglet == 1)
+{
+<!-- Versements reçus des livreurs -->
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="bg-light text-uppercase">
+                <tr>
+                    <th class="ps-3">Date</th>
+                    <th>Livreur</th>
+                    <th>Mode</th>
+                    <th>Reçu par</th>
+                    <th class="text-end">Montant</th>
+                    <th class="text-end pe-3">Reste dû après</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_chargement)
+                {
+                    <tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-success"></div></td></tr>
+                }
+                else if (!_versements.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-5">
+                        <i class="bi bi-cash-coin fs-1 d-block mb-2 opacity-50"></i>Aucun versement reçu sur cette période.
+                    </td></tr>
+                }
+                else
+                {
+                    @foreach (var v in _versements)
+                    {
+                        <tr @key="v.Id">
+                            <td class="ps-3 text-nowrap">@v.DateReglement.ToLocalTime().ToString("dd/MM/yy HH:mm")</td>
+                            <td class="text-nowrap"><i class="bi bi-bicycle text-info me-1"></i>@v.LivreurNom</td>
+                            <td>
+                                @LibelleMode(v.Mode)
+                                @if (!string.IsNullOrWhiteSpace(v.Reference)) { <div class="text-muted">@v.Reference</div> }
+                            </td>
+                            <td>@(v.RecuPar ?? "—")</td>
+                            <td class="text-end font-monospace fw-bold text-success">@v.Montant.ToString("N0")</td>
+                            <td class="text-end pe-3 font-monospace @(v.SoldeApres > 0 ? "text-danger" : "text-muted")">@v.SoldeApres.ToString("N0")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            @if (!_chargement && _versements.Any())
+            {
+                <tfoot class="bg-light fw-bold">
+                    <tr>
+                        <td class="ps-3" colspan="4">
+                            @_versements.Count versement(s)
+                            @foreach (var g in _versements.GroupBy(v => v.Mode).OrderBy(g => g.Key))
+                            {
+                                <span class="fw-normal text-muted ms-2">· @LibelleMode(g.Key) @g.Sum(v => v.Montant).ToString("N0")</span>
+                            }
+                        </td>
+                        <td class="text-end font-monospace text-success">@_versements.Sum(v => v.Montant).ToString("N0")</td>
+                        <td class="pe-3"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+}
+else
+{
 <!-- Liste des livraisons -->
 <div class="card border-0 shadow-sm rounded-3">
     <div class="table-responsive">
@@ -163,6 +240,7 @@ else if (!_chargement)
         </table>
     </div>
 </div>
+}
 
 @if (_aEncaisser is not null)
 {
@@ -216,6 +294,16 @@ else if (!_chargement)
 @code {
     private List<ClientCommerceDto> _livreurs = new();
     private List<LivraisonCommerceDto> _livraisons = new();
+    private List<VersementLivreurCommerceDto> _versements = new();
+    private int _onglet;                                     // 0 : livraisons ; 1 : versements reçus
+
+    private static string LibelleMode(ModePaiementPos mode) => mode switch
+    {
+        ModePaiementPos.Especes => "Espèces",
+        ModePaiementPos.MobileMoney => "Mobile Money",
+        ModePaiementPos.Carte => "Carte / virement",
+        _ => mode.ToString()
+    };
     private DateTime _du = DateTime.Today, _au = DateTime.Today;
     private Guid _livreurId;
     private bool _seulementARapporter;
@@ -241,8 +329,11 @@ else if (!_chargement)
     private async Task ChargerLivraisons()
     {
         _chargement = true;
-        _livraisons = await ClientsApi.ToutesLivraisonsAsync(_livreurId == Guid.Empty ? null : _livreurId, _du, _au);
+        var livreur = _livreurId == Guid.Empty ? (Guid?)null : _livreurId;
+        _livraisons = await ClientsApi.ToutesLivraisonsAsync(livreur, _du, _au);
         if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement des livraisons");
+        _versements = await ClientsApi.VersementsLivreursAsync(livreur, _du, _au);
+        if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement des versements");
         _chargement = false;
     }
 
@@ -310,5 +401,6 @@ else if (!_chargement)
         finally { _enCours = false; }
 
         await ChargerLivreurs();
+        await ChargerLivraisons();
     }
 }

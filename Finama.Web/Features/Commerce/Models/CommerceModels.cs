@@ -542,3 +542,17 @@ public class EmecefTicketDto
     public string? Erreur { get; set; }
     public bool EstNormalisee => Statut == "Normalisee";
 }
+
+/// <summary>Versement d'un livreur : argent des livraisons rapporté au magasin.</summary>
+public class VersementLivreurCommerceDto
+{
+    public Guid Id { get; set; }
+    public Guid LivreurId { get; set; }
+    public string LivreurNom { get; set; } = "";
+    public decimal Montant { get; set; }
+    public ModePaiementPos Mode { get; set; }
+    public string? Reference { get; set; }
+    public DateTime DateReglement { get; set; }
+    public decimal SoldeApres { get; set; }
+    public string? RecuPar { get; set; }
+}
