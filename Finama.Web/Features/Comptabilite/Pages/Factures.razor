@@ -9,18 +9,18 @@
 @inject IJSRuntime JS
 @inject ModulesService Modules
 
-<PageTitle>Factures — Finama</PageTitle>
+<PageTitle>@T["Factures — Finama"]</PageTitle>
 
 <div class="page-wrapper">
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="page-title"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Factures</h2>
-            <p class="page-subtitle text-muted">Gestion de vos factures de ventes (clients) et d'achats (fournisseurs)</p>
+            <h2 class="page-title"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>@T["Factures"]</h2>
+            <p class="page-subtitle text-muted">@T["Gestion de vos factures de ventes (clients) et d'achats (fournisseurs)"]</p>
         </div>
         <div class="d-flex align-items-center gap-3 flex-wrap">
-            <div class="form-check form-switch mb-0" title="Les factures annulées et les avoirs sont conservés ; ils sont masqués de la liste courante">
+            <div class="form-check form-switch mb-0" title="@T["Les factures annulées et les avoirs sont conservés ; ils sont masqués de la liste courante"]">
                 <input class="form-check-input" type="checkbox" id="afficher-annulees" checked="@_afficherAnnulees" @onchange="BasculerAnnulees" />
-                <label class="form-check-label small text-muted" for="afficher-annulees">Afficher les annulées et les avoirs</label>
+                <label class="form-check-label small text-muted" for="afficher-annulees">@T["Afficher les annulées et les avoirs"]</label>
             </div>
             <button class="btn btn-primary shadow-sm px-4" @onclick="OuvrirCreation">
                 <i class="bi bi-plus-circle-fill me-2"></i>Nouvelle facture
@@ -32,16 +32,16 @@
     {
         <div class="d-flex justify-content-center align-items-center py-5">
             <div class="spinner-border text-primary" role="status"></div>
-            <span class="ms-2 text-muted">Chargement de vos factures...</span>
+            <span class="ms-2 text-muted">@T["Chargement de vos factures..."]</span>
         </div>
     }
     else if (_factures?.Items.Count == 0)
     {
         <div class="text-center py-5 border rounded bg-white shadow-sm">
             <div class="fs-1 text-muted mb-3"><i class="bi bi-folder-x"></i></div>
-            <h4 class="fw-bold text-dark">Aucune facture pour le moment</h4>
-            <p class="text-muted small px-3">Commencez à éditer vos pièces comptables pour générer vos écritures automatiques.</p>
-            <button class="btn btn-primary btn-sm mt-2" @onclick="OuvrirCreation">Créer la première facture</button>
+            <h4 class="fw-bold text-dark">@T["Aucune facture pour le moment"]</h4>
+            <p class="text-muted small px-3">@T["Commencez à éditer vos pièces comptables pour générer vos écritures automatiques."]</p>
+            <button class="btn btn-primary btn-sm mt-2" @onclick="OuvrirCreation">@T["Créer la première facture"]</button>
         </div>
     }
     else
@@ -52,14 +52,14 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-secondary small text-uppercase">
                             <tr>
-                                <th class="ps-4">Numéro</th>
-                                <th>Partenaire (Tiers)</th>
-                                <th>Émission</th>
-                                <th>Échéance</th>
-                                <th class="text-end">Total TTC</th>
-                                <th class="text-end">Reste à payer</th>
-                                <th>Statut</th>
-                                <th class="text-end pe-4">Actions</th>
+                                <th class="ps-4">@T["Numéro"]</th>
+                                <th>@T["Partenaire (Tiers)"]</th>
+                                <th>@T["Émission"]</th>
+                                <th>@T["Échéance"]</th>
+                                <th class="text-end">@T["Total TTC"]</th>
+                                <th class="text-end">@T["Reste à payer"]</th>
+                                <th>@T["Statut"]</th>
+                                <th class="text-end pe-4">@T["Actions"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -69,21 +69,21 @@
                                     <td class="ps-4 font-monospace fw-bold text-primary">
                                         @if (f.Statut == "Brouillon")
                                         {
-                                            <span class="text-muted fst-italic fw-normal">Brouillon</span>
+                                            <span class="text-muted fst-italic fw-normal">@T["Brouillon"]</span>
                                         }
                                         else
                                         {
                                             @f.Numero
                                         }
-                                        @if (EstAvoir(f)) { <span class="badge bg-info-subtle text-info border border-info-subtle ms-1">Avoir</span> }
-                                        @if (f.Id == _derniereModifiee) { <span class="badge bg-success ms-1">Modifiée</span> }
+                                        @if (EstAvoir(f)) { <span class="badge bg-info-subtle text-info border border-info-subtle ms-1">@T["Avoir"]</span> }
+                                        @if (f.Id == _derniereModifiee) { <span class="badge bg-success ms-1">@T["Modifiée"]</span> }
                                         @if (!string.IsNullOrEmpty(f.RemplaceNumero))
                                         {
-                                            <div class="small text-muted fw-normal font-sans">remplace @f.RemplaceNumero</div>
+                                            <div class="small text-muted fw-normal font-sans">@T["remplace {0}", f.RemplaceNumero]</div>
                                         }
                                         @if (!string.IsNullOrEmpty(f.RemplaceeParNumero))
                                         {
-                                            <div class="small text-muted fw-normal">remplacée par @f.RemplaceeParNumero</div>
+                                            <div class="small text-muted fw-normal">@T["remplacée par {0}", f.RemplaceeParNumero]</div>
                                         }
                                     </td>
                                     <td>
@@ -98,7 +98,7 @@
                                                 @f.DateEcheance.Value.ToString("dd/MM/yyyy")
                                                 @if (EstEnRetard(f))
                                                 {
-                                                    <i class="bi bi-exclamation-triangle-fill ms-1" title="En retard de paiement"></i>
+                                                    <i class="bi bi-exclamation-triangle-fill ms-1" title="@T["En retard de paiement"]"></i>
                                                 }
                                             </span>
                                         }
@@ -119,7 +119,7 @@
                                         }
                                         else
                                         {
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2">Soldé</span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2">@T["Soldé"]</span>
                                         }
                                     </td>
                                     <td>
@@ -129,10 +129,10 @@
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="btn-group shadow-sm border rounded">
-                                            <button class="btn btn-sm btn-light text-secondary" title="Voir détail" @onclick="() => VoirDetail(f)">
+                                            <button class="btn btn-sm btn-light text-secondary" title="@T["Voir détail"]" @onclick="() => VoirDetail(f)">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-light text-primary" title="Télécharger PDF" @onclick="() => TelechargerPdf(f.Id)">
+                                            <button class="btn btn-sm btn-light text-primary" title="@T["Télécharger PDF"]" @onclick="() => TelechargerPdf(f.Id)">
                                                 <i class="bi bi-file-earmark-pdf-fill"></i>
                                             </button>
                                         </div>
@@ -145,7 +145,7 @@
             </div>
             <div class="card-footer bg-transparent border-top py-3 px-3">
                 <Pagination Page="_factures!.Page" PageSize="_factures.PageSize" TotalItems="_factures.TotalItems"
-                            Unite="factures" OnPageChange="AllerPage" OnPageSizeChange="ChangerTaille" />
+                            Unite="@Langue.TMin("Factures")" OnPageChange="AllerPage" OnPageSizeChange="ChangerTaille" />
             </div>
         </div>
     }
@@ -159,7 +159,7 @@
                 <div class="modal-header bg-light border-0 p-3 px-4">
                     <h5 class="modal-title fw-bold text-dark">
                         <i class="bi bi-receipt me-2 text-primary fs-4"></i>
-                        @(EstAvoir(_factureDetail) ? "Avoir" : "Facture") @(_factureDetail.Statut == "Brouillon" ? "en brouillon" : _factureDetail.Numero)
+                        @(EstAvoir(_factureDetail) ? Langue.T("Avoir") : Langue.T("Facture")) @(_factureDetail.Statut == "Brouillon" ? Langue.T("en brouillon") : _factureDetail.Numero)
                     </h5>
                     <button type="button" class="btn-close" @onclick="() => _factureDetail = null"></button>
                 </div>
@@ -175,14 +175,14 @@
                             Facture annulée par l'avoir <strong>@_factureDetail.AvoirNumero</strong>@(string.IsNullOrEmpty(_factureDetail.RemplaceeParNumero) ? "." : "")
                             @if (!string.IsNullOrEmpty(_factureDetail.RemplaceeParNumero))
                             {
-                                <span> et remplacée par la facture <strong>@_factureDetail.RemplaceeParNumero</strong>.</span>
+                                <span> @T["et remplacée par la facture"] <strong>@_factureDetail.RemplaceeParNumero</strong>.</span>
                             }
                         </div>
                     }
                     @if (!string.IsNullOrEmpty(_factureDetail.RemplaceNumero))
                     {
                         <div class="alert alert-success small py-2"><i class="bi bi-check2-circle me-1"></i>
-                            Facture corrigée : elle remplace la facture <strong>@_factureDetail.RemplaceNumero</strong>, annulée par un avoir.</div>
+                            Facture corrigée : elle remplace la facture <strong>@_factureDetail.RemplaceNumero</strong>@T[", annulée par un avoir."]</div>
                     }
                     @if (!string.IsNullOrEmpty(_factureDetail.FactureOrigineNumero))
                     {
@@ -191,19 +191,19 @@
                     }
                     <div class="row g-3 p-3 bg-light rounded border mb-4 small">
                         <div class="col-6 col-md-3">
-                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Partenaire</span>
+                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">@T["Partenaire"]</span>
                             <strong class="text-dark">@_factureDetail.TiersNom</strong>
                         </div>
                         <div class="col-6 col-md-3">
-                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Date Émission</span>
+                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">@T["Date Émission"]</span>
                             <span class="text-dark">@_factureDetail.DateFacture.ToString("dd/MM/yyyy")</span>
                         </div>
                         <div class="col-6 col-md-3">
-                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Date Échéance</span>
+                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">@T["Date Échéance"]</span>
                             <span class="text-dark">@(_factureDetail.DateEcheance?.ToString("dd/MM/yyyy") ?? "—")</span>
                         </div>
                         <div class="col-6 col-md-3">
-                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">Statut Courant</span>
+                            <span class="text-muted d-block uppercase fw-bold font-monospace text-xs mb-1">@T["Statut Courant"]</span>
                             <span class="badge @ObtenirBadgeStatut(_factureDetail.Statut)">@LibelleStatut(_factureDetail.Statut)</span>
                         </div>
                     </div>
@@ -212,11 +212,11 @@
                         <table class="table table-sm align-middle mb-0">
                             <thead class="table-light small">
                                 <tr>
-                                    <th>Description de l'article / prestation</th>
-                                    <th class="text-end" style="width:15%">Quantité</th>
-                                    <th class="text-end" style="width:20%">Prix Unitaire HT</th>
-                                    <th class="text-end" style="width:12%">TVA</th>
-                                    <th class="text-end" style="width:20%">Montant HT</th>
+                                    <th>@T["Description de l'article / prestation"]</th>
+                                    <th class="text-end" style="width:15%">@T["Quantité"]</th>
+                                    <th class="text-end" style="width:20%">@T["Prix Unitaire HT"]</th>
+                                    <th class="text-end" style="width:12%">@T["TVA"]</th>
+                                    <th class="text-end" style="width:20%">@T["Montant HT"]</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -238,15 +238,15 @@
                         <div class="col-12 col-md-6">
                             <div class="p-3 bg-light rounded border border-secondary-subtle">
                                 <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">Total Hors Taxes :</span>
+                                    <span class="text-muted">@T["Total Hors Taxes :"]</span>
                                     <span class="font-monospace text-dark">@Fmt(_factureDetail.TotalHT, _factureDetail.EntrepriseDeviseSymbole)</span>
                                 </div>
                                 <div class="d-flex justify-content-between small mb-2 pb-2 border-bottom">
-                                    <span class="text-muted">Total Taxes (TVA) :</span>
+                                    <span class="text-muted">@T["Total Taxes (TVA) :"]</span>
                                     <span class="font-monospace text-dark">@Fmt(_factureDetail.TotalTVA, _factureDetail.EntrepriseDeviseSymbole)</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold text-dark">@(EstAvoir(_factureDetail) ? "Montant de l'avoir (TTC) :" : "Net à Payer (TTC) :")</span>
+                                    <span class="fw-bold text-dark">@(EstAvoir(_factureDetail) ? Langue.T("Montant de l'avoir (TTC) :") : Langue.T("Net à Payer (TTC) :"))</span>
                                     <span class="fs-5 fw-bold text-primary font-monospace">@Fmt(_factureDetail.TotalTTC, _factureDetail.EntrepriseDeviseSymbole)</span>
                                 </div>
                             </div>
@@ -291,17 +291,17 @@
                         @if (PeutAnnuler(_factureDetail) && Modules.Actuels.AbonnementPayant)
                         {
                             <button class="btn btn-outline-danger me-auto" @onclick="() => DemanderAvoir(_factureDetail)" disabled="@_actionEnCours"
-                                    title="Annule la facture par un avoir, sans la remplacer">
+                                    title="@T["Annule la facture par un avoir, sans la remplacer"]">
                                 <i class="bi bi-x-circle me-1"></i>Annuler la facture
                             </button>
                             <button class="btn btn-warning fw-semibold" @onclick="() => OuvrirCorrection(_factureDetail)" disabled="@_actionEnCours"
-                                    title="Ouvre la facture pour la modifier ; l'ancienne est remplacée quand vous validez">
+                                    title="@T["Ouvre la facture pour la modifier ; l'ancienne est remplacée quand vous validez"]">
                                 <i class="bi bi-pencil-square me-1"></i>Corriger
                             </button>
                         }
-                        <button class="btn btn-light px-3 fw-semibold border" @onclick="() => _factureDetail = null">Fermer</button>
+                        <button class="btn btn-light px-3 fw-semibold border" @onclick="() => _factureDetail = null">@T["Fermer"]</button>
                     }
-                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="() => TelechargerPdf(_factureDetail.Id)"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</button>
+                    <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="() => TelechargerPdf(_factureDetail.Id)"><i class="bi bi-file-earmark-pdf me-1"></i> @T["PDF"]</button>
                 </div>
             </div>
         </div>
@@ -322,28 +322,28 @@
                     {
                         <div class="alert alert-warning small py-2 mb-3">
                             <i class="bi bi-info-circle me-1"></i>
-                            Modifiez ce qui est faux puis cliquez sur <strong>« Valider la correction »</strong> : la facture
+                            Modifiez ce qui est faux puis cliquez sur <strong>@T["« Valider la correction »"]</strong> : la facture
                             <strong>@_cCorrection.Numero</strong> sera annulée par un avoir et remplacée par cette nouvelle facture.
-                            Si vous fermez ce formulaire, <strong>rien n'est changé</strong>.
+                            Si vous fermez ce formulaire, <strong>@T["rien n'est changé"]</strong>.
                         </div>
                     }
                     @if (!string.IsNullOrEmpty(_erreur))
                     {
-                        <div class="alert alert-danger border-0 shadow-sm small py-2 mb-3"><i class="bi bi-exclamation-octagon-fill me-2"></i> @_erreur</div>
+                        <div class="alert alert-danger border-0 shadow-sm small py-2 mb-3"><i class="bi bi-exclamation-octagon-fill me-2"></i> @Langue.T(_erreur)</div>
                     }
 
                     <div class="row g-3">
                         <div class="col-12 col-md-4">
-                            <label class="form-label small fw-bold text-secondary">Nature de l'opération *</label>
+                            <label class="form-label small fw-bold text-secondary">@T["Nature de l'opération *"]</label>
                             <select class="form-select fw-bold text-dark" value="@_cType" @onchange="OnTypeFactureChanged">
-                                <option value="0">🧾 Facture de Vente</option>
-                                <option value="1">📦 Facture d'Achat</option>
+                                <option value="0">@T["🧾 Facture de Vente"]</option>
+                                <option value="1">@T["📦 Facture d'Achat"]</option>
                             </select>
                         </div>
                         <div class="col-12 col-md-8">
-                            <label class="form-label small fw-bold text-secondary">Tiers référencé *</label>
+                            <label class="form-label small fw-bold text-secondary">@T["Tiers référencé *"]</label>
                             <select class="form-select" @bind="_cTiersId">
-                                <option value="">— Choisir le tiers partenaire —</option>
+                                <option value="">@T["— Choisir le tiers partenaire —"]</option>
                                 @foreach (var t in _tiersSelect)
                                 {
                                     <option value="@t.Id">@t.Code — @t.Nom</option>
@@ -351,33 +351,33 @@
                             </select>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-bold text-secondary">Date Émission *</label>
+                            <label class="form-label small fw-bold text-secondary">@T["Date Émission *"]</label>
                             <input class="form-control" type="date" @bind="_cDateFacture" />
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-bold text-secondary">Échéance</label>
+                            <label class="form-label small fw-bold text-secondary">@T["Échéance"]</label>
                             <input class="form-control" type="date" @bind="_cDateEcheance" />
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label small text-muted">Notes internes ou commentaires annexes</label>
-                            <input class="form-control" @bind="_cNotes" placeholder="S'affichera au bas du livrable PDF..." />
+                            <label class="form-label small text-muted">@T["Notes internes ou commentaires annexes"]</label>
+                            <input class="form-control" @bind="_cNotes" placeholder="@T["S'affichera au bas du livrable PDF..."]" />
                         </div>
                     </div>
 
                     <div class="mt-4 border-top pt-3">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-list-ol me-2"></i>Postes de facturation</h6>
-                            <button class="btn btn-outline-secondary btn-sm px-3 shadow-sm" @onclick="AjouterLigne"><i class="bi bi-plus-lg me-1"></i> Ajouter un poste</button>
+                            <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-list-ol me-2"></i>@T["Postes de facturation"]</h6>
+                            <button class="btn btn-outline-secondary btn-sm px-3 shadow-sm" @onclick="AjouterLigne"><i class="bi bi-plus-lg me-1"></i> @T["Ajouter un poste"]</button>
                         </div>
 
                         @foreach (var (l, i) in _cLignes.Select((l, i) => (l, i)))
                         {
                             <div class="row g-2 mb-2 align-items-center bg-light p-2 rounded border border-light-subtle">
                                 <div class="col-12 col-md-5">
-                                    <input class="form-control form-control-sm" @bind="l.Description" placeholder="Désignation de la prestation/marchandise" />
+                                    <input class="form-control form-control-sm" @bind="l.Description" placeholder="@T["Désignation de la prestation/marchandise"]" />
                                 </div>
                                 <div class="col-4 col-md-2">
-                                    <input class="form-control form-control-sm text-end" type="number" @bind="l.Quantite" placeholder="Qté" min="0" step="0.01" />
+                                    <input class="form-control form-control-sm text-end" type="number" @bind="l.Quantite" placeholder="@T["Qté"]" min="0" step="0.01" />
                                 </div>
                                 <div class="col-4 col-md-3">
                                     <div class="input-group input-group-sm">
@@ -387,12 +387,12 @@
                                 </div>
                                 <div class="col-4 col-md-2">
                                     <div class="input-group input-group-sm">
-                                        <input class="form-control text-end small" type="number" @bind="l.TauxTVA" placeholder="TVA" min="0" max="100" />
+                                        <input class="form-control text-end small" type="number" @bind="l.TauxTVA" placeholder="@T["TVA"]" min="0" max="100" />
                                         <span class="input-group-text font-xs">%</span>
                                     </div>
                                 </div>
                                 <div class="col-1 text-end">
-                                    <button class="btn btn-sm btn-link text-danger p-0" title="Supprimer" @onclick="() => SupprimerLigne(i)">
+                                    <button class="btn btn-sm btn-link text-danger p-0" title="@T["Supprimer"]" @onclick="() => SupprimerLigne(i)">
                                         <i class="bi bi-trash-fill fs-5"></i>
                                     </button>
                                 </div>
@@ -402,16 +402,16 @@
                         @if (_cLignes.Any())
                         {
                             <div class="p-3 bg-dark text-white rounded mt-3 small shadow-inner font-monospace d-flex flex-wrap justify-content-between gap-3">
-                                <span>Total HT : <strong class="text-warning">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT), _devise)</strong></span>
-                                <span>TVA : <strong class="text-warning">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT * l.TauxTVA / 100), _devise)</strong></span>
-                                <span>Total TTC : <strong class="text-info">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT * (1 + l.TauxTVA / 100)), _devise)</strong></span>
+                                <span>@T["Total HT :"] <strong class="text-warning">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT), _devise)</strong></span>
+                                <span>@T["TVA :"] <strong class="text-warning">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT * l.TauxTVA / 100), _devise)</strong></span>
+                                <span>@T["Total TTC :"] <strong class="text-info">@Fmt(_cLignes.Sum(l => l.Quantite * l.PrixHT * (1 + l.TauxTVA / 100)), _devise)</strong></span>
                             </div>
                         }
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-0 p-3 flex-wrap gap-2">
                     <button class="btn btn-light px-3 fw-semibold border me-auto" @onclick="FermerFormulaire">
-                        @(_cCorrection is null ? "Annuler" : "Abandonner la correction")
+                        @(_cCorrection is null ? Langue.T("Annuler") : Langue.T("Abandonner la correction"))
                     </button>
                     @if (_cCorrection is not null)
                     {
@@ -420,13 +420,13 @@
                     else if (Modules.Actuels.AbonnementPayant)
                     {
                         <button class="btn btn-outline-secondary px-3 fw-semibold" @onclick="() => CreerFacture(brouillon: true)" disabled="@_sauvegarde"
-                                title="Enregistrée sans numéro, modifiable jusqu'à son émission">
-                            <i class="bi bi-pencil-square me-1"></i>@(_cEditionId is null ? "Enregistrer en brouillon" : "Enregistrer le brouillon")
+                                title="@T["Enregistrée sans numéro, modifiable jusqu'à son émission"]">
+                            <i class="bi bi-pencil-square me-1"></i>@(_cEditionId is null ? Langue.T("Enregistrer en brouillon") : Langue.T("Enregistrer le brouillon"))
                         </button>
                     }
                     else
                     {
-                        <button class="btn btn-outline-secondary px-3 fw-semibold" disabled title="Disponible avec l'abonnement">
+                        <button class="btn btn-outline-secondary px-3 fw-semibold" disabled title="@T["Disponible avec l'abonnement"]">
                             <i class="bi bi-lock-fill me-1"></i>Enregistrer en brouillon
                         </button>
                     }
@@ -434,11 +434,11 @@
                         @if (_sauvegarde)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                            <span>Validation...</span>
+                            <span>@T["Validation..."]</span>
                         }
                         else
                         {
-                            <span><i class="bi bi-check-circle-fill me-1"></i> @(_cCorrection is null ? "Émettre la pièce" : "Valider la correction")</span>
+                            <span><i class="bi bi-check-circle-fill me-1"></i> @(_cCorrection is null ? Langue.T("Émettre la pièce") : Langue.T("Valider la correction"))</span>
                         }
                     </button>
                 </div>
@@ -453,16 +453,16 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-body p-4">
-                    <h5 class="fw-bold mb-2"><i class="bi bi-arrow-counterclockwise text-danger me-2"></i>Annuler la facture @_avoirCible.Numero</h5>
+                    <h5 class="fw-bold mb-2"><i class="bi bi-arrow-counterclockwise text-danger me-2"></i>@T["Annuler la facture {0}", _avoirCible.Numero]</h5>
                     <p class="text-muted small">
-                        Finama crée un <strong>avoir</strong> du même montant (@Fmt(_avoirCible.TotalTTC, _avoirCible.EntrepriseDeviseSymbole)),
+                        Finama crée un <strong>@Langue.TMin("Avoir")</strong> du même montant (@Fmt(_avoirCible.TotalTTC, _avoirCible.EntrepriseDeviseSymbole)),
                         relié à cette facture (et, si la liaison comptable est active, l'écriture inverse). La facture reste dans l'historique, au statut « Annulée ».
                         Vous pourrez ensuite créer une nouvelle facture correcte.
                     </p>
-                    <label class="form-label small fw-semibold" for="motif-avoir">Motif (facultatif, imprimé sur l'avoir)</label>
-                    <input id="motif-avoir" class="form-control" maxlength="200" @bind="_motifAvoir" placeholder="Ex : erreur de quantité" />
+                    <label class="form-label small fw-semibold" for="motif-avoir">@T["Motif (facultatif, imprimé sur l'avoir)"]</label>
+                    <input id="motif-avoir" class="form-control" maxlength="200" @bind="_motifAvoir" placeholder="@T["Ex : erreur de quantité"]" />
                     <div class="d-flex justify-content-end gap-2 mt-4">
-                        <button class="btn btn-light border" @onclick="() => _avoirCible = null" disabled="@_actionEnCours">Retour</button>
+                        <button class="btn btn-light border" @onclick="() => _avoirCible = null" disabled="@_actionEnCours">@T["Retour"]</button>
                         <button class="btn btn-danger fw-bold" @onclick="ConfirmerAvoir" disabled="@_actionEnCours">
                             @if (_actionEnCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Créer l'avoir
@@ -651,7 +651,7 @@
             {
                 // Correction : avoir sur l'ancienne + nouvelle facture, en une seule opération côté API
                 var nouvelle = await FacturesApi.CorrigerAsync(ancienne.Id, requete with { Brouillon = false });
-                Notif.Succes($"La facture {ancienne.Numero} est remplacée par la facture {nouvelle?.Numero}.", "Facture corrigée");
+                Notif.Succes(Langue.T("La facture {0} est remplacée par la facture {1}.", ancienne.Numero, nouvelle?.Numero), "Facture corrigée");
                 _cCorrection = null;
                 _afficherApres = nouvelle;   // la facture corrigée s'ouvre et reste repérée dans la liste
             }
@@ -660,17 +660,17 @@
                 // Brouillon existant : enregistré, puis émis si demandé
                 var maj = await FacturesApi.ModifierBrouillonAsync(id, requete);
                 if (!brouillon) maj = await FacturesApi.EmettreAsync(id);
-                Notif.Succes(brouillon ? "Le brouillon a été mis à jour." : $"La facture {maj?.Numero} a été émise.",
-                    brouillon ? "Brouillon enregistré" : "Facture émise");
+                Notif.Succes(brouillon ? Langue.T("Le brouillon a été mis à jour.") : Langue.T("La facture {0} a été émise.", maj?.Numero),
+                    brouillon ? Langue.T("Brouillon enregistré") : Langue.T("Facture émise"));
                 _derniereModifiee = maj?.Id;
             }
             else
             {
                 var creee = await FacturesApi.CreerFactureAsync(requete);
                 Notif.Succes(brouillon
-                        ? "Le brouillon est enregistré. Vous pourrez le modifier puis l'émettre."
-                        : $"La facture {creee?.Numero} a été enregistrée. Retrouvez-la en tête de liste.",
-                    brouillon ? "Brouillon enregistré" : "Facture créée");
+                        ? Langue.T("Le brouillon est enregistré. Vous pourrez le modifier puis l'émettre.")
+                        : Langue.T("La facture {0} a été enregistrée. Retrouvez-la en tête de liste.", creee?.Numero),
+                    brouillon ? Langue.T("Brouillon enregistré") : Langue.T("Facture créée"));
                 _derniereModifiee = creee?.Id;
             }
 
@@ -716,8 +716,8 @@
 
     private FactureDto? _cCorrection;   // facture émise en cours de correction
 
-    private string TitreFormulaire => _cCorrection is not null ? $"Corriger la facture {_cCorrection.Numero}"
-        : _cEditionId is null ? "Émission d'une nouvelle pièce" : "Modifier le brouillon";
+    private string TitreFormulaire => _cCorrection is not null ? Langue.T("Corriger la facture {0}", _cCorrection.Numero)
+        : _cEditionId is null ? Langue.T("Émission d'une nouvelle pièce") : Langue.T("Modifier le brouillon");
 
     /// <summary>Fermer sans valider : aucune facture n'est modifiée ni annulée.</summary>
     private void FermerFormulaire()
@@ -773,13 +773,13 @@
     private async Task Emettre(FactureDto f)
     {
         if (!await _confirm.DemanderAsync(
-                $"La facture reçoit son numéro définitif et ne pourra plus être modifiée (seulement annulée par un avoir). Total : {Fmt(f.TotalTTC, f.EntrepriseDeviseSymbole)}.",
+                Langue.T("La facture reçoit son numéro définitif et ne pourra plus être modifiée (seulement annulée par un avoir). Total : {0}.", Fmt(f.TotalTTC, f.EntrepriseDeviseSymbole)),
                 "Émettre cette facture ?", "Émettre")) return;
         _actionEnCours = true;
         try
         {
             var emise = await FacturesApi.EmettreAsync(f.Id);
-            Notif.Succes($"La facture {emise?.Numero} a été émise.", "Facture émise");
+            Notif.Succes(Langue.T("La facture {0} a été émise.", emise?.Numero), "Facture émise");
             await ChargerAsync();
             _factureDetail = emise;
         }
@@ -800,7 +800,7 @@
         try
         {
             var avoir = await FacturesApi.AnnulerParAvoirAsync(_avoirCible.Id, _motifAvoir);
-            Notif.Succes($"La facture {_avoirCible.Numero} est annulée (avoir {avoir?.Numero}). Retrouvez-les avec « Afficher les annulées et les avoirs ».",
+            Notif.Succes(Langue.T("La facture {0} est annulée (avoir {1}). Retrouvez-les avec « Afficher les annulées et les avoirs ».", _avoirCible.Numero, avoir?.Numero),
                 "Facture annulée");
             _avoirCible = null;
             _factureDetail = null;
@@ -823,11 +823,11 @@
     // Libellé lisible du statut renvoyé par l'API (valeur brute de l'énumération)
     private static string LibelleStatut(string statut) => statut switch
     {
-        "Brouillon" => "Brouillon",
-        "Emise" => "Émise",
-        "PartiellemntRegle" => "Partiellement réglée",
-        "Regle" => "Réglée",
-        "Annulee" => "Annulée",
+        "Brouillon" => Langue.T("Brouillon"),
+        "Emise" => Langue.T("Émise"),
+        "PartiellemntRegle" => Langue.T("Partiellement réglée"),
+        "Regle" => Langue.T("Réglée"),
+        "Annulee" => Langue.T("Annulée"),
         _ => statut
     };
 

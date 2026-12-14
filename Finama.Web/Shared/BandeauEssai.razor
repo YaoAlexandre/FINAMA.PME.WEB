@@ -5,17 +5,17 @@
     <div class="bandeau-essai d-flex align-items-center justify-content-between flex-wrap gap-2 px-4 py-2">
         <span>
             <i class="bi bi-hourglass-split me-2"></i>
-            @if (jours > 1) { <span><strong>Essai gratuit</strong> : il vous reste @jours jours.</span> }
-            else if (jours == 1) { <span><strong>Essai gratuit</strong> : dernier jour.</span> }
-            else { <span><strong>Votre essai gratuit est terminé.</strong></span> }
-            <span class="text-muted d-none d-md-inline"> Les fonctions marquées d'un cadenas s'ouvrent avec l'abonnement.</span>
+            @if (jours > 1) { <span>@((MarkupString)T["<strong>Essai gratuit</strong> : il vous reste {0} jours.", jours].Value)</span> }
+            else if (jours == 1) { <span>@((MarkupString)T["<strong>Essai gratuit</strong> : dernier jour."].Value)</span> }
+            else { <span><strong>@T["Votre essai gratuit est terminé."]</strong></span> }
+            <span class="text-muted d-none d-md-inline"> @T["Les fonctions marquées d'un cadenas s'ouvrent avec l'abonnement."]</span>
         </span>
         <span class="d-flex align-items-center gap-2">
             <a class="btn btn-sm btn-success" target="_blank" rel="noopener"
                href="@LienAbonnement">
-                Passer à l'abonnement
+                @T["Passer à l'abonnement"]
             </a>
-            <button type="button" class="btn btn-sm btn-link text-muted p-0" title="Masquer" @onclick="() => _masque = true"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="btn btn-sm btn-link text-muted p-0" title="@T["Masquer"]" @onclick="() => _masque = true"><i class="bi bi-x-lg"></i></button>
         </span>
     </div>
 }

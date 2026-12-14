@@ -7,14 +7,14 @@
 @inject ExportService Export
 
 <div class="mb-3">
-    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Registre des dépenses</a>
+    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>@T["Registre des dépenses"]</a>
 </div>
 
 @if (_d is null)
 {
     <div class="text-center py-5">
         @if (_erreur is null) { <span class="spinner-border text-primary"></span> }
-        else { <div class="text-muted">@_erreur</div> }
+        else { <div class="text-muted">@Langue.T(_erreur)</div> }
     </div>
 }
 else
@@ -29,28 +29,28 @@ else
             <PastilleDepense Ligne="r" />
             @if (_d.Recurrente)
             {
-                <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal ms-1"><i class="bi bi-arrow-repeat me-1"></i>Dépense récurrente</span>
+                <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal ms-1"><i class="bi bi-arrow-repeat me-1"></i>@T["Dépense récurrente"]</span>
             }
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if (a.Decider)
             {
-                <button class="btn btn-success" @onclick='() => OuvrirDecision("valider")'><i class="bi bi-check-lg me-1"></i>Valider</button>
-                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("modifier")'>À modifier</button>
-                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("reporter")'>Reporter</button>
-                <button class="btn btn-outline-danger" @onclick='() => OuvrirDecision("refuser")'>Refuser</button>
+                <button class="btn btn-success" @onclick='() => OuvrirDecision("valider")'><i class="bi bi-check-lg me-1"></i>@T["Valider"]</button>
+                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("modifier")'>@T["À modifier"]</button>
+                <button class="btn btn-outline-secondary" @onclick='() => OuvrirDecision("reporter")'>@T["Reporter"]</button>
+                <button class="btn btn-outline-danger" @onclick='() => OuvrirDecision("refuser")'>@T["Refuser"]</button>
             }
             @if (a.Payer)
             {
-                <button class="btn btn-primary" @onclick="OuvrirPaiement"><i class="bi bi-cash-coin me-1"></i>Enregistrer un paiement</button>
+                <button class="btn btn-primary" @onclick="OuvrirPaiement"><i class="bi bi-cash-coin me-1"></i>@T["Enregistrer un paiement"]</button>
             }
             @if (a.Modifier)
             {
-                <button class="btn btn-light" @onclick="() => _formulaire = true"><i class="bi bi-pencil me-1"></i>Modifier</button>
+                <button class="btn btn-light" @onclick="() => _formulaire = true"><i class="bi bi-pencil me-1"></i>@T["Modifier"]</button>
             }
             @if (a.Annuler)
             {
-                <button class="btn btn-light text-danger" @onclick="() => _annulation = true"><i class="bi bi-x-circle me-1"></i>Annuler</button>
+                <button class="btn btn-light text-danger" @onclick="() => _annulation = true"><i class="bi bi-x-circle me-1"></i>@T["Annuler"]</button>
             }
         </div>
     </div>
@@ -59,7 +59,7 @@ else
     {
         <div class="alert @(alerte.StartsWith("Dépasse") ? "bg-danger-subtle text-danger-emphasis" : "bg-warning-subtle text-warning-emphasis") border-0 small d-flex gap-2 align-items-start">
             <i class="bi bi-pie-chart mt-1"></i>
-            <div>@alerte <a href="/depenses/budgets" class="ms-1">Voir les budgets</a></div>
+            <div>@alerte <a href="/depenses/budgets" class="ms-1">@T["Voir les budgets"]</a></div>
         </div>
     }
 
@@ -70,37 +70,37 @@ else
                 <div class="card-body">
                     <div class="row g-3 small">
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Montant demandé</div>
+                            <div class="text-muted">@T["Montant demandé"]</div>
                             <div class="fw-bold font-monospace fs-6">@Devise.MontantCourt(r.MontantEstime)</div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Montant autorisé</div>
+                            <div class="text-muted">@T["Montant autorisé"]</div>
                             <div class="fw-bold font-monospace fs-6">@(r.MontantAutorise is { } m ? Devise.MontantCourt(m) : "—")</div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Payé / reste</div>
+                            <div class="text-muted">@T["Payé / reste"]</div>
                             <div class="fw-bold font-monospace fs-6">@r.MontantPaye.ToString("N0") <span class="text-muted fw-normal">/ @r.Solde.ToString("N0")</span></div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Catégorie</div>
+                            <div class="text-muted">@T["Catégorie"]</div>
                             <div>@(r.Categorie ?? "—")</div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Fournisseur / bénéficiaire</div>
+                            <div class="text-muted">@T["Fournisseur / bénéficiaire"]</div>
                             <div>@(r.Beneficiaire ?? "—")</div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Nécessaire pour le</div>
+                            <div class="text-muted">@T["Nécessaire pour le"]</div>
                             <div class="@(r.EnRetard ? "text-danger fw-semibold" : "")">@(r.DateBesoin?.ToString("dd/MM/yyyy") ?? "—")</div>
                         </div>
                         <div class="col-6 col-md-4">
-                            <div class="text-muted">Demandé par</div>
+                            <div class="text-muted">@T["Demandé par"]</div>
                             <div>@r.DemandeurNom <span class="text-muted">le @r.DateDemande.ToLocalTime().ToString("dd/MM/yyyy")</span></div>
                         </div>
                         @if (_d.DecideurNom is not null)
                         {
                             <div class="col-6 col-md-8">
-                                <div class="text-muted">Décision</div>
+                                <div class="text-muted">@T["Décision"]</div>
                                 <div>@_d.DecideurNom <span class="text-muted">le @_d.DateDecision?.ToLocalTime().ToString("dd/MM/yyyy")</span></div>
                                 @if (!string.IsNullOrWhiteSpace(_d.CommentaireDecision))
                                 {
@@ -111,7 +111,7 @@ else
                         @if (!string.IsNullOrWhiteSpace(_d.Description))
                         {
                             <div class="col-12">
-                                <div class="text-muted">Détails</div>
+                                <div class="text-muted">@T["Détails"]</div>
                                 <div style="white-space: pre-line;">@_d.Description</div>
                             </div>
                         }
@@ -121,11 +121,11 @@ else
 
             @* Paiements *@
             <div class="card border-0 shadow-sm rounded-3 mb-3">
-                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-cash-stack text-primary me-2"></i>Paiements</span></div>
+                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-cash-stack text-primary me-2"></i>@T["Paiements"]</span></div>
                 <div class="card-body pt-0">
                     @if (_d.Paiements.Count == 0)
                     {
-                        <div class="small text-muted">Aucun paiement pour l'instant.</div>
+                        <div class="small text-muted">@T["Aucun paiement pour l'instant."]</div>
                     }
                     else
                     {
@@ -134,14 +134,14 @@ else
                             {
                                 <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2" @key="p.Id">
                                     <div>
-                                        <div><strong class="font-monospace">@Devise.MontantCourt(p.Montant)</strong> · @p.ModeLibelle @(p.Reference is null ? "" : $"· réf. {p.Reference}")</div>
-                                        <div class="text-muted">@p.DatePaiement.ToString("dd/MM/yyyy") · par @p.SaisiParNom @(p.Note is null ? "" : $"· {p.Note}")</div>
+                                        <div><strong class="font-monospace">@Devise.MontantCourt(p.Montant)</strong> · @p.ModeLibelle @(p.Reference is null ? "" : Langue.T("· réf. {0}", p.Reference))</div>
+                                        <div class="text-muted">@p.DatePaiement.ToString("dd/MM/yyyy") · @T["par {0}", p.SaisiParNom] @(p.Note is null ? "" : $"· {p.Note}")</div>
                                         @if (p.Caisse is not null || p.Ecriture is not null)
                                         {
                                             <div class="d-flex flex-wrap gap-1 mt-1">
                                                 @if (p.Caisse is not null)
                                                 {
-                                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal"><i class="bi bi-shop me-1"></i>Sorti de la caisse @p.Caisse</span>
+                                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal"><i class="bi bi-shop me-1"></i>@T["Sorti de la caisse {0}", p.Caisse]</span>
                                                 }
                                                 @if (p.Ecriture is not null)
                                                 {
@@ -152,7 +152,7 @@ else
                                     </div>
                                     @if (a.SupprimerPaiement)
                                     {
-                                        <button class="btn btn-sm btn-light text-muted" title="Supprimer ce paiement (erreur de saisie)" @onclick="() => SupprimerPaiement(p)" disabled="@_enCours">
+                                        <button class="btn btn-sm btn-light text-muted" title="@T["Supprimer ce paiement (erreur de saisie)"]" @onclick="() => SupprimerPaiement(p)" disabled="@_enCours">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     }
@@ -166,16 +166,16 @@ else
             @* Justificatifs *@
             <div class="card border-0 shadow-sm rounded-3 mb-3">
                 <div class="card-header bg-transparent border-0 fw-bold pt-3 d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-paperclip text-primary me-2"></i>Justificatifs</span>
+                    <span><i class="bi bi-paperclip text-primary me-2"></i>@T["Justificatifs"]</span>
                     @if (r.JustificatifManquant)
                     {
-                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-normal">Facture ou reçu à joindre</span>
+                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-normal">@T["Facture ou reçu à joindre"]</span>
                     }
                 </div>
                 <div class="card-body pt-0">
                     @if (_d.Pieces.Count == 0)
                     {
-                        <div class="small text-muted mb-2">Aucune pièce jointe.</div>
+                        <div class="small text-muted mb-2">@T["Aucune pièce jointe."]</div>
                     }
                     else
                     {
@@ -190,7 +190,7 @@ else
                                     </button>
                                     @if (a.AjouterPiece)
                                     {
-                                        <button class="btn btn-sm btn-light text-muted" title="Retirer cette pièce" @onclick="() => SupprimerPiece(p)" disabled="@_enCours">
+                                        <button class="btn btn-sm btn-light text-muted" title="@T["Retirer cette pièce"]" @onclick="() => SupprimerPiece(p)" disabled="@_enCours">
                                             <i class="bi bi-x-lg"></i>
                                         </button>
                                     }
@@ -223,7 +223,7 @@ else
         @* Historique *@
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm rounded-3">
-                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-clock-history text-primary me-2"></i>Historique</span></div>
+                <div class="card-header bg-transparent border-0 fw-bold pt-3"><span><i class="bi bi-clock-history text-primary me-2"></i>@T["Historique"]</span></div>
                 <div class="card-body pt-0">
                     <ul class="list-unstyled small mb-0 historique-depense">
                         @foreach (var e in _d.Historique)
@@ -256,17 +256,17 @@ else
                     <div class="modal-body">
                         @if (_decision == "valider")
                         {
-                            <label class="form-label small fw-bold">Montant autorisé (@Devise.Symbole)</label>
+                            <label class="form-label small fw-bold">@T["Montant autorisé ({0})", Devise.Symbole]</label>
                             <input type="number" min="0" step="1" class="form-control font-monospace mb-1" @bind="_montantAutorise" />
-                            <div class="small text-muted mb-3">Demandé : @Devise.MontantCourt(r.MontantEstime). Vous pouvez autoriser moins.</div>
+                            <div class="small text-muted mb-3">@T["Demandé : {0}. Vous pouvez autoriser moins.", Devise.MontantCourt(r.MontantEstime)]</div>
                         }
                         <label class="form-label small fw-bold">
-                            @(_decision switch { "refuser" => "Motif du refus *", "modifier" => "Ce qu'il faut modifier *", _ => "Commentaire (facultatif)" })
+                            @(_decision switch { "refuser" => Langue.T("Motif du refus *"), "modifier" => Langue.T("Ce qu'il faut modifier *"), _ => Langue.T("Commentaire (facultatif)") })
                         </label>
                         <textarea class="form-control" rows="3" maxlength="500" @bind="_commentaire" @bind:event="oninput"></textarea>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-light" @onclick="() => _decision = null" disabled="@_enCours">Retour</button>
+                        <button class="btn btn-light" @onclick="() => _decision = null" disabled="@_enCours">@T["Retour"]</button>
                         <button class="btn @(_decision == "refuser" ? "btn-danger" : _decision == "valider" ? "btn-success" : "btn-primary") fw-bold"
                                 @onclick="Decider" disabled="@(_enCours || (_decision is "refuser" or "modifier" && string.IsNullOrWhiteSpace(_commentaire)))">
                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
@@ -285,22 +285,22 @@ else
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow">
                     <div class="modal-header bg-light">
-                        <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin text-primary me-2"></i>Paiement de @r.Numero</h5>
+                        <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin text-primary me-2"></i>@T["Paiement de {0}", r.Numero]</h5>
                         <button class="btn-close" @onclick="() => _paiement = false" disabled="@_enCours"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="small text-muted mb-3">Reste à payer : <strong class="font-monospace">@Devise.MontantCourt(r.Solde)</strong> (acompte possible)</div>
+                        <div class="small text-muted mb-3">@T["Reste à payer :"] <strong class="font-monospace">@Devise.MontantCourt(r.Solde)</strong> @T["(acompte possible)"]</div>
                         <div class="row g-3">
                             <div class="col-6">
-                                <label class="form-label small fw-bold">Montant *</label>
+                                <label class="form-label small fw-bold">@T["Montant *"]</label>
                                 <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_montantPaye" />
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-bold">Date</label>
+                                <label class="form-label small fw-bold">@T["Date"]</label>
                                 <input type="date" class="form-control" @bind="_datePaiement" />
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-bold">Mode</label>
+                                <label class="form-label small fw-bold">@T["Mode"]</label>
                                 <select class="form-select" @bind="_mode">
                                     @foreach (var (v, l) in ModesPaiementDepense.Tous)
                                     {
@@ -309,18 +309,18 @@ else
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-bold">Référence</label>
-                                <input class="form-control" maxlength="100" placeholder="N° transaction, chèque…" @bind="_reference" />
+                                <label class="form-label small fw-bold">@T["Référence"]</label>
+                                <input class="form-control" maxlength="100" placeholder="@T["N° transaction, chèque…"]" @bind="_reference" />
                             </div>
                             @if (_mode == 0 && _caisses.Count > 0)
                             {
                                 <div class="col-12">
-                                    <label class="form-label small fw-bold">Espèces prises dans</label>
+                                    <label class="form-label small fw-bold">@T["Espèces prises dans"]</label>
                                     <select class="form-select" @bind="_sessionCaisse">
-                                        <option value="">Hors caisse (coffre, poche…)</option>
+                                        <option value="">@T["Hors caisse (coffre, poche…)"]</option>
                                         @foreach (var c in _caisses)
                                         {
-                                            <option value="@c.SessionId">@c.Caisse · @c.Magasin · @Devise.MontantCourt(c.EspecesDisponibles) disponibles</option>
+                                            <option value="@c.SessionId">@T["{0} · {1} · {2} disponibles", c.Caisse, c.Magasin, Devise.MontantCourt(c.EspecesDisponibles)]</option>
                                         }
                                     </select>
                                     @if (CaisseChoisie is { } cc)
@@ -328,25 +328,25 @@ else
                                         <div class="small mt-1 @(_montantPaye > cc.EspecesDisponibles ? "text-danger" : "text-muted")">
                                             @if (_montantPaye > cc.EspecesDisponibles)
                                             {
-                                                <span>La caisse n'a que @Devise.MontantCourt(cc.EspecesDisponibles) en espèces.</span>
+                                                <span>@T["La caisse n'a que {0} en espèces.", Devise.MontantCourt(cc.EspecesDisponibles)]</span>
                                             }
                                             else
                                             {
-                                                <span><i class="bi bi-info-circle me-1"></i>Ouverte par @cc.Caissier. Le montant sera retiré des espèces attendues à sa clôture.</span>
+                                                <span><i class="bi bi-info-circle me-1"></i>@T["Ouverte par {0}. Le montant sera retiré des espèces attendues à sa clôture.", cc.Caissier]</span>
                                             }
                                         </div>
                                     }
                                 </div>
                             }
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Note</label>
+                                <label class="form-label small fw-bold">@T["Note"]</label>
                                 <input class="form-control" maxlength="300" @bind="_note" />
                             </div>
                         </div>
-                        <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>Pensez à joindre ensuite la facture ou le reçu.</div>
+                        <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>@T["Pensez à joindre ensuite la facture ou le reçu."]</div>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-light" @onclick="() => _paiement = false" disabled="@_enCours">Retour</button>
+                        <button class="btn btn-light" @onclick="() => _paiement = false" disabled="@_enCours">@T["Retour"]</button>
                         <button class="btn btn-primary fw-bold" @onclick="Payer" disabled="@(_enCours || _montantPaye <= 0 || (_mode == 0 && CaisseChoisie is { } cx && _montantPaye > cx.EspecesDisponibles))">
                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Enregistrer
@@ -364,17 +364,17 @@ else
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>Annuler la demande @r.Numero ?</h5>
+                        <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>@T["Annuler la demande {0} ?", r.Numero]</h5>
                         <button class="btn-close" @onclick="() => _annulation = false" disabled="@_enCours"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="small">La demande reste dans le registre avec le statut « Annulée ».</p>
-                        <label class="form-label small fw-bold">Motif (facultatif)</label>
+                        <p class="small">@T["La demande reste dans le registre avec le statut « Annulée »."]</p>
+                        <label class="form-label small fw-bold">@T["Motif (facultatif)"]</label>
                         <input class="form-control" maxlength="500" @bind="_commentaire" />
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-light" @onclick="() => _annulation = false" disabled="@_enCours">Retour</button>
-                        <button class="btn btn-danger fw-bold" @onclick="Annuler" disabled="@_enCours">Annuler la demande</button>
+                        <button class="btn btn-light" @onclick="() => _annulation = false" disabled="@_enCours">@T["Retour"]</button>
+                        <button class="btn btn-danger fw-bold" @onclick="Annuler" disabled="@_enCours">@T["Annuler la demande"]</button>
                     </div>
                 </div>
             </div>
@@ -432,10 +432,10 @@ else
 
     private string TitreDecision => _decision switch
     {
-        "valider" => "Valider la dépense",
-        "refuser" => "Refuser la dépense",
-        "modifier" => "Demander une modification",
-        _ => "Reporter la dépense"
+        "valider" => Langue.T("Valider la dépense"),
+        "refuser" => Langue.T("Refuser la dépense"),
+        "modifier" => Langue.T("Demander une modification"),
+        _ => Langue.T("Reporter la dépense")
     };
 
     private void OuvrirDecision(string decision)

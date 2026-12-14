@@ -8,23 +8,23 @@
 @inject NotificationService Notif
 @inject DeviseEntreprise Devise
 
-<PageTitle>Fin de journée — Finama</PageTitle>
+<PageTitle>@T["Fin de journée — Finama"]</PageTitle>
 
 <!-- EN-TÊTE + FILTRES -->
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 no-print">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-calendar-check text-success me-2"></i>Fin de journée</h3>
-        <p class="text-muted small mb-0">Encaissements, tickets, articles vendus et crédits clients</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-calendar-check text-success me-2"></i>@T["Fin de journée"]</h3>
+        <p class="text-muted small mb-0">@T["Encaissements, tickets, articles vendus et crédits clients"]</p>
     </div>
     <div class="d-flex align-items-end gap-2 flex-wrap">
         <div>
-            <label class="form-label small fw-bold mb-1">Date</label>
+            <label class="form-label small fw-bold mb-1">@T["Date"]</label>
             <input type="date" class="form-control" @bind="_date" @bind:after="Charger" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
         </div>
         @if (_magasins.Count > 1)
         {
             <div>
-                <label class="form-label small fw-bold mb-1">Point de vente</label>
+                <label class="form-label small fw-bold mb-1">@T["Point de vente"]</label>
                 <select class="form-select" @bind="_magasinId" @bind:after="Charger">
                     @foreach (var m in _magasins)
                     {
@@ -33,8 +33,8 @@
                 </select>
             </div>
         }
-        <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(-1)" title="Jour précédent"><i class="bi bi-chevron-left"></i></button>
-        <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(1)" disabled="@(_date >= DateTime.Today)" title="Jour suivant"><i class="bi bi-chevron-right"></i></button>
+        <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(-1)" title="@T["Jour précédent"]"><i class="bi bi-chevron-left"></i></button>
+        <button class="btn btn-outline-secondary" @onclick="() => DecalerJour(1)" disabled="@(_date >= DateTime.Today)" title="@T["Jour suivant"]"><i class="bi bi-chevron-right"></i></button>
         <BoutonExportExcel Url="@($"api/exports/fin-journee?date={_date:yyyy-MM-dd}" + (_magasinId != Guid.Empty ? $"&magasinId={_magasinId}" : ""))"
                            NomFichier="@($"FinDeJournee_{_date:yyyy-MM-dd}.xlsx")" Desactive="@(_journal is null)" />
         <button class="btn btn-success fw-bold" @onclick="Imprimer" disabled="@(_journal is null)">
@@ -49,44 +49,44 @@
 }
 else if (_erreur is not null)
 {
-    <div class="alert alert-warning">@_erreur</div>
+    <div class="alert alert-warning">@Langue.T(_erreur)</div>
 }
 else if (_journal is { } j)
 {
     <!-- Titre imprimé -->
     <div class="print-only mb-3">
-        <h4 class="fw-bold mb-0">@(string.IsNullOrWhiteSpace(_entreprise) ? "Fin de journée" : _entreprise) — @j.Magasin</h4>
-        <div>Journée du @j.Date.ToString("dddd dd MMMM yyyy") · édité le @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+        <h4 class="fw-bold mb-0">@(string.IsNullOrWhiteSpace(_entreprise) ? T["Fin de journée"] : _entreprise) — @j.Magasin</h4>
+        <div>@T["Journée du {0:dddd dd MMMM yyyy} · édité le {1:dd/MM/yyyy HH:mm}", j.Date, DateTime.Now]</div>
     </div>
 
     <!-- INDICATEURS -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
             <div class="kpi-jour">
-                <span class="kpi-libelle">Chiffre d'affaires TTC</span>
+                <span class="kpi-libelle">@T["Chiffre d'affaires TTC"]</span>
                 <span class="kpi-valeur text-success">@Fcfa(j.TotalTTC)</span>
-                <span class="kpi-sous">HT @Fcfa(j.TotalHT) · TVA @Fcfa(j.TotalTVA)</span>
+                <span class="kpi-sous">@T["HT {0} · TVA {1}", Fcfa(j.TotalHT), Fcfa(j.TotalTVA)]</span>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-jour">
-                <span class="kpi-libelle">Tickets</span>
+                <span class="kpi-libelle">@T["Tickets"]</span>
                 <span class="kpi-valeur">@j.NbTickets</span>
-                <span class="kpi-sous">Panier moyen @Fcfa(j.NbTickets == 0 ? 0 : j.TotalTTC / j.NbTickets)@(j.NbAnnules > 0 ? $" · {j.NbAnnules} annulé(s)" : "")</span>
+                <span class="kpi-sous">@T["Panier moyen {0}", Fcfa(j.NbTickets == 0 ? 0 : j.TotalTTC / j.NbTickets)]@(j.NbAnnules > 0 ? " · " + T["{0} annulé(s)", j.NbAnnules] : "")</span>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-jour">
-                <span class="kpi-libelle">Marge brute</span>
+                <span class="kpi-libelle">@T["Marge brute"]</span>
                 <span class="kpi-valeur @(j.MargeBrute >= 0 ? "text-success" : "text-danger")">@Fcfa(j.MargeBrute)</span>
-                <span class="kpi-sous">@(j.TotalHT == 0 ? "—" : $"{j.MargeBrute / j.TotalHT:P1} du CA HT") · coût @Fcfa(j.CoutTotal)</span>
+                <span class="kpi-sous">@(j.TotalHT == 0 ? "—" : T["{0:P1} du CA HT", j.MargeBrute / j.TotalHT]) · @T["coût {0}", Fcfa(j.CoutTotal)]</span>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-jour">
-                <span class="kpi-libelle">Crédits accordés</span>
+                <span class="kpi-libelle">@T["Crédits accordés"]</span>
                 <span class="kpi-valeur @(TotalCredits > 0 ? "text-warning" : "")">@Fcfa(TotalCredits)</span>
-                <span class="kpi-sous">@j.Credits.Count client(s)</span>
+                <span class="kpi-sous">@T["{0} client(s)", j.Credits.Count]</span>
             </div>
         </div>
     </div>
@@ -117,10 +117,10 @@ else if (_journal is { } j)
                 @switch (_onglet)
                 {
                     case "ENC":
-                        <h6 class="fw-bold mb-3">Encaissé dans la journée</h6>
+                        <h6 class="fw-bold mb-3">@T["Encaissé dans la journée"]</h6>
                         <div class="table-responsive mb-4">
                             <table class="table table-sm align-middle">
-                                <thead class="small text-uppercase text-muted"><tr><th>Mode</th><th class="text-end">Opérations</th><th class="text-end">Montant</th></tr></thead>
+                                <thead class="small text-uppercase text-muted"><tr><th>@T["Mode"]</th><th class="text-end">@T["Opérations"]</th><th class="text-end">@T["Montant"]</th></tr></thead>
                                 <tbody>
                                     @foreach (var e in j.Encaissements)
                                     {
@@ -132,30 +132,30 @@ else if (_journal is { } j)
                                     }
                                 </tbody>
                                 <tfoot>
-                                    <tr class="fw-bold"><td>Total</td><td></td><td class="text-end font-monospace">@Fcfa(j.Encaissements.Sum(e => e.Montant))</td></tr>
+                                    <tr class="fw-bold"><td>@T["Total"]</td><td></td><td class="text-end font-monospace">@Fcfa(j.Encaissements.Sum(e => e.Montant))</td></tr>
                                 </tfoot>
                             </table>
                         </div>
 
-                        <h6 class="fw-bold mb-3">Contrôle des caisses</h6>
+                        <h6 class="fw-bold mb-3">@T["Contrôle des caisses"]</h6>
                         foreach (var s in j.Sessions)
                         {
                             <div class="border rounded-3 p-3 mb-3">
                                 <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                                     <span class="fw-bold"><i class="bi bi-pc-display me-1"></i>@s.Caisse</span>
                                     <span class="small text-muted">
-                                        Ouverte @s.DateOuverture.ToLocalTime().ToString("dd/MM HH:mm") ·
-                                        @(s.EstCloturee ? $"clôturée {s.DateCloture?.ToLocalTime():dd/MM HH:mm}" : "en cours") ·
-                                        fond @Fcfa(s.FondDeCaisse)
+                                        @T["Ouverte {0:dd/MM HH:mm}", s.DateOuverture.ToLocalTime()] ·
+                                        @(s.EstCloturee ? T["clôturée {0:dd/MM HH:mm}", s.DateCloture?.ToLocalTime()!] : T["en cours"]) ·
+                                        @T["fond {0}", Fcfa(s.FondDeCaisse)]
                                     </span>
                                 </div>
                                 <table class="table table-sm mb-0">
-                                    <thead class="small text-uppercase text-muted"><tr><th>Mode</th><th class="text-end">Attendu</th><th class="text-end">Déclaré</th><th class="text-end">Écart</th></tr></thead>
+                                    <thead class="small text-uppercase text-muted"><tr><th>@T["Mode"]</th><th class="text-end">@T["Attendu"]</th><th class="text-end">@T["Déclaré"]</th><th class="text-end">@T["Écart"]</th></tr></thead>
                                     <tbody>
                                         @foreach (var l in s.Lignes)
                                         {
                                             <tr>
-                                                <td>@LibelleMode(l.Mode)@(l.Mode == ModeP.Especes ? (s.SortiesCaisse > 0 ? " (fond compris, dépenses déduites)" : " (fond compris)") : "")</td>
+                                                <td>@LibelleMode(l.Mode)@(l.Mode == ModeP.Especes ? (s.SortiesCaisse > 0 ? " " + T["(fond compris, dépenses déduites)"] : " " + T["(fond compris)"]) : "")</td>
                                                 <td class="text-end font-monospace">@Fcfa(l.Theorique)</td>
                                                 <td class="text-end font-monospace">@(l.Declare is { } d ? Fcfa(d) : "—")</td>
                                                 <td class="text-end font-monospace fw-bold @CouleurEcart(l.Ecart)">@(l.Ecart is { } e ? (e > 0 ? "+" : "") + Fcfa(e) : "—")</td>
@@ -165,7 +165,7 @@ else if (_journal is { } j)
                                 </table>
                                 @if (s.SortiesCaisse > 0)
                                 {
-                                    <div class="small text-muted mt-2"><i class="bi bi-wallet2 me-1"></i>Dépenses payées depuis cette caisse : @Fcfa(s.SortiesCaisse)</div>
+                                    <div class="small text-muted mt-2"><i class="bi bi-wallet2 me-1"></i>@T["Dépenses payées depuis cette caisse : {0}", Fcfa(s.SortiesCaisse)]</div>
                                     @foreach (var x in s.Sorties ?? [])
                                     {
                                         <div class="small text-muted ms-4">@x.Motif · <span class="font-monospace">@Fcfa(x.Montant)</span> · @x.Date.ToLocalTime().ToString("HH:mm") · @x.SaisiPar</div>
@@ -173,7 +173,7 @@ else if (_journal is { } j)
                                 }
                                 @if (!s.EstCloturee)
                                 {
-                                    <div class="small text-warning mt-2"><i class="bi bi-hourglass-split me-1"></i>Caisse non clôturée : les montants déclarés seront disponibles après la clôture.</div>
+                                    <div class="small text-warning mt-2"><i class="bi bi-hourglass-split me-1"></i>@T["Caisse non clôturée : les montants déclarés seront disponibles après la clôture."]</div>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(s.Commentaire))
                                 {
@@ -187,7 +187,7 @@ else if (_journal is { } j)
                         <div class="table-responsive">
                             <table class="table table-sm table-hover align-middle">
                                 <thead class="small text-uppercase text-muted">
-                                    <tr><th>Ticket</th><th>Heure</th><th>Client</th><th>Paiement</th><th class="text-end">Total TTC</th></tr>
+                                    <tr><th>@T["Ticket"]</th><th>@T["Heure"]</th><th>@T["Client"]</th><th>@T["Paiement"]</th><th class="text-end">@T["Total TTC"]</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var t in j.Tickets)
@@ -205,7 +205,7 @@ else if (_journal is { } j)
                                                 <td colspan="5">
                                                     @if (t.EstAnnule)
                                                     {
-                                                        <div class="text-danger small mb-2">Annulé : @t.MotifAnnulation</div>
+                                                        <div class="text-danger small mb-2">@T["Annulé : {0}", t.MotifAnnulation]</div>
                                                     }
                                                     <table class="table table-sm table-borderless mb-2 small">
                                                         @foreach (var l in t.Lignes)
@@ -224,7 +224,7 @@ else if (_journal is { } j)
                                                         }
                                                         @if (t.RenduMonnaie > 0)
                                                         {
-                                                            <span class="text-muted">Rendu @Fcfa(t.RenduMonnaie)</span>
+                                                            <span class="text-muted">@T["Rendu {0}", Fcfa(t.RenduMonnaie)]</span>
                                                         }
                                                     </div>
                                                     @if (!t.EstAnnule)
@@ -247,7 +247,7 @@ else if (_journal is { } j)
                         <div class="table-responsive">
                             <table class="table table-sm align-middle">
                                 <thead class="small text-uppercase text-muted">
-                                    <tr><th>Article</th><th class="text-end">Quantité</th><th class="text-end">CA TTC</th><th class="text-end">Coût</th><th class="text-end">Marge</th><th class="text-end">Taux</th></tr>
+                                    <tr><th>@T["Article"]</th><th class="text-end">@T["Quantité"]</th><th class="text-end">@T["CA TTC"]</th><th class="text-end">@T["Coût"]</th><th class="text-end">@T["Marge"]</th><th class="text-end">@T["Taux"]</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var a in j.Articles)
@@ -264,20 +264,20 @@ else if (_journal is { } j)
                                 </tbody>
                             </table>
                         </div>
-                        <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Marge = CA HT − coût d'achat moyen au moment de la vente. Un service sans coût d'achat a une marge de 100 %.</div>
+                        <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>@T["Marge = CA HT − coût d'achat moyen au moment de la vente. Un service sans coût d'achat a une marge de 100 %."]</div>
                         break;
 
                     case "CRE":
                         if (!j.Credits.Any())
                         {
-                            <div class="text-muted text-center py-4">Aucune vente à crédit ce jour-là.</div>
+                            <div class="text-muted text-center py-4">@T["Aucune vente à crédit ce jour-là."]</div>
                         }
                         else
                         {
                             <div class="table-responsive">
                                 <table class="table table-sm align-middle">
                                     <thead class="small text-uppercase text-muted">
-                                        <tr><th>Client</th><th>Téléphone</th><th class="text-end">Crédit du jour</th><th class="text-end">Total dû</th><th class="text-end">Plafond</th></tr>
+                                        <tr><th>@T["Client"]</th><th>@T["Téléphone"]</th><th class="text-end">@T["Crédit du jour"]</th><th class="text-end">@T["Total dû"]</th><th class="text-end">@T["Plafond"]</th></tr>
                                     </thead>
                                     <tbody>
                                         @foreach (var c in j.Credits)
@@ -299,14 +299,14 @@ else if (_journal is { } j)
                     case "RET":
                         if (j.Retours is not { Count: > 0 } retours)
                         {
-                            <div class="text-muted text-center py-4">Aucun retour d'articles ce jour-là.</div>
+                            <div class="text-muted text-center py-4">@T["Aucun retour d'articles ce jour-là."]</div>
                         }
                         else
                         {
                             <div class="table-responsive">
                                 <table class="table table-sm align-middle">
                                     <thead class="small text-uppercase text-muted">
-                                        <tr><th>Retour</th><th>Ticket</th><th>Client</th><th>Articles rendus</th><th>Remboursement</th><th class="text-end">Montant</th></tr>
+                                        <tr><th>@(Langue.EstAnglais ? Langue.T("Return") : Langue.T("Retour"))</th><th>@T["Ticket"]</th><th>@T["Client"]</th><th>@T["Articles rendus"]</th><th>@T["Remboursement"]</th><th class="text-end">@T["Montant"]</th></tr>
                                     </thead>
                                     <tbody>
                                         @foreach (var r in retours)
@@ -316,14 +316,14 @@ else if (_journal is { } j)
                                                 <td class="font-monospace small">@r.NumeroTicket</td>
                                                 <td class="small">@(r.Client ?? "—")</td>
                                                 <td class="small">@string.Join(", ", r.Lignes.Select(l => $"{l.Quantite:0.###} × {l.Libelle}"))<div class="text-muted">@r.Motif</div></td>
-                                                <td class="small">@(r.Mode == ModeP.Credit ? "Déduit de la dette" : LibelleMode(r.Mode))</td>
+                                                <td class="small">@(r.Mode == ModeP.Credit ? T["Déduit de la dette"] : LibelleMode(r.Mode))</td>
                                                 <td class="text-end font-monospace fw-bold text-danger">-@Fcfa(r.Montant)</td>
                                             </tr>
                                         }
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Les espèces rendues depuis une caisse ouverte apparaissent aussi dans ses sorties de caisse.</div>
+                            <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>@T["Les espèces rendues depuis une caisse ouverte apparaissent aussi dans ses sorties de caisse."]</div>
                         }
                         break;
                 }
@@ -367,11 +367,11 @@ else if (_journal is { } j)
         ? Array.Empty<(string, string, int)>()
         : new[]
         {
-            ("ENC", "Encaissements", _journal.Sessions.Count),
-            ("TIC", "Tickets", _journal.Tickets.Count),
-            ("ART", "Articles vendus", _journal.Articles.Count),
-            ("CRE", "Crédits clients", _journal.Credits.Count),
-            ("RET", "Retours", _journal.Retours?.Count ?? 0)
+            ("ENC", Langue.T("Encaissements"), _journal.Sessions.Count),
+            ("TIC", Langue.T("Tickets"), _journal.Tickets.Count),
+            ("ART", Langue.T("Articles vendus"), _journal.Articles.Count),
+            ("CRE", Langue.T("Crédits clients"), _journal.Credits.Count),
+            ("RET", Langue.T("Retours"), _journal.Retours?.Count ?? 0)
         };
 
     protected override async Task OnInitializedAsync()
@@ -412,7 +412,7 @@ else if (_journal is { } j)
             _journal = reponse.Succes ? reponse.Donnees : null;
             if (!reponse.Succes)
                 _erreur = reponse.Statut == System.Net.HttpStatusCode.Forbidden
-                    ? "La fin de journée est réservée à l'administrateur."
+                    ? Langue.T("La fin de journée est réservée à l'administrateur.")
                     : reponse.Message;
         }
         finally
@@ -456,11 +456,11 @@ else if (_journal is { } j)
 
     private static string LibelleMode(ModeP m) => m switch
     {
-        ModeP.Especes => "Espèces",
-        ModeP.Carte => "Carte",
-        ModeP.MobileMoney => "Mobile Money",
-        ModeP.Credit => "Crédit client",
-        ModeP.Points => "Points fidélité",
+        ModeP.Especes => Langue.T("Espèces"),
+        ModeP.Carte => Langue.T("Carte"),
+        ModeP.MobileMoney => Langue.T("Mobile Money"),
+        ModeP.Credit => Langue.T("Crédit client"),
+        ModeP.Points => Langue.T("Points fidélité"),
         _ => m.ToString()
     };
 

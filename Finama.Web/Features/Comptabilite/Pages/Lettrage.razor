@@ -4,22 +4,22 @@
 @inject IExercicesService ExercicesApi
 @inject NotificationService Notif
 
-<PageTitle>Lettrage et balance âgée — Finama</PageTitle>
+<PageTitle>@T["Lettrage et balance âgée — Finama"]</PageTitle>
 
 <div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
     <div>
-        <h1 class="page-title mb-1"><i class="bi bi-link-45deg me-2 text-primary"></i>Lettrage et impayés</h1>
-        <p class="text-muted small mb-0">Rapprochez factures et règlements, puis suivez ce que vos clients vous doivent et ce que vous devez.</p>
+        <h1 class="page-title mb-1"><i class="bi bi-link-45deg me-2 text-primary"></i>@T["Lettrage et impayés"]</h1>
+        <p class="text-muted small mb-0">@T["Rapprochez factures et règlements, puis suivez ce que vos clients vous doivent et ce que vous devez."]</p>
     </div>
     <select class="form-select form-select-sm" style="width:auto" @bind="_exerciceId" @bind:after="ChargerTout">
-        @foreach (var e in _exercices) { <option value="@e.Id">Exercice @e.Annee</option> }
+        @foreach (var e in _exercices) { <option value="@e.Id">@T["Exercice {0}", e.Annee]</option> }
     </select>
 </div>
 
 <ul class="nav nav-pills mb-3 gap-1">
-    <li class="nav-item"><button class="nav-link @(_onglet == 0 ? "active" : "")" @onclick="() => _onglet = 0">Lettrage</button></li>
-    <li class="nav-item"><button class="nav-link @(_onglet == 1 ? "active" : "")" @onclick="() => ChargerBalance(false)">Balance âgée clients</button></li>
-    <li class="nav-item"><button class="nav-link @(_onglet == 2 ? "active" : "")" @onclick="() => ChargerBalance(true)">Balance âgée fournisseurs</button></li>
+    <li class="nav-item"><button class="nav-link @(_onglet == 0 ? "active" : "")" @onclick="() => _onglet = 0">@T["Lettrage"]</button></li>
+    <li class="nav-item"><button class="nav-link @(_onglet == 1 ? "active" : "")" @onclick="() => ChargerBalance(false)">@T["Balance âgée clients"]</button></li>
+    <li class="nav-item"><button class="nav-link @(_onglet == 2 ? "active" : "")" @onclick="() => ChargerBalance(true)">@T["Balance âgée fournisseurs"]</button></li>
 </ul>
 
 @if (_onglet == 0)
@@ -27,10 +27,10 @@
     <div class="row g-3">
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-transparent fw-semibold small">Comptes de tiers</div>
+                <div class="card-header bg-transparent fw-semibold small">@T["Comptes de tiers"]</div>
                 <div class="list-group list-group-flush" style="max-height: 60vh; overflow:auto">
-                    @if (_comptes is null) { <div class="p-3 text-muted small">Chargement...</div> }
-                    else if (_comptes.Count == 0) { <div class="p-3 text-muted small">Aucun mouvement sur des comptes de tiers dans cet exercice.</div> }
+                    @if (_comptes is null) { <div class="p-3 text-muted small">@T["Chargement..."]</div> }
+                    else if (_comptes.Count == 0) { <div class="p-3 text-muted small">@T["Aucun mouvement sur des comptes de tiers dans cet exercice."]</div> }
                     else
                     {
                         @foreach (var c in _comptes)
@@ -48,7 +48,7 @@
         <div class="col-lg-8">
             @if (_compteId == Guid.Empty)
             {
-                <div class="card border-0 shadow-sm p-5 text-center text-muted small">Choisissez un compte à gauche.</div>
+                <div class="card border-0 shadow-sm p-5 text-center text-muted small">@T["Choisissez un compte à gauche."]</div>
             }
             else
             {
@@ -58,13 +58,13 @@
                     <div class="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center">
                         <div class="form-check form-switch mb-0 small">
                             <input class="form-check-input" type="checkbox" id="lettrees" @bind="_inclureLettrees" @bind:after="ChargerLignes" />
-                            <label class="form-check-label" for="lettrees">Afficher les lignes lettrées</label>
+                            <label class="form-check-label" for="lettrees">@T["Afficher les lignes lettrées"]</label>
                         </div>
-                        <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="Automatique" disabled="@_enCours"><i class="bi bi-magic me-1"></i>Lettrage automatique</button>
+                        <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="Automatique" disabled="@_enCours"><i class="bi bi-magic me-1"></i>@T["Lettrage automatique"]</button>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0 small">
-                            <thead class="table-light"><tr><th></th><th>Date</th><th>Pièce</th><th>Libellé</th><th class="text-end">Débit</th><th class="text-end">Crédit</th><th>Lettre</th></tr></thead>
+                            <thead class="table-light"><tr><th></th><th>@T["Date"]</th><th>@T["Pièce"]</th><th>@T["Libellé"]</th><th class="text-end">@T["Débit"]</th><th class="text-end">@T["Crédit"]</th><th>@T["Lettre"]</th></tr></thead>
                             <tbody>
                                 @foreach (var l in _lignes)
                                 {
@@ -75,16 +75,16 @@
                                         <td>@l.Libelle@if (l.Tiers is not null) { <span class="text-muted"> · @l.Tiers</span> }</td>
                                         <td class="text-end">@M(l.Debit)</td>
                                         <td class="text-end">@M(l.Credit)</td>
-                                        <td>@if (l.Lettrage is not null) { <button class="btn btn-link btn-sm p-0" title="Délettrer" @onclick="() => Delettrer(l.Lettrage)">@l.Lettrage</button> }</td>
+                                        <td>@if (l.Lettrage is not null) { <button class="btn btn-link btn-sm p-0" title="@T["Délettrer"]" @onclick="() => Delettrer(l.Lettrage)">@l.Lettrage</button> }</td>
                                     </tr>
                                 }
-                                @if (_lignes.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Tout est lettré sur ce compte.</td></tr> }
+                                @if (_lignes.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">@T["Tout est lettré sur ce compte."]</td></tr> }
                             </tbody>
                         </table>
                     </div>
                     <div class="card-footer bg-transparent d-flex flex-wrap align-items-center gap-2 small">
-                        <span>@selection.Count ligne(s) cochée(s) · écart <b class="@(solde == 0 ? "text-success" : "text-danger")">@M(solde)</b></span>
-                        <button class="btn btn-sm btn-primary ms-auto" disabled="@(selection.Count < 2 || solde != 0 || _enCours)" @onclick="Lettrer">Lettrer la sélection</button>
+                        <span>@T["{0} ligne(s) cochée(s) · écart", selection.Count] <b class="@(solde == 0 ? "text-success" : "text-danger")">@M(solde)</b></span>
+                        <button class="btn btn-sm btn-primary ms-auto" disabled="@(selection.Count < 2 || solde != 0 || _enCours)" @onclick="Lettrer">@T["Lettrer la sélection"]</button>
                     </div>
                 </div>
             }
@@ -94,7 +94,7 @@
 else
 {
     <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
-        <div><label class="form-label small fw-bold mb-1">Situation au</label>
+        <div><label class="form-label small fw-bold mb-1">@T["Situation au"]</label>
             <input type="date" class="form-control form-control-sm" @bind="_dateBalance" @bind:after="() => ChargerBalance(_onglet == 2)" /></div>
         <BoutonExportExcel Url="@($"api/exports/balance-agee?exerciceId={_exerciceId}&type={(_onglet == 2 ? "fournisseurs" : "clients")}&date={_dateBalance:yyyy-MM-dd}")"
                            NomFichier="@($"BalanceAgee_{(_onglet == 2 ? "fournisseurs" : "clients")}.xlsx")" Libelle="Exporter" Classe="btn-outline-success btn-sm ms-auto" />
@@ -102,14 +102,14 @@ else
     @if (_balance is null) { <div class="card border-0 shadow-sm p-5 text-center"><div class="spinner-border text-primary mx-auto"></div></div> }
     else if (_balance.Lignes.Count == 0)
     {
-        <div class="card border-0 shadow-sm p-5 text-center text-muted">Rien en attente : tous les montants sont réglés et lettrés.</div>
+        <div class="card border-0 shadow-sm p-5 text-center text-muted">@T["Rien en attente : tous les montants sont réglés et lettrés."]</div>
     }
     else
     {
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 small">
-                    <thead class="table-light"><tr><th>@(_onglet == 2 ? "Fournisseur" : "Client")</th><th class="text-end">Non échu</th><th class="text-end">1-30 j</th><th class="text-end">31-60 j</th><th class="text-end">61-90 j</th><th class="text-end">+ 90 j</th><th class="text-end">Total</th></tr></thead>
+                    <thead class="table-light"><tr><th>@(_onglet == 2 ? Langue.T("Fournisseur") : Langue.T("Client"))</th><th class="text-end">@T["Non échu"]</th><th class="text-end">1-30 j</th><th class="text-end">31-60 j</th><th class="text-end">61-90 j</th><th class="text-end">+ 90 j</th><th class="text-end">@T["Total"]</th></tr></thead>
                     <tbody>
                         @foreach (var l in _balance.Lignes)
                         {
@@ -117,18 +117,18 @@ else
                                 <td class="text-end">@M(l.NonEchu)</td><td class="text-end">@M(l.De1a30)</td><td class="text-end text-warning-emphasis">@M(l.De31a60)</td>
                                 <td class="text-end text-danger">@M(l.De61a90)</td><td class="text-end text-danger fw-semibold">@M(l.Plus90)</td><td class="text-end fw-bold">@M(l.Total)</td></tr>
                         }
-                        <tr class="table-light fw-bold"><td>Total</td><td class="text-end">@M(_balance.Total.NonEchu)</td><td class="text-end">@M(_balance.Total.De1a30)</td>
+                        <tr class="table-light fw-bold"><td>@T["Total"]</td><td class="text-end">@M(_balance.Total.NonEchu)</td><td class="text-end">@M(_balance.Total.De1a30)</td>
                             <td class="text-end">@M(_balance.Total.De31a60)</td><td class="text-end">@M(_balance.Total.De61a90)</td><td class="text-end">@M(_balance.Total.Plus90)</td><td class="text-end">@M(_balance.Total.Total)</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
-        <p class="small text-muted mt-2">Calcul sur les lignes non lettrées : les règlements soldent d'abord les factures les plus anciennes. Ancienneté comptée depuis l'échéance de la facture (sa date à défaut).</p>
+        <p class="small text-muted mt-2">@T["Calcul sur les lignes non lettrées : les règlements soldent d'abord les factures les plus anciennes. Ancienneté comptée depuis l'échéance de la facture (sa date à défaut)."]</p>
     }
 }
 
 @code {
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static CultureInfo Fr => CultureInfo.CurrentCulture;
     private List<ExerciceDto> _exercices = new();
     private Guid _exerciceId;
     private int _onglet;
@@ -183,7 +183,7 @@ else
 
     private async Task Delettrer(string code)
     {
-        var r = await Api.DeleteAsync($"api/lettrage?compteId={_compteId}&code={Uri.EscapeDataString(code)}", succes: "Lettrage supprimé.");
+        var r = await Api.DeleteAsync($"api/lettrage?compteId={_compteId}&code={Uri.EscapeDataString(code)}", succes: Langue.T("Lettrage supprimé."));
         if (r.Succes) { Notif.Succes(r.Message); await ChargerTout(); } else Notif.Erreur(r.Message);
     }
 

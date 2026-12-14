@@ -11,8 +11,8 @@
 <div class="page-wrapper position-relative">
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="page-title"><i class="bi bi-shield-lock me-2"></i>Gestion des Utilisateurs</h2>
-            <p class="page-subtitle text-muted">Attribuez les accès et gérez l'équipe de votre entreprise</p>
+            <h2 class="page-title"><i class="bi bi-shield-lock me-2"></i>@T["Gestion des Utilisateurs"]</h2>
+            <p class="page-subtitle text-muted">@T["Attribuez les accès et gérez l'équipe de votre entreprise"]</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <Finama.Web.Features.Administration.Components.AccesAutresStructures OnAccesDonne="ChargerUtilisateurs" />
@@ -28,11 +28,11 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">Utilisateur</th>
-                            <th>Email</th>
-                            <th>Rôle</th>
-                            <th class="text-center">Statut</th>
-                            <th class="text-end pe-4">Actions</th>
+                            <th class="ps-4">@T["Utilisateur"]</th>
+                            <th>@T["Email"]</th>
+                            <th>@T["Rôle"]</th>
+                            <th class="text-center">@T["Statut"]</th>
+                            <th class="text-end pe-4">@T["Actions"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -46,7 +46,7 @@
                         }
                         else if (!_utilisateurs.Any())
                         {
-                            <tr><td colspan="5" class="text-center py-4 text-muted small">Aucun utilisateur pour le moment.</td></tr>
+                            <tr><td colspan="5" class="text-center py-4 text-muted small">@T["Aucun utilisateur pour le moment."]</td></tr>
                         }
                         else
                         {
@@ -70,20 +70,20 @@
                                     </td>
                                     <td class="text-center">
                                         <span class="badge rounded-pill @(user.EstActif ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger") px-2 py-1">
-                                            @(user.EstActif ? "Actif" : "Suspendu")
+                                            @(user.EstActif ? Langue.T("Actif") : Langue.T("Suspendu"))
                                         </span>
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="btn-group btn-group-sm">
-                                            <button class="btn btn-outline-secondary" title="Voir la fiche" @onclick="() => AfficherDetails(user)">
+                                            <button class="btn btn-outline-secondary" title="@T["Voir la fiche"]" @onclick="() => AfficherDetails(user)">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
-                                            <button class="btn btn-outline-secondary" title="Réinitialiser le mot de passe"
+                                            <button class="btn btn-outline-secondary" title="@T["Réinitialiser le mot de passe"]"
                                                     @onclick="() => DemanderReinitialisation(user)" disabled="@occupe">
                                                 <i class="bi bi-key"></i>
                                             </button>
                                             <button class="btn @(user.EstActif ? "btn-outline-danger" : "btn-outline-success")"
-                                                    title="@(user.EstActif ? "Suspendre l'accès" : "Réactiver l'accès")"
+                                                    title="@(user.EstActif ? Langue.T("Suspendre l'accès") : Langue.T("Réactiver l'accès"))"
                                                     @onclick="() => DemanderBascule(user)" disabled="@occupe">
                                                 @if (occupe)
                                                 {
@@ -121,8 +121,8 @@
 
     <div class="offcanvas show offcanvas-end border-0 shadow-lg" tabindex="-1" style="visibility: visible; background: var(--bg-card); color: var(--text-main); width: 400px; max-width: 100vw; z-index: 1050;">
         <div class="offcanvas-header bg-light border-bottom p-4">
-            <h5 class="offcanvas-title fw-bold"><i class="bi bi-card-text me-2"></i>Fiche Utilisateur</h5>
-            <button type="button" class="btn-close" aria-label="Fermer" @onclick="FermerDetails"></button>
+            <h5 class="offcanvas-title fw-bold"><i class="bi bi-card-text me-2"></i>@T["Fiche Utilisateur"]</h5>
+            <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="FermerDetails"></button>
         </div>
         <div class="offcanvas-body p-4">
             <div class="text-center mb-4">
@@ -131,26 +131,26 @@
                 </div>
                 <h4 class="fw-bold mb-1">@u.Prenom @u.Nom</h4>
                 <span class="badge @(u.EstActif ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger") px-3 py-1 rounded-pill">
-                    @(u.EstActif ? "Compte actif" : "Compte suspendu")
+                    @(u.EstActif ? Langue.T("Compte actif") : Langue.T("Compte suspendu"))
                 </span>
             </div>
 
             <hr class="text-muted opacity-25" />
 
             <div class="mb-4">
-                <h6 class="text-uppercase text-muted small fw-bold mb-3">Informations de connexion</h6>
+                <h6 class="text-uppercase text-muted small fw-bold mb-3">@T["Informations de connexion"]</h6>
                 <div class="mb-3">
-                    <label class="text-muted small d-block">Identifiant unique (ID)</label>
+                    <label class="text-muted small d-block">@T["Identifiant unique (ID)"]</label>
                     <span class="font-monospace small text-secondary">@u.Id</span>
                 </div>
                 <div class="mb-3">
-                    <label class="text-muted small d-block">Adresse email</label>
+                    <label class="text-muted small d-block">@T["Adresse email"]</label>
                     <span class="fw-semibold">@u.Email</span>
                 </div>
             </div>
 
             <div class="mb-4">
-                <h6 class="text-uppercase text-muted small fw-bold mb-3">Permissions et droits</h6>
+                <h6 class="text-uppercase text-muted small fw-bold mb-3">@T["Permissions et droits"]</h6>
                 <div class="p-3 bg-light rounded border">
                     <div class="d-flex align-items-center mb-2">
                         <i class="bi bi-shield-check text-primary me-2 fs-5"></i>
@@ -165,18 +165,18 @@
                         <i class="bi bi-pencil-square me-1"></i>Modifier nom, prénom, e-mail
                     </button>
                     <div class="mt-3">
-                        <label class="form-label small fw-bold">Changer de profil</label>
+                        <label class="form-label small fw-bold">@T["Changer de profil"]</label>
                         <div class="input-group input-group-sm">
                             <select class="form-select" @bind="_nouvelAcces">
-                                <optgroup label="Profils prêts à l'emploi">
+                                <optgroup label="@T["Profils prêts à l'emploi"]">
                                     @foreach (var r in RolesFinama.Attribuables)
                                     {
-                                        <option value="@($"r:{r.Valeur}")">@r.Libelle</option>
+                                        <option value="@($"r:{r.Valeur}")">@T[r.Libelle]</option>
                                     }
                                 </optgroup>
                                 @if (_profilsPerso.Any())
                                 {
-                                    <optgroup label="Profils de l'entreprise">
+                                    <optgroup label="@T["Profils de l'entreprise"]">
                                         @foreach (var p in _profilsPerso)
                                         {
                                             <option value="@($"p:{p.Id}")">@p.Nom</option>
@@ -184,9 +184,9 @@
                                     </optgroup>
                                 }
                             </select>
-                            <button class="btn btn-primary" @onclick="() => ChangerAcces(u)" disabled="@(occupe || _nouvelAcces == AccesActuel(u))">Appliquer</button>
+                            <button class="btn btn-primary" @onclick="() => ChangerAcces(u)" disabled="@(occupe || _nouvelAcces == AccesActuel(u))">@T["Appliquer"]</button>
                         </div>
-                        <div class="form-text">Droits appliqués immédiatement ; menus mis à jour à sa prochaine connexion. <a href="/administration/profils">Gérer les profils</a></div>
+                        <div class="form-text">@T["Droits appliqués immédiatement ; menus mis à jour à sa prochaine connexion."] <a href="/administration/profils">@T["Gérer les profils"]</a></div>
                     </div>
                 }
             </div>
@@ -197,7 +197,7 @@
                 </button>
                 <button class="btn @(u.EstActif ? "btn-outline-danger" : "btn-outline-success") btn-sm" @onclick="() => DemanderBascule(u)" disabled="@occupe">
                     <i class="bi @(u.EstActif ? "bi-person-x" : "bi-person-check") me-2"></i>
-                    @(u.EstActif ? "Suspendre l'accès" : "Réactiver l'accès")
+                    @(u.EstActif ? Langue.T("Suspendre l'accès") : Langue.T("Réactiver l'accès"))
                 </button>
             </div>
         </div>
@@ -213,44 +213,44 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0">
-                    <h5 class="fw-bold modal-title"><i class="bi bi-person-plus me-2"></i>Ajouter un collaborateur</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _afficherFormulaire = false"></button>
+                    <h5 class="fw-bold modal-title"><i class="bi bi-person-plus me-2"></i>@T["Ajouter un collaborateur"]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => _afficherFormulaire = false"></button>
                 </div>
                 <EditForm Model="_request" OnValidSubmit="EnregistrerUtilisateur">
                     <DataAnnotationsValidator />
                     <div class="modal-body p-4">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Nom</label>
+                                <label class="form-label small fw-bold">@T["Nom"]</label>
                                 <input class="form-control" maxlength="150" @bind="_request.Nom" required />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Prénom</label>
+                                <label class="form-label small fw-bold">@T["Prénom"]</label>
                                 <input class="form-control" maxlength="150" @bind="_request.Prenom" required />
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Adresse email</label>
+                                <label class="form-label small fw-bold">@T["Adresse email"]</label>
                                 <ChampEmail @bind-Value="_request.Email" />
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Mot de passe temporaire</label>
+                                <label class="form-label small fw-bold">@T["Mot de passe temporaire"]</label>
                                 <input type="password" class="form-control" minlength="10" maxlength="128" autocomplete="new-password" @bind="_request.MotDePasse" @bind:event="oninput" required />
                                 <div class="form-text @(!string.IsNullOrEmpty(_request.MotDePasse) && _request.MotDePasse.Length < 10 ? "text-danger" : "")">
                                     10 caractères minimum. Le collaborateur devra le modifier à sa première connexion.
                                 </div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Profil (ce que la personne pourra faire)</label>
+                                <label class="form-label small fw-bold">@T["Profil (ce que la personne pourra faire)"]</label>
                                 <select class="form-select" @bind="_accesCreation">
-                                    <optgroup label="Profils prêts à l'emploi">
+                                    <optgroup label="@T["Profils prêts à l'emploi"]">
                                         @foreach (var r in RolesFinama.Attribuables)
                                         {
-                                            <option value="@($"r:{r.Valeur}")">@r.Libelle — @r.Acces</option>
+                                            <option value="@($"r:{r.Valeur}")">@T[r.Libelle] — @T[r.Acces]</option>
                                         }
                                     </optgroup>
                                     @if (_profilsPerso.Any())
                                     {
-                                        <optgroup label="Profils de l'entreprise">
+                                        <optgroup label="@T["Profils de l'entreprise"]">
                                             @foreach (var p in _profilsPerso)
                                             {
                                                 <option value="@($"p:{p.Id}")">@p.Nom</option>
@@ -263,9 +263,9 @@
                         </div>
                     </div>
                     <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-light" @onclick="() => _afficherFormulaire = false">Annuler</button>
+                        <button type="button" class="btn btn-light" @onclick="() => _afficherFormulaire = false">@T["Annuler"]</button>
                         <button type="submit" class="btn btn-primary px-4"
-                                disabled="@(string.IsNullOrWhiteSpace(_request.Nom) || string.IsNullOrWhiteSpace(_request.Prenom) || ControlesSaisie.Email(_request.Email) is not null || string.IsNullOrWhiteSpace(_request.Email) || (_request.MotDePasse?.Length ?? 0) < 10)">Créer l'accès</button>
+                                disabled="@(string.IsNullOrWhiteSpace(_request.Nom) || string.IsNullOrWhiteSpace(_request.Prenom) || ControlesSaisie.Email(_request.Email) is not null || string.IsNullOrWhiteSpace(_request.Email) || (_request.MotDePasse?.Length ?? 0) < 10)">@T["Créer l'accès"]</button>
                     </div>
                 </EditForm>
             </div>
@@ -281,20 +281,20 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Mot de passe temporaire</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _motDePasseAffiche = null"></button>
+                    <h5 class="modal-title fw-bold">@T["Mot de passe temporaire"]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => _motDePasseAffiche = null"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small">L'email n'a pas pu être envoyé. Transmettez ce mot de passe à @_motDePasseAffiche.Value.Utilisateur. Il ne sera plus affiché.</p>
+                    <p class="text-muted small">@T["L'email n'a pas pu être envoyé. Transmettez ce mot de passe à {0}. Il ne sera plus affiché.", _motDePasseAffiche.Value.Utilisateur]</p>
                     <div class="input-group">
                         <input class="form-control font-monospace" readonly value="@_motDePasseAffiche.Value.MotDePasse" />
                         <button class="btn btn-outline-primary" @onclick="CopierMotDePasse">
-                            <i class="bi @(_copie ? "bi-check2" : "bi-clipboard") me-1"></i>@(_copie ? "Copié" : "Copier")
+                            <i class="bi @(_copie ? "bi-check2" : "bi-clipboard") me-1"></i>@(_copie ? Langue.T("Copié") : Langue.T("Copier"))
                         </button>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-primary" @onclick="() => _motDePasseAffiche = null">Terminé</button>
+                    <button class="btn btn-primary" @onclick="() => _motDePasseAffiche = null">@T["Terminé"]</button>
                 </div>
             </div>
         </div>
@@ -309,31 +309,31 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Modifier l'utilisateur</h5>
+                    <h5 class="modal-title fw-bold">@T["Modifier l'utilisateur"]</h5>
                     <button class="btn-close" @onclick="() => _identite = null" disabled="@_identiteBusy"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Nom</label>
+                            <label class="form-label small fw-bold">@T["Nom"]</label>
                             <input class="form-control" maxlength="150" @bind="_identite.Nom" @bind:event="oninput" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Prénom</label>
+                            <label class="form-label small fw-bold">@T["Prénom"]</label>
                             <input class="form-control" maxlength="150" @bind="_identite.Prenom" @bind:event="oninput" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-bold">E-mail (identifiant de connexion)</label>
+                            <label class="form-label small fw-bold">@T["E-mail (identifiant de connexion)"]</label>
                             <ChampEmail @bind-Value="_identite.Email" />
                             @if (!string.Equals(_identite.Email?.Trim(), _identite.EmailInitial, StringComparison.OrdinalIgnoreCase))
                             {
-                                <div class="form-text text-warning">Nouvelle adresse = nouvel identifiant : l'utilisateur sera déconnecté et recevra un code à sa prochaine connexion.</div>
+                                <div class="form-text text-warning">@T["Nouvelle adresse = nouvel identifiant : l'utilisateur sera déconnecté et recevra un code à sa prochaine connexion."]</div>
                             }
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-light" @onclick="() => _identite = null" disabled="@_identiteBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => _identite = null" disabled="@_identiteBusy">@T["Annuler"]</button>
                     <button class="btn btn-primary fw-bold" @onclick="EnregistrerIdentite"
                             disabled="@(_identiteBusy || string.IsNullOrWhiteSpace(_identite.Nom) || string.IsNullOrWhiteSpace(_identite.Prenom) || ControlesSaisie.Email(_identite.Email) is not null || string.IsNullOrWhiteSpace(_identite.Email))">
                         @if (_identiteBusy) { <span class="spinner-border spinner-border-sm me-1"></span> }
@@ -401,15 +401,15 @@
 
     private string DescriptionAcces(UtilisateurDto u)
         => _acces.TryGetValue(u.Id, out var a) && a.ProfilId is { } p
-            ? _profilsPerso.FirstOrDefault(x => x.Id == p)?.Description ?? "Profil personnalisé de l'entreprise."
+            ? _profilsPerso.FirstOrDefault(x => x.Id == p)?.Description ?? Langue.T("Profil personnalisé de l'entreprise.")
             : ObtenirDescriptionRole(u.Role);
 
     private string DescriptionChoix(string choix)
     {
         var (role, profilId) = Decoder(choix);
         return profilId is { } p
-            ? _profilsPerso.FirstOrDefault(x => x.Id == p)?.Description ?? "Profil personnalisé de l'entreprise."
-            : RolesFinama.Attribuables.FirstOrDefault(r => r.Valeur == role)?.Description ?? "";
+            ? _profilsPerso.FirstOrDefault(x => x.Id == p)?.Description ?? Langue.T("Profil personnalisé de l'entreprise.")
+            : RolesFinama.Attribuables.FirstOrDefault(r => r.Valeur == role)?.Description is { } d ? Langue.T(d) : "";
     }
 
     private static (int Role, Guid? ProfilId) Decoder(string choix)
@@ -430,7 +430,7 @@
         {
             var r = await Client.PutAsync($"api/Utilisateurs/{u.Id}/acces", new { Role = role, ProfilId = profilId },
                 "L'accès n'a pas pu être modifié.", "Accès modifié.");
-            Notifier(r.Succes, r.Succes ? "Accès modifié" : "Action impossible", r.Message);
+            Notifier(r.Succes, r.Succes ? Langue.T("Accès modifié") : Langue.T("Action impossible"), r.Message);
             if (r.Succes) { await ChargerUtilisateurs(); await ChargerAccesAsync(); SynchroniserSelection(u.Id); }
         }
         finally { _enCours.Remove(u.Id); }
@@ -452,7 +452,7 @@
         {
             var r = await Client.PutAsync($"api/Utilisateurs/{_identite.Id}/identite",
                 new { Nom = _identite.Nom.Trim(), Prenom = _identite.Prenom.Trim(), Email = _identite.Email.Trim() });
-            Notifier(r.Succes, r.Succes ? "Utilisateur modifié" : "Modification impossible", r.Message);
+            Notifier(r.Succes, r.Succes ? Langue.T("Utilisateur modifié") : Langue.T("Modification impossible"), r.Message);
             if (r.Succes)
             {
                 var id = _identite.Id;
@@ -481,7 +481,7 @@
         var erreur = await UtilisateursApi.CreerCollaborateurAsync(_request);
         if (erreur == null)
         {
-            Notif.Succes($"L'accès de {_request.Prenom} {_request.Nom} est créé. Il devra changer son mot de passe à sa première connexion.", "Collaborateur ajouté");
+            Notif.Succes(Langue.T("L'accès de {0} {1} est créé. Il devra changer son mot de passe à sa première connexion.", _request.Prenom, _request.Nom), "Collaborateur ajouté");
             _request = new();
             _accesCreation = "r:1";
             _afficherFormulaire = false;
@@ -499,11 +499,11 @@
     {
         var suspendre = u.EstActif;
         return Confirmer(
-            suspendre ? "Suspendre cet accès ?" : "Réactiver cet accès ?",
+            suspendre ? Langue.T("Suspendre cet accès ?") : Langue.T("Réactiver cet accès ?"),
             suspendre
-                ? $"{u.Prenom} {u.Nom} sera déconnecté et ne pourra plus se connecter tant que son accès n'est pas réactivé."
-                : $"{u.Prenom} {u.Nom} pourra de nouveau se connecter.",
-            suspendre ? "Suspendre" : "Réactiver",
+                ? Langue.T("{0} {1} sera déconnecté et ne pourra plus se connecter tant que son accès n'est pas réactivé.", u.Prenom, u.Nom)
+                : Langue.T("{0} {1} pourra de nouveau se connecter.", u.Prenom, u.Nom),
+            suspendre ? Langue.T("Suspendre") : Langue.T("Réactiver"),
             suspendre ? "danger" : "success",
             async () =>
             {
@@ -511,7 +511,7 @@
                 try
                 {
                     var r = await UtilisateursApi.ModifierStatutUtilisateurAsync(u.Id, !u.EstActif);
-                    Notifier(r.Succes, r.Succes ? "Accès mis à jour" : "Action impossible", r.Message);
+                    Notifier(r.Succes, r.Succes ? Langue.T("Accès mis à jour") : Langue.T("Action impossible"), r.Message);
                     if (r.Succes) { await ChargerUtilisateurs(); SynchroniserSelection(u.Id); }
                 }
                 finally { _enCours.Remove(u.Id); }
@@ -523,7 +523,7 @@
     {
         return Confirmer(
             "Réinitialiser le mot de passe ?",
-            $"Un mot de passe temporaire sera envoyé à {u.Email}. Ses sessions ouvertes seront fermées et il devra choisir un nouveau mot de passe à sa prochaine connexion.",
+            Langue.T("Un mot de passe temporaire sera envoyé à {0}. Ses sessions ouvertes seront fermées et il devra choisir un nouveau mot de passe à sa prochaine connexion.", u.Email),
             "Réinitialiser", "primary",
             async () =>
             {
@@ -531,7 +531,7 @@
                 try
                 {
                     var r = await UtilisateursApi.ReinitialiserMotDePasseUtilisateurAsync(u.Id);
-                    Notifier(r.Succes, r.Succes ? "Mot de passe réinitialisé" : "Action impossible", r.Message);
+                    Notifier(r.Succes, r.Succes ? Langue.T("Mot de passe réinitialisé") : Langue.T("Action impossible"), r.Message);
                     if (r.Succes && !string.IsNullOrEmpty(r.MotDePasseTemporaire))
                     {
                         _copie = false;
@@ -573,5 +573,5 @@
     private static string ConvertirRoleAffichage(string roleBrut) => RolesFinama.Libelle(roleBrut);
 
     private static string ObtenirDescriptionRole(string roleBrut)
-        => roleBrut == "SuperAdmin" ? "Administrateur de la plateforme Finama." : RolesFinama.ParCode(roleBrut)?.Description ?? "Droits standards du profil.";
+        => roleBrut == "SuperAdmin" ? Langue.T("Administrateur de la plateforme Finama.") : (RolesFinama.ParCode(roleBrut)?.Description is { } d ? Langue.T(d) : null) ?? Langue.T("Droits standards du profil.");
 }

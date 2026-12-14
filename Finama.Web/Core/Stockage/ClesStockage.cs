@@ -24,6 +24,8 @@ public static class ClesStockage
     // ─── Navigation / interface ───
     public const string DernierePage = "finama_derniere_page";
     public const string PwaMasque = "finama_pwa_masque";
+    /// <summary>Langue de l'interface ("fr" ou "en"), gardée après la déconnexion.</summary>
+    public const string Langue = "finama_langue";
 
     /// <summary>Dernière page visitée dans un module (reprise là où l'utilisateur s'était arrêté).</summary>
     public static string PageModule(string module) => $"finama_page_{module}";

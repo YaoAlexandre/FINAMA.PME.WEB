@@ -14,10 +14,11 @@
     <PresentationFonctionnalites />
 
     <div class="auth-card">
+        <div class="text-end mb-1"><ChoixLangue Lien="true" /></div>
         <div class="auth-header">
             <img class="auth-brand" src="images/logo-full-light.svg" alt="Finama" />
             <h1 class="auth-title">
-                @(_enAttenteDeOtp ? "Vérification de sécurité" : "Bienvenue sur Finama")
+                @(_enAttenteDeOtp ? T["Vérification de sécurité"] : T["Bienvenue sur Finama"])
             </h1>
         </div>
 
@@ -25,14 +26,14 @@
             @if (!_enAttenteDeOtp)
             {
                 <div class="form-group">
-                    <label>Email professionnel</label>
-                    <InputText @bind-Value="_model.Email" class="form-control" placeholder="nom@entreprise.com" autocomplete="username" />
+                    <label>@T["Email professionnel"]</label>
+                    <InputText @bind-Value="_model.Email" class="form-control" placeholder="@T["nom@entreprise.com"]" autocomplete="username" />
                 </div>
                 <div class="form-group">
-                    <label>Mot de passe</label>
+                    <label>@T["Mot de passe"]</label>
                     <InputText @bind-Value="_model.MotDePasse" type="password" class="form-control" autocomplete="current-password" />
                     <div style="text-align: right; margin-top: 6px;">
-                        <a href="@($"/mot-de-passe-oublie?email={Uri.EscapeDataString(_model.Email ?? "")}")" class="auth-link" style="font-size: 12.5px;">Mot de passe oublié ?</a>
+                        <a href="@($"/mot-de-passe-oublie?email={Uri.EscapeDataString(_model.Email ?? "")}")" class="auth-link" style="font-size: 12.5px;">@T["Mot de passe oublié ?"]</a>
                     </div>
                 </div>
             }
@@ -40,9 +41,9 @@
             {
                 <div class="form-group" style="text-align: center;">
                     <label style="margin-bottom: 12px; display: block; font-weight: 500;">
-                        Un code de validation unique a été envoyé à l'adresse <strong>@_model.Email</strong>.
+                        @((MarkupString)T["Un code de validation unique a été envoyé à l'adresse <strong>{0}</strong>.", System.Net.WebUtility.HtmlEncode(_model.Email ?? "")].Value)
                     </label>
-                    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Le code est valide pendant 10 minutes.</p>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">@T["Le code est valide pendant 10 minutes."]</p>
 
                     <InputText @bind-Value="_codeOtp"
                                @onkeyup="GererEntreeClavier"
@@ -60,10 +61,10 @@
                 <div class="auth-message auth-message-@_typeMessage" role="alert">
                     <span class="auth-message-icone">@(_typeMessage switch { "succes" => "✅", "info" => "ℹ️", _ => "⚠️" })</span>
                     <div>
-                        <div>@_message</div>
+                        <div>@T[_message!]</div>
                         @if (!string.IsNullOrEmpty(_aide))
                         {
-                            <div class="auth-message-aide">@_aide</div>
+                            <div class="auth-message-aide">@T[_aide!]</div>
                         }
                     </div>
                 </div>
@@ -72,11 +73,11 @@
             <button type="submit" class="btn-auth" disabled="@_isSubmitting">
                 @if (_isSubmitting)
                 {
-                    <span>Vérification...</span>
+                    <span>@T["Vérification…"]</span>
                 }
                 else
                 {
-                    <span>@(_enAttenteDeOtp ? "Valider le code" : "Se connecter")</span>
+                    <span>@(_enAttenteDeOtp ? T["Valider le code"] : T["Se connecter"])</span>
                 }
             </button>
 
@@ -85,12 +86,12 @@
                 <div style="text-align: center; margin-top: 15px; display: flex; flex-direction: column; gap: 8px; align-items: center;">
                     <button type="button" class="auth-link" style="background: none; border: none; cursor: pointer; font-size: 13px; color: #007bff;"
                             @onclick="GererRenvoiOtp" disabled="@_isSubmitting">
-                        ⏳ @(_isResending ? "Renvoi du code en cours..." : "Renvoyer un nouveau code")
+                        ⏳ @(_isResending ? T["Renvoi du code en cours…"] : T["Renvoyer un nouveau code"])
                     </button>
 
                     <button type="button" class="auth-link" style="background: none; border: none; cursor: pointer; font-size: 12px; color: #666;"
                             @onclick="RetournerAuLogin" disabled="@_isSubmitting">
-                        ↩️ Revenir à la saisie du mot de passe
+                        ↩️ @T["Revenir à la saisie du mot de passe"]
                     </button>
                 </div>
             }
@@ -99,7 +100,7 @@
         @if (!_enAttenteDeOtp)
         {
             <div class="auth-footer">
-                <p>Pas encore de compte ? <a href="/inscription" class="auth-link">Créer un compte</a></p>
+                <p>@T["Pas encore de compte ?"] <a href="/inscription" class="auth-link">@T["Créer un compte"]</a></p>
             </div>
         }
     </div>
@@ -187,19 +188,19 @@
     /// <summary>Message exact de l'API, avec une aide adaptée (abonnement, entreprise suspendue, code déjà envoyé…).</summary>
     private void AfficherErreurApi(string? message)
     {
-        var m = string.IsNullOrWhiteSpace(message) ? "La connexion n'a pas abouti. Réessayez." : message;
+        var m = string.IsNullOrWhiteSpace(message) ? Langue.T("La connexion n'a pas abouti. Réessayez.") : message;
 
-        if (m.Contains("abonnement", StringComparison.OrdinalIgnoreCase))
+        if (m.Contains("abonnement", StringComparison.OrdinalIgnoreCase) || m.Contains("subscription", StringComparison.OrdinalIgnoreCase))
             Afficher(m, "Pour réactiver l'accès, l'administrateur de votre entreprise doit renouveler l'abonnement auprès du support Finama.", "alerte");
-        else if (m.Contains("désactivé", StringComparison.OrdinalIgnoreCase) || m.Contains("suspendu", StringComparison.OrdinalIgnoreCase))
+        else if (m.Contains("désactivé", StringComparison.OrdinalIgnoreCase) || m.Contains("suspendu", StringComparison.OrdinalIgnoreCase) || m.Contains("deactivated", StringComparison.OrdinalIgnoreCase) || m.Contains("suspended", StringComparison.OrdinalIgnoreCase))
             Afficher(m, "Contactez l'administrateur de votre entreprise ou le support Finama.", "alerte");
-        else if (m.Contains("Patientez", StringComparison.OrdinalIgnoreCase))
+        else if (m.Contains("Patientez", StringComparison.OrdinalIgnoreCase) || m.Contains("Wait two minutes", StringComparison.OrdinalIgnoreCase))
         {
             // Un code a déjà été envoyé : on passe directement à la saisie du code
             _enAttenteDeOtp = true;
             Afficher(m, "Saisissez le code reçu par e-mail ci-dessus (vérifiez aussi les courriers indésirables).", "info");
         }
-        else if (m.Contains("Trop de", StringComparison.OrdinalIgnoreCase))
+        else if (m.Contains("Trop de", StringComparison.OrdinalIgnoreCase) || m.Contains("Too many", StringComparison.OrdinalIgnoreCase))
             Afficher(m, "Patientez une minute avant de réessayer.", "alerte");
         else
             Afficher(m);

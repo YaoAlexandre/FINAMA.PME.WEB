@@ -9,8 +9,8 @@
 
 <div class="page-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
     <div>
-        <h1 class="page-title mb-1">Référentiel Tiers</h1>
-        <p class="text-muted small mb-0">Gerez l'ensemble de vos partenaires commerciaux (Clients et Fournisseurs).</p>
+        <h1 class="page-title mb-1">@T["Référentiel Tiers"]</h1>
+        <p class="text-muted small mb-0">@T["Gerez l'ensemble de vos partenaires commerciaux (Clients et Fournisseurs)."]</p>
     </div>
     <button @onclick="OuvrirCreation" class="btn btn-primary shadow-sm px-4 py-2">
         <i class="bi bi-plus-lg me-2"></i>Nouveau Tiers
@@ -23,16 +23,16 @@
             <div class="col-12 col-sm-7 col-md-6 col-lg-5">
                 <div class="search-container">
                     <i class="bi bi-search search-icon text-muted"></i>
-                    <input type="text" class="form-control ps-5 py-2 w-100" placeholder="Rechercher un tiers..."
+                    <input type="text" class="form-control ps-5 py-2 w-100" placeholder="@T["Rechercher un tiers..."]"
                            @bind="_filtre.Recherche" @onkeyup="OnRechercheKeyUp" />
                 </div>
             </div>
             <div class="col-12 col-sm-5 col-md-5 col-lg-6">
                 <select class="form-select py-2 w-100" @bind="_filtre.Type" @bind:after="ChargerDonnees">
-                    <option value="">Tous les types</option>
-                    <option value="0">Clients</option>
-                    <option value="1">Fournisseurs</option>
-                    <option value="2">Mixtes (Les deux)</option>
+                    <option value="">@T["Tous les types"]</option>
+                    <option value="0">@T["Clients"]</option>
+                    <option value="1">@T["Fournisseurs"]</option>
+                    <option value="2">@T["Mixtes (Les deux)"]</option>
                 </select>
             </div>
         </div>
@@ -42,14 +42,14 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-uppercase font-monospace" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                 <tr>
-                    <th class="ps-4 py-3">Code</th>
-                    <th class="py-3">Nom / Raison Sociale</th>
-                    <th class="py-3">Type</th>
-                    <th class="py-3">Compte Collectif</th>
-                    <th class="py-3">Contact</th>
-                    <th class="py-3">Devise</th>
-                    <th class="py-3">Statut</th>
-                    <th class="text-end pe-4 py-3">Actions</th>
+                    <th class="ps-4 py-3">@T["Code"]</th>
+                    <th class="py-3">@T["Nom / Raison Sociale"]</th>
+                    <th class="py-3">@T["Type"]</th>
+                    <th class="py-3">@T["Compte Collectif"]</th>
+                    <th class="py-3">@T["Contact"]</th>
+                    <th class="py-3">@T["Devise"]</th>
+                    <th class="py-3">@T["Statut"]</th>
+                    <th class="text-end pe-4 py-3">@T["Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -73,7 +73,7 @@
                                     <span class="text-main fw-semibold">@tiers.Nom</span>
                                     @if (!string.IsNullOrEmpty(tiers.NINEA))
                                     {
-                                        <small class="text-muted font-monospace" style="font-size: 0.7rem;">NINEA: @tiers.NINEA</small>
+                                        <small class="text-muted font-monospace" style="font-size: 0.7rem;">@T["NINEA: {0}", tiers.NINEA]</small>
                                     }
                                 </div>
                             </td>
@@ -91,7 +91,7 @@
                                     }
                                     else
                                     {
-                                        <span class="text-muted fst-italic small">Aucun lien</span>
+                                        <span class="text-muted fst-italic small">@T["Aucun lien"]</span>
                                     }
                                 </span>
                             </td>
@@ -112,15 +112,15 @@
                             </td>
                             <td>
                                 <span class="badge-status @(tiers.EstActif ? "active" : "inactive") fw-medium">
-                                    <span class="badge-dot me-1.5"></span>@(tiers.EstActif ? "Actif" : "Inactif")
+                                    <span class="badge-dot me-1.5"></span>@(tiers.EstActif ? Langue.T("Actif") : Langue.T("Inactif"))
                                 </span>
                             </td>
                             <td class="text-end pe-4">
                                 <div class="btn-group">
-                                    <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-secondary" @onclick="() => OuvrirEdition(tiers)" title="Modifier">
+                                    <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-secondary" @onclick="() => OuvrirEdition(tiers)" title="@T["Modifier"]">
                                         <i class="bi bi-pencil"></i>
                                     </button>
-                                    <button class="btn btn-sm btn-light border p-2 rounded-2 text-danger" @onclick="() => ConfirmerSuppression(tiers)" title="Supprimer">
+                                    <button class="btn btn-sm btn-light border p-2 rounded-2 text-danger" @onclick="() => ConfirmerSuppression(tiers)" title="@T["Supprimer"]">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
@@ -150,8 +150,8 @@
                             <i class="bi bi-pencil-square fs-5"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0" style="color: var(--text-main);">Modifier le Tiers</h5>
-                            <span class="text-muted small font-monospace">Code : @_editModel.Code</span>
+                            <h5 class="modal-title fw-bold mb-0" style="color: var(--text-main);">@T["Modifier le Tiers"]</h5>
+                            <span class="text-muted small font-monospace">@T["Code : {0}", _editModel.Code]</span>
                         </div>
                     </div>
                     <button type="button" class="btn-close shadow-none" @onclick="() => _showEditModal = false"></button>
@@ -161,24 +161,24 @@
                         <DataAnnotationsValidator />
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Nom / Raison Sociale <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold">@T["Nom / Raison Sociale"] <span class="text-danger">*</span></label>
                             <InputText class="form-control py-2" @bind-Value="_editModel.Nom" />
-                            <div class="text-danger small mt-1 font-monospace"><ValidationMessage For="@(() => _editModel.Nom)" /></div>
+                            <div class="text-danger small mt-1 font-monospace"><MessageValidation For="@(() => _editModel.Nom)" /></div>
                         </div>
 
                         @* AJOUT DU COMPTE ET DE LA DEVISE EN ÉDITION *@
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Compte rattaché (SYSCOHADA)</label>
+                                <label class="form-label small fw-bold">@T["Compte rattaché (SYSCOHADA)"]</label>
                                 <CompteSelector Comptes="ComptesPour(TypeSelectionne)" Value="_editModel.CompteComptableId ?? Guid.Empty"
-                                                ValueChanged="id => _editModel.CompteComptableId = id" Placeholder="Numéro ou nom (ex. 411)" />
+                                                ValueChanged="id => _editModel.CompteComptableId = id" Placeholder="@T["Numéro ou nom (ex. 411)"]" />
                                 @if (_editModel.CompteComptableId != _compteInitial)
                                 {
-                                    <div class="small text-warning mt-1"><i class="bi bi-info-circle me-1"></i>Les écritures déjà passées restent sur l'ancien compte.</div>
+                                    <div class="small text-warning mt-1"><i class="bi bi-info-circle me-1"></i>@T["Les écritures déjà passées restent sur l'ancien compte."]</div>
                                 }
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Devise opérationnelle <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold">@T["Devise opérationnelle"] <span class="text-danger">*</span></label>
                                 <InputSelect class="form-select py-2 font-monospace" @bind-Value="_editModel.Devise">
                                     @foreach (var dev in _devisesDisponibles)
                                     {
@@ -190,37 +190,37 @@
 
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Email</label>
+                                <label class="form-label small fw-bold">@T["Email"]</label>
                                 <InputText type="email" class="form-control py-2" @bind-Value="_editModel.Email" />
-                                <div class="text-danger small mt-1 font-monospace"><ValidationMessage For="@(() => _editModel.Email)" /></div>
+                                <div class="text-danger small mt-1 font-monospace"><MessageValidation For="@(() => _editModel.Email)" /></div>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Telephone</label>
+                                <label class="form-label small fw-bold">@T["Telephone"]</label>
                                 <InputText class="form-control py-2" @bind-Value="_editModel.Telephone" />
                             </div>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">NINEA</label>
+                                <label class="form-label small fw-bold">@T["NINEA"]</label>
                                 <InputText class="form-control py-2 font-monospace" @bind-Value="_editModel.NINEA" />
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Adresse</label>
+                                <label class="form-label small fw-bold">@T["Adresse"]</label>
                                 <InputText class="form-control py-2" @bind-Value="_editModel.Adresse" />
                             </div>
                         </div>
 
                         <div class="form-check form-switch bg-light border rounded p-3 ps-5 mb-0 mt-4 d-flex align-items-center justify-content-between">
                             <div>
-                                <label class="form-check-label fw-bold small d-block">Statut operationnel du tiers</label>
-                                <span class="text-muted small">Desactiver ce tiers bloquera ses futures ecritures comptables.</span>
+                                <label class="form-check-label fw-bold small d-block">@T["Statut operationnel du tiers"]</label>
+                                <span class="text-muted small">@T["Desactiver ce tiers bloquera ses futures ecritures comptables."]</span>
                             </div>
                             <input class="form-check-input mt-0" type="checkbox" @bind="_editModel.EstActif" style="width: 2.5em; height: 1.25em; cursor: pointer;">
                         </div>
 
                         <div class="modal-footer px-0 pb-0 mt-4 border-top border-light pt-3">
-                            <button type="button" class="btn btn-light px-3.5 border" @onclick="() => _showEditModal = false">Annuler</button>
+                            <button type="button" class="btn btn-light px-3.5 border" @onclick="() => _showEditModal = false">@T["Annuler"]</button>
                             <button type="submit" class="btn btn-primary px-4" disabled="@_isSubmitting">
                                 @if (_isSubmitting)
                                 {
@@ -248,8 +248,8 @@
                             <i class="bi bi-person-plus-fill fs-5"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0" style="color: var(--text-main);">Nouveau Tiers</h5>
-                            <span class="text-muted small">Ajouter et lier un partenaire au plan SYSCOHADA</span>
+                            <h5 class="modal-title fw-bold mb-0" style="color: var(--text-main);">@T["Nouveau Tiers"]</h5>
+                            <span class="text-muted small">@T["Ajouter et lier un partenaire au plan SYSCOHADA"]</span>
                         </div>
                     </div>
                     <button type="button" class="btn-close shadow-none" @onclick="() => _showCreateModal = false"></button>
@@ -259,29 +259,29 @@
                         <DataAnnotationsValidator />
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Nom / Raison Sociale <span class="text-danger">*</span></label>
-                            <InputText class="form-control py-2" @bind-Value="_createModel.Nom" placeholder="Ex: Etablissements Koffi" />
-                            <div class="text-danger small mt-1 font-monospace"><ValidationMessage For="@(() => _createModel.Nom)" /></div>
+                            <label class="form-label small fw-bold">@T["Nom / Raison Sociale"] <span class="text-danger">*</span></label>
+                            <InputText class="form-control py-2" @bind-Value="_createModel.Nom" placeholder="@T["Ex: Etablissements Koffi"]" />
+                            <div class="text-danger small mt-1 font-monospace"><MessageValidation For="@(() => _createModel.Nom)" /></div>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Classification Tiers</label>
+                                <label class="form-label small fw-bold">@T["Classification Tiers"]</label>
                                 <InputSelect class="form-select py-2" @bind-Value="_createModel.Type" @bind-Value:after="SurChangementType">
-                                    <option value="0">Client</option>
-                                    <option value="1">Fournisseur</option>
-                                    <option value="2">Les deux (Mixte)</option>
+                                    <option value="0">@T["Client"]</option>
+                                    <option value="1">@T["Fournisseur"]</option>
+                                    <option value="2">@T["Les deux (Mixte)"]</option>
                                 </InputSelect>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Compte comptable</label>
+                                <label class="form-label small fw-bold">@T["Compte comptable"]</label>
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" id="cpt-auto" name="mode-compte" checked="@_compteAuto" @onchange="() => ChoisirModeCompte(true)" />
-                                    <label class="form-check-label small" for="cpt-auto">Créer son sous-compte <span class="text-muted">(recommandé)</span></label>
+                                    <label class="form-check-label small" for="cpt-auto">@T["Créer son sous-compte"] <span class="text-muted">@T["(recommandé)"]</span></label>
                                 </div>
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" id="cpt-existant" name="mode-compte" checked="@(!_compteAuto)" @onchange="() => ChoisirModeCompte(false)" />
-                                    <label class="form-check-label small" for="cpt-existant">Utiliser un compte existant</label>
+                                    <label class="form-check-label small" for="cpt-existant">@T["Utiliser un compte existant"]</label>
                                 </div>
                             </div>
                         </div>
@@ -289,27 +289,27 @@
                         @if (_compteAuto)
                         {
                             <div class="alert alert-light border small py-2 mb-3">
-                                <i class="bi bi-magic me-1 text-primary"></i>Finama créera le compte <strong class="font-monospace">@(_createModel.Type == 1 ? "401…" : "411…")</strong>
-                                « @(_createModel.Type == 1 ? "Fournisseur" : "Client") - @(string.IsNullOrWhiteSpace(_createModel.Nom) ? "…" : _createModel.Nom.Trim()) » pour ce tiers.
+                                <i class="bi bi-magic me-1 text-primary"></i>@T["Finama créera le compte"] <strong class="font-monospace">@(_createModel.Type == 1 ? "401…" : "411…")</strong>
+                                « @(_createModel.Type == 1 ? Langue.T("Fournisseur") : Langue.T("Client")) - @(string.IsNullOrWhiteSpace(_createModel.Nom) ? "…" : _createModel.Nom.Trim()) » pour ce tiers.
                             </div>
                         }
                         else
                         {
                             <div class="mb-3">
                                 <CompteSelector Comptes="ComptesPour(_createModel.Type)" Value="_createModel.CompteComptableId ?? Guid.Empty"
-                                                ValueChanged="id => _createModel.CompteComptableId = id" Placeholder="Numéro ou nom (ex. 411100 Clients divers)"
+                                                ValueChanged="id => _createModel.CompteComptableId = id" Placeholder="@T["Numéro ou nom (ex. 411100 Clients divers)"]"
                                                 Invalide="@(_tentativeCreation && (_createModel.CompteComptableId ?? Guid.Empty) == Guid.Empty)" />
-                                <div class="form-text">Compte de la classe 4 : 41… pour un client, 40… pour un fournisseur.</div>
+                                <div class="form-text">@T["Compte de la classe 4 : 41… pour un client, 40… pour un fournisseur."]</div>
                             </div>
                         }
 
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">NINEA</label>
+                                <label class="form-label small fw-bold">@T["NINEA"]</label>
                                 <InputText class="form-control py-2 font-monospace" @bind-Value="_createModel.NINEA" placeholder="Ex: 1234567M2" />
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Devise <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold">@T["Devise"] <span class="text-danger">*</span></label>
                                 @* PASSAGE DU CHAMP DEVISE EN SELECT DYNAMIQUE *@
                                 <InputSelect class="form-select py-2 font-monospace" @bind-Value="_createModel.Devise">
                                     @foreach (var dev in _devisesDisponibles)
@@ -322,23 +322,23 @@
 
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Adresse Email</label>
+                                <label class="form-label small fw-bold">@T["Adresse email"]</label>
                                 <InputText type="email" class="form-control py-2" @bind-Value="_createModel.Email" placeholder="adresse@domaine.com" />
-                                <div class="text-danger small mt-1 font-monospace"><ValidationMessage For="@(() => _createModel.Email)" /></div>
+                                <div class="text-danger small mt-1 font-monospace"><MessageValidation For="@(() => _createModel.Email)" /></div>
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Telephone principal</label>
+                                <label class="form-label small fw-bold">@T["Telephone principal"]</label>
                                 <InputText class="form-control py-2" @bind-Value="_createModel.Telephone" placeholder="+228 90 12 34 56" />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Adresse Geographique</label>
-                            <InputText class="form-control py-2" @bind-Value="_createModel.Adresse" placeholder="Ex: Rue de l'Ocam, Lome" />
+                            <label class="form-label small fw-bold">@T["Adresse Geographique"]</label>
+                            <InputText class="form-control py-2" @bind-Value="_createModel.Adresse" placeholder="@T["Ex: Rue de l'Ocam, Lome"]" />
                         </div>
 
                         <div class="modal-footer px-0 pb-0 mt-4 border-top border-light pt-3">
-                            <button type="button" class="btn btn-light px-3.5 border" @onclick="() => _showCreateModal = false">Annuler</button>
+                            <button type="button" class="btn btn-light px-3.5 border" @onclick="() => _showCreateModal = false">@T["Annuler"]</button>
                             <button type="submit" class="btn btn-primary px-4" disabled="@_isSubmitting">
                                 @if (_isSubmitting)
                                 {
@@ -364,12 +364,12 @@
                     <div class="bg-danger-subtle text-danger p-3 rounded-circle d-inline-flex mb-3">
                         <i class="bi bi-exclamation-triangle-fill fs-2"></i>
                     </div>
-                    <h5 class="fw-bold mb-2">Confirmer la suppression ?</h5>
-                    <p class="text-muted small mb-0">Voulez-vous vraiment supprimer définitivement le tiers <strong class="text-main">@_selectedTiers?.Nom</strong> ? Cette action est irréversible.</p>
+                    <h5 class="fw-bold mb-2">@T["Confirmer la suppression ?"]</h5>
+                    <p class="text-muted small mb-0">@T["Voulez-vous vraiment supprimer définitivement le tiers"] <strong class="text-main">@_selectedTiers?.Nom</strong> @T["? Cette action est irréversible."]</p>
 
                     <div class="d-flex gap-2 justify-content-center mt-4 w-100">
-                        <button class="btn btn-light border flex-grow-1 py-2" @onclick="() => _showDeleteModal = false">Annuler</button>
-                        <button class="btn btn-danger flex-grow-1 py-2" @onclick="ExecuterSuppression">Supprimer</button>
+                        <button class="btn btn-light border flex-grow-1 py-2" @onclick="() => _showDeleteModal = false">@T["Annuler"]</button>
+                        <button class="btn btn-danger flex-grow-1 py-2" @onclick="ExecuterSuppression">@T["Supprimer"]</button>
                     </div>
                 </div>
             </div>
@@ -566,7 +566,7 @@
             if (_editModel.CompteComptableId == Guid.Empty) _editModel.CompteComptableId = _compteInitial;
             var r = await Client.PutAsync($"api/Tiers/{_selectedTiers.Id}", _editModel, "Modification refusée.");
             if (!r.Succes) { Notif.Erreur(r.Message, "Tiers"); return; }
-            Notif.Succes($"« {_editModel.Nom} » mis à jour.", "Tiers");
+            Notif.Succes(Langue.T("« {0} » mis à jour.", _editModel.Nom), "Tiers");
             _showEditModal = false;
             await ChargerDonnees();
         }
@@ -608,7 +608,7 @@
             var r = await Client.PostAsync<TiersDto>("api/Tiers", _createModel, "Création refusée.");
             if (!r.Succes) { Notif.Erreur(r.Message, "Tiers"); return; }
             var cree = r.Donnees;
-            Notif.Succes($"« {cree?.Nom} » créé avec le compte {cree?.CompteNumero}.", "Tiers");
+            Notif.Succes(Langue.T("« {0} » créé avec le compte {1}.", cree?.Nom, cree?.CompteNumero), "Tiers");
             _showCreateModal = false;
             _comptesTiers = new();   // le nouveau sous-compte apparaîtra dans la recherche
             await ChargerDonnees();
@@ -634,8 +634,8 @@
 
     private string ObtenirLibelleType(string type) => type switch
     {
-        "Client" or "0" => "Client",
-        "Fournisseur" or "1" => "Fournisseur",
-        _ => "Mixte"
+        "Client" or "0" => Langue.T("Client"),
+        "Fournisseur" or "1" => Langue.T("Fournisseur"),
+        _ => Langue.T("Mixte")
     };
 }

@@ -17,7 +17,7 @@ else
         </div>
         @if (!_formulaire && _destinations.Count > 0)
         {
-            <button class="btn btn-success" @onclick="OuvrirFormulaire"><i class="bi bi-truck me-1"></i>Nouveau transfert</button>
+            <button class="btn btn-success" @onclick="OuvrirFormulaire"><i class="bi bi-truck me-1"></i>@T["Nouveau transfert"]</button>
         }
     </div>
 
@@ -25,30 +25,30 @@ else
     {
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div class="fw-semibold mb-3">Nouveau transfert depuis @_courante</div>
+                <div class="fw-semibold mb-3">@T["Nouveau transfert depuis {0}", _courante]</div>
                 <div class="row g-2 mb-3">
                     <div class="col-md-4">
-                        <label class="form-label small">Envoyer à</label>
+                        <label class="form-label small">@T["Envoyer à"]</label>
                         <select class="form-select" @bind="_cible">
-                            <option value="">Choisir…</option>
+                            <option value="">@T["Choisir…"]</option>
                             @foreach (var d in _destinations) { <option value="@d.TenantId">@d.Nom</option> }
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small">Depuis le magasin</label>
+                        <label class="form-label small">@T["Depuis le magasin"]</label>
                         <select class="form-select" value="@_magasin" @onchange="ChangerMagasin">
                             @foreach (var m in _magasins) { <option value="@m.Id">@m.Nom</option> }
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small">Note (facultatif)</label>
-                        <input class="form-control" @bind="_note" maxlength="500" placeholder="Ex. : réassort de la boutique" />
+                        <label class="form-label small">@T["Note (facultatif)"]</label>
+                        <input class="form-control" @bind="_note" maxlength="500" placeholder="@T["Ex. : réassort de la boutique"]" />
                     </div>
                 </div>
 
-                <label class="form-label small">Ajouter un article</label>
+                <label class="form-label small">@T["Ajouter un article"]</label>
                 <div class="position-relative mb-3">
-                    <input class="form-control" placeholder="Nom, référence ou code-barres…" @bind="_recherche" @bind:event="oninput" @bind:after="ChercherAsync" />
+                    <input class="form-control" placeholder="@T["Nom, référence ou code-barres…"]" @bind="_recherche" @bind:event="oninput" @bind:after="ChercherAsync" />
                     @if (_resultats.Count > 0)
                     {
                         <div class="list-group position-absolute w-100 shadow mt-1" style="z-index:20;max-height:260px;overflow:auto">
@@ -66,12 +66,12 @@ else
                 @if (_lignes.Count > 0)
                 {
                     <table class="table table-sm align-middle small">
-                        <thead class="text-muted"><tr><th>Article</th><th class="text-end">En stock</th><th style="width:140px">Quantité</th><th></th></tr></thead>
+                        <thead class="text-muted"><tr><th>@T["Article"]</th><th class="text-end">@T["En stock"]</th><th style="width:140px">@T["Quantité"]</th><th></th></tr></thead>
                         <tbody>
                             @foreach (var l in _lignes)
                             {
                                 <tr>
-                                    <td>@l.Article.Libelle @if (l.Article.SuiviLots) { <span class="badge bg-light text-muted ms-1">lots</span> }</td>
+                                    <td>@l.Article.Libelle @if (l.Article.SuiviLots) { <span class="badge bg-light text-muted ms-1">@T["lots"]</span> }</td>
                                     <td class="text-end">@l.Article.Stock.ToString("0.###")</td>
                                     <td><input type="number" class="form-control form-control-sm" min="0" max="@l.Article.Stock" step="@(l.Article.AuPoids ? "0.001" : "1")" @bind="l.Quantite" /></td>
                                     <td class="text-end"><button class="btn btn-link btn-sm text-danger p-0" @onclick="() => _lignes.Remove(l)"><i class="bi bi-trash"></i></button></td>
@@ -82,7 +82,7 @@ else
                 }
 
                 <div class="d-flex gap-2 justify-content-end">
-                    <button class="btn btn-light" disabled="@_occupe" @onclick="() => _formulaire = false">Annuler</button>
+                    <button class="btn btn-light" disabled="@_occupe" @onclick="() => _formulaire = false">@T["Annuler"]</button>
                     <button class="btn btn-success fw-bold" disabled="@(_occupe || _lignes.Count == 0 || string.IsNullOrEmpty(_cible))" @onclick="Envoyer">
                         @if (_occupe) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Envoyer
@@ -94,7 +94,7 @@ else
 
     @if (_transferts.Count == 0)
     {
-        <div class="alert alert-light border">Aucun transfert pour cette structure.</div>
+        <div class="alert alert-light border">@T["Aucun transfert pour cette structure."]</div>
     }
     else
     {
@@ -103,7 +103,7 @@ else
                 <div class="table-responsive">
                     <table class="table align-middle mb-0 small">
                         <thead class="text-muted">
-                            <tr><th class="ps-3">N°</th><th>Date</th><th>Sens</th><th>Magasins</th><th class="text-end">Articles</th><th class="text-end">Valeur (coût)</th><th>État</th><th class="pe-3"></th></tr>
+                            <tr><th class="ps-3">N°</th><th>@T["Date"]</th><th>@T["Sens"]</th><th>@T["Magasins"]</th><th class="text-end">@T["Articles"]</th><th class="text-end">@T["Valeur (coût)"]</th><th>@T["État"]</th><th class="pe-3"></th></tr>
                         </thead>
                         <tbody>
                             @foreach (var t in _transferts)
@@ -113,16 +113,16 @@ else
                                         <button class="btn btn-link btn-sm p-0" @onclick="() => _detail = _detail == t.Id ? null : t.Id">@t.Numero</button>
                                     </td>
                                     <td>@t.DateEnvoi.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>@(t.EstEnvoi ? $"Envoyé à {t.CibleNom}" : $"Reçu de {t.SourceNom}")</td>
-                                    <td class="text-muted">@t.MagasinSourceNom → @(t.MagasinCibleNom ?? (t.Statut == "Annule" ? "—" : "à choisir"))</td>
+                                    <td>@(t.EstEnvoi ? Langue.T("Envoyé à {0}", t.CibleNom) : Langue.T("Reçu de {0}", t.SourceNom))</td>
+                                    <td class="text-muted">@t.MagasinSourceNom → @(t.MagasinCibleNom ?? (t.Statut == "Annule" ? "—" : Langue.T("à choisir")))</td>
                                     <td class="text-end">@t.Lignes.Sum(l => l.Quantite).ToString("0.###")</td>
                                     <td class="text-end">@t.Valeur.ToString("N0")</td>
                                     <td>
                                         @switch (t.Statut)
                                         {
-                                            case "Recu": <span class="badge bg-success-subtle text-success">Reçu</span> break;
-                                            case "Annule": <span class="badge bg-secondary-subtle text-secondary">Annulé</span> break;
-                                            default: <span class="badge bg-warning-subtle text-warning">En route</span> break;
+                                            case "Recu": <span class="badge bg-success-subtle text-success">@T["Reçu"]</span> break;
+                                            case "Annule": <span class="badge bg-secondary-subtle text-secondary">@T["Annulé"]</span> break;
+                                            default: <span class="badge bg-warning-subtle text-warning">@T["En route"]</span> break;
                                         }
                                     </td>
                                     <td class="text-end pe-3 text-nowrap">
@@ -133,17 +133,17 @@ else
                                                 <select class="form-select form-select-sm d-inline-block" style="width:auto" @bind="_magasinReception">
                                                     @foreach (var m in _magasins) { <option value="@m.Id">@m.Nom</option> }
                                                 </select>
-                                                <button class="btn btn-success btn-sm" disabled="@_occupe" @onclick="() => Recevoir(t)">Valider</button>
-                                                <button class="btn btn-light btn-sm" disabled="@_occupe" @onclick="() => _reception = null">Annuler</button>
+                                                <button class="btn btn-success btn-sm" disabled="@_occupe" @onclick="() => Recevoir(t)">@T["Valider"]</button>
+                                                <button class="btn btn-light btn-sm" disabled="@_occupe" @onclick="() => _reception = null">@T["Annuler"]</button>
                                             }
                                             else
                                             {
-                                                <button class="btn btn-success btn-sm" @onclick="() => { _reception = t.Id; _magasinReception = _magasins.FirstOrDefault()?.Id.ToString() ?? string.Empty; }">Recevoir</button>
+                                                <button class="btn btn-success btn-sm" @onclick="() => { _reception = t.Id; _magasinReception = _magasins.FirstOrDefault()?.Id.ToString() ?? string.Empty; }">@T["Recevoir"]</button>
                                             }
                                         }
                                         else if (t.Statut == "Envoye" && t.EstEnvoi)
                                         {
-                                            <button class="btn btn-outline-danger btn-sm" disabled="@_occupe" @onclick="() => AnnulerEnvoi(t)">Annuler l'envoi</button>
+                                            <button class="btn btn-outline-danger btn-sm" disabled="@_occupe" @onclick="() => AnnulerEnvoi(t)">@T["Annuler l'envoi"]</button>
                                         }
                                     </td>
                                 </tr>
@@ -152,10 +152,10 @@ else
                                     <tr>
                                         <td colspan="8" class="bg-light-subtle ps-4">
                                             @if (!string.IsNullOrWhiteSpace(t.Note)) { <div class="mb-1"><em>@t.Note</em></div> }
-                                            <div class="text-muted mb-1">Envoyé par @t.EnvoyeParNom@(t.DateReception is { } d ? $" · reçu le {d.ToLocalTime():dd/MM/yyyy HH:mm} par {t.RecuParNom}" : "")</div>
+                                            <div class="text-muted mb-1">Envoyé par @t.EnvoyeParNom@(t.DateReception is { } d ? Langue.T(" · reçu le {0:dd/MM/yyyy HH:mm} par {1}", d.ToLocalTime(), t.RecuParNom) : "")</div>
                                             @foreach (var l in t.Lignes)
                                             {
-                                                <div>@l.Quantite.ToString("0.###") × @l.Libelle <span class="text-muted">(@l.Reference@(l.NumeroLot is null ? "" : $", lot {l.NumeroLot}")@(l.DatePeremption is { } p ? $", périme le {p:dd/MM/yyyy}" : ""))</span></div>
+                                                <div>@l.Quantite.ToString("0.###") × @l.Libelle <span class="text-muted">(@l.Reference@(l.NumeroLot is null ? "" : Langue.T(", lot {0}", l.NumeroLot))@(l.DatePeremption is { } p ? Langue.T(", périme le {0:dd/MM/yyyy}", p) : ""))</span></div>
                                             }
                                         </td>
                                     </tr>
@@ -249,14 +249,14 @@ else
             return;
         }
         var dest = _destinations.First(d => d.TenantId.ToString() == _cible);
-        if (!await _confirm.DemanderAsync($"Le stock sort maintenant de {_courante}. {dest.Nom} devra valider la réception.",
-                $"Envoyer à {dest.Nom} ?", "Envoyer")) return;
+        if (!await _confirm.DemanderAsync(Langue.T("Le stock sort maintenant de {0}. {1} devra valider la réception.", _courante, dest.Nom),
+                Langue.T("Envoyer à {0} ?", dest.Nom), "Envoyer")) return;
         _occupe = true;
         try
         {
             var r = await Api.PostAsync<Transfert>("api/groupe/transferts",
                 new { CibleTenantId = dest.TenantId, MagasinSourceId = Guid.Parse(_magasin), Note = _note, Lignes = _lignes.Select(l => new { ProduitId = l.Article.Id, l.Quantite }) },
-                succes: $"Marchandise envoyée à {dest.Nom}.");
+                succes: Langue.T("Marchandise envoyée à {0}.", dest.Nom));
             if (r.Succes) { _formulaire = false; await ChargerAsync(); }
         }
         finally { _occupe = false; }
@@ -269,7 +269,7 @@ else
         try
         {
             var r = await Api.PostAsync<Transfert>($"api/groupe/transferts/{t.Id}/recevoir", new { MagasinCibleId = mag },
-                succes: "Marchandise reçue : le stock est à jour.");
+                succes: Langue.T("Marchandise reçue : le stock est à jour."));
             if (r.Succes) { _reception = null; await ChargerAsync(); }
         }
         finally { _occupe = false; }
@@ -277,12 +277,12 @@ else
 
     private async Task AnnulerEnvoi(Transfert t)
     {
-        if (!await _confirm.DemanderAsync($"Le stock revient dans le magasin « {t.MagasinSourceNom} ».", $"Annuler le transfert {t.Numero} ?",
+        if (!await _confirm.DemanderAsync(Langue.T("Le stock revient dans le magasin « {0} ».", t.MagasinSourceNom), Langue.T("Annuler le transfert {0} ?", t.Numero),
                 "Annuler l'envoi", "Garder", ConfirmationType.Avertissement)) return;
         _occupe = true;
         try
         {
-            var r = await Api.PostAsync($"api/groupe/transferts/{t.Id}/annuler", null, succes: "Transfert annulé : le stock est revenu.");
+            var r = await Api.PostAsync($"api/groupe/transferts/{t.Id}/annuler", null, succes: Langue.T("Transfert annulé : le stock est revenu."));
             if (r.Succes) await ChargerAsync();
         }
         finally { _occupe = false; }

@@ -2,15 +2,17 @@ using Finama.Web;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Radzen;
-using System.Globalization;
+using Finama.Web.Ressources;
+using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 
-// ─── Culture : montants "1 250 000", dates "15/10/2026" ───────────────────────
-var culture = new CultureInfo("fr-FR");
-CultureInfo.DefaultThreadCurrentCulture = culture;
-CultureInfo.DefaultThreadCurrentUICulture = culture;
+// ─── Langue et culture : français par défaut (montants "1 250 000", dates "15/10/2026"),
+//     la langue choisie par l'utilisateur est appliquée plus bas, avant le démarrage ───
+Langue.Appliquer(Langue.Francais);
+builder.Services.AddLocalization();
 
 var baseUrl = builder.Configuration["FinamaApi:BaseUrl"] ?? "https://localhost:4432/";
 
@@ -75,4 +77,12 @@ builder.Services.AddScoped<ImagesArticlesService>();
 // ─── Radzen (enregistre déjà NotificationService, DialogService, TooltipService…) ───
 builder.Services.AddRadzenComponents();
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+// ─── Langue choisie par l'utilisateur (gardée dans le navigateur) : avant RunAsync,
+//     pour que Blazor charge les traductions de cette culture ───
+var js = host.Services.GetRequiredService<IJSRuntime>();
+try { Langue.Appliquer(await js.InvokeAsync<string?>("localStorage.getItem", ClesStockage.Langue)); } catch { /* français */ }
+Langue.Initialiser(host.Services.GetRequiredService<IStringLocalizer<Textes>>());
+
+await host.RunAsync();

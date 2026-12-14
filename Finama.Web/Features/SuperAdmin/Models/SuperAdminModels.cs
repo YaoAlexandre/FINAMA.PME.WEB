@@ -107,7 +107,7 @@ public static class PlansAbonnement
         : Liste.FirstOrDefault(p => p.Libelle.Equals(plan, StringComparison.OrdinalIgnoreCase))?.Valeur ?? Liste[0].Valeur;
 
     /// <summary>Libellé affiché : « Trial » devient « Essai ».</summary>
-    public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? "Essai" : plan ?? "";
+    public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? Langue.T("Essai") : plan ?? "";
 }
 
 /// <summary>Correction directe de la formule et de la date de fin (aucun paiement).</summary>
@@ -201,5 +201,5 @@ public static class RolesEquipe
     public const int Support = 98;
     public const int SuperAdmin = 99;
     public static int Valeur(string role) => role == "SuperAdmin" ? SuperAdmin : Support;
-    public static string Libelle(string role) => role == "SuperAdmin" ? "Super-administrateur" : "Support";
+    public static string Libelle(string role) => role == "SuperAdmin" ? "Super-administrateur" : Langue.T("Support");
 }

@@ -2,9 +2,9 @@
 <div class="verrou-abonnement d-flex align-items-start gap-2 @Classe">
     <i class="bi bi-lock-fill"></i>
     <div class="small">
-        <strong>Disponible avec l'abonnement.</strong>
-        @if (!string.IsNullOrWhiteSpace(Texte)) { <span> @Texte</span> }
-        <span class="d-block text-muted">Contactez Finama pour passer à la version payante.</span>
+        <strong>@T["Disponible avec l'abonnement."]</strong>
+        @if (!string.IsNullOrWhiteSpace(Texte)) { <span> @T[Texte!]</span> }
+        <span class="d-block text-muted">@T["Contactez Finama pour passer à la version payante."]</span>
     </div>
 </div>
 

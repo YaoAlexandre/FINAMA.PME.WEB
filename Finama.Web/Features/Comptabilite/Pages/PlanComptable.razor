@@ -4,12 +4,12 @@
 @inject IPlanComptableService PlanComptableApi
 @inject NotificationService Notif
 
-<PageTitle>Plan comptable — Finama</PageTitle>
+<PageTitle>@T["Plan comptable — Finama"]</PageTitle>
 
 <div class="page-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
     <div>
-        <h1 class="page-title mb-1"><i class="bi bi-book-half me-2"></i>Plan comptable</h1>
-        <p class="text-muted small mb-0">Référentiel OHADA — @(_comptes?.TotalItems ?? 0) comptes paramétrés</p>
+        <h1 class="page-title mb-1"><i class="bi bi-book-half me-2"></i>@T["Plan comptable"]</h1>
+        <p class="text-muted small mb-0">@T["Référentiel OHADA — {0} comptes paramétrés", _comptes?.TotalItems ?? 0]</p>
     </div>
     <button class="btn btn-primary shadow-sm px-4 py-2" @onclick="OuvrirCreation">
         <i class="bi bi-plus-lg me-2"></i>Nouveau compte racine
@@ -24,7 +24,7 @@
                 <div class="position-relative">
                     <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
                     <input type="text" class="form-control ps-5 py-2"
-                           placeholder="Rechercher..."
+                           placeholder="@T["Rechercher..."]"
                            value="@_recherche" @oninput="OnRechercheInput" />
                 </div>
             </div>
@@ -33,16 +33,16 @@
                 <select class="form-select py-2"
                         value="@_filtreClasse"
                         @onchange="@(e => OnClasseChanged(e.Value?.ToString() ?? ""))">
-                    <option value="">Toutes les classes</option>
-                    <option value="1">Classe 1 — Capitaux</option>
-                    <option value="2">Classe 2 — Immobilisations</option>
-                    <option value="3">Classe 3 — Stocks</option>
-                    <option value="4">Classe 4 — Tiers</option>
-                    <option value="5">Classe 5 — Trésorerie</option>
-                    <option value="6">Classe 6 — Charges</option>
-                    <option value="7">Classe 7 — Produits</option>
-                    <option value="8">Classe 8 — Spéciaux (H.A.O.)</option>
-                    <option value="9">Classe 9 — Analytique</option>
+                    <option value="">@T["Toutes les classes"]</option>
+                    <option value="1">@T["Classe 1 — Capitaux"]</option>
+                    <option value="2">@T["Classe 2 — Immobilisations"]</option>
+                    <option value="3">@T["Classe 3 — Stocks"]</option>
+                    <option value="4">@T["Classe 4 — Tiers"]</option>
+                    <option value="5">@T["Classe 5 — Trésorerie"]</option>
+                    <option value="6">@T["Classe 6 — Charges"]</option>
+                    <option value="7">@T["Classe 7 — Produits"]</option>
+                    <option value="8">@T["Classe 8 — Spéciaux (H.A.O.)"]</option>
+                    <option value="9">@T["Classe 9 — Analytique"]</option>
                 </select>
             </div>
         </div>
@@ -52,7 +52,7 @@
     {
         <div class="d-flex flex-column justify-content-center align-items-center py-5 gap-2">
             <div class="spinner-border text-primary" role="status"></div>
-            <span class="text-muted small">Chargement du plan comptable...</span>
+            <span class="text-muted small">@T["Chargement du plan comptable..."]</span>
         </div>
     }
     else
@@ -61,13 +61,13 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light text-uppercase font-monospace" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                     <tr>
-                        <th class="ps-4 py-3" style="width: 15%">Numéro</th>
-                        <th class="py-3" style="width: 40%">Libellé</th>
-                        <th class="py-3">Classe</th>
-                        <th class="py-3">Type</th>
-                        <th class="text-center py-3">Norme</th>
-                        <th class="text-center py-3">Statut</th>
-                        <th class="text-end pe-4 py-3" style="width: 15%">Actions</th>
+                        <th class="ps-4 py-3" style="width: 15%">@T["Numéro"]</th>
+                        <th class="py-3" style="width: 40%">@T["Libellé"]</th>
+                        <th class="py-3">@T["Classe"]</th>
+                        <th class="py-3">@T["Type"]</th>
+                        <th class="text-center py-3">@T["Norme"]</th>
+                        <th class="text-center py-3">@T["Statut"]</th>
+                        <th class="text-end pe-4 py-3" style="width: 15%">@T["Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -93,7 +93,7 @@
                                     @if (!string.IsNullOrEmpty(c.CompteParentNumero))
                                     {
                                         <small class="text-muted text-xs d-block mt-1">
-                                            <i class="bi bi-arrow-return-right me-1.5 text-primary"></i>Rattaché au compte : <span class="font-monospace fw-bold">@c.CompteParentNumero</span>
+                                            <i class="bi bi-arrow-return-right me-1.5 text-primary"></i>@T["Rattaché au compte :"] <span class="font-monospace fw-bold">@c.CompteParentNumero</span>
                                         </small>
                                     }
                                 </td>
@@ -106,31 +106,31 @@
                                 <td class="text-center">
                                     @if (c.EstSysteme)
                                     {
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-2 small fw-semibold">OHADA</span>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-2 small fw-semibold">@T["OHADA"]</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1 rounded-2 small fw-semibold">Local</span>
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1 rounded-2 small fw-semibold">@T["Local"]</span>
                                     }
                                 </td>
                                 <td class="text-center">
                                     <span class="badge-status @(c.EstActif ? "active" : "inactive")">
-                                        <span class="badge-dot me-1.5"></span>@(c.EstActif ? "Actif" : "Inactif")
+                                        <span class="badge-dot me-1.5"></span>@(c.EstActif ? Langue.T("Actif") : Langue.T("Inactif"))
                                     </span>
                                 </td>
                                 <td class="text-end pe-4">
                                     <div class="btn-group">
                                         @if (c.Numero.Length <= 4) @* 🌟 Ajouter un sous-compte uniquement si c'est un compte collectif racine *@
                                         {
-                                            <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-primary" title="Ajouter un sous-compte" @onclick="() => OuvrirCreationSousCompte(c)">
+                                            <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-primary" title="@T["Ajouter un sous-compte"]" @onclick="() => OuvrirCreationSousCompte(c)">
                                                 <i class="bi bi-node-plus"></i>
                                             </button>
                                         }
-                                        <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-secondary" title="Modifier" @onclick="() => OuvrirModification(c)">
+                                        <button class="btn btn-sm btn-light border p-2 me-1.5 rounded-2 text-secondary" title="@T["Modifier"]" @onclick="() => OuvrirModification(c)">
                                             <i class="bi bi-pencil"></i>
                                         </button>
                                         <button class="btn btn-sm btn-light border p-2 rounded-2 @(c.EstActif ? "text-danger" : "text-success")"
-                                                title="@(c.EstActif ? "Désactiver" : "Activer")" @onclick="() => ToggleStatut(c)">
+                                                title="@(c.EstActif ? Langue.T("Désactiver") : Langue.T("Activer"))" @onclick="() => ToggleStatut(c)">
                                             <i class="bi @(c.EstActif ? "bi-toggle-on" : "bi-toggle-off") fs-5 lh-1"></i>
                                         </button>
                                     </div>
@@ -167,7 +167,7 @@
                             <h5 class="modal-title fw-bold mb-0" style="color: var(--text-main);">
                                 @if (_compteEdite is null)
                                 {
-                                    @(_parentSelectionne is null ? "Nouveau compte racine" : $"Nouveau sous-compte de {_parentSelectionne.Numero}")
+                                    @(_parentSelectionne is null ? Langue.T("Nouveau compte racine") : Langue.T("Nouveau sous-compte de {0}", _parentSelectionne.Numero))
                                 }
                                 else
                                 {
@@ -177,11 +177,11 @@
                             <span class="text-muted small">
                                 @if (_compteEdite is null)
                                 {
-                                    @(_parentSelectionne is null ? "Ajouter un élément de niveau principal" : $"Hérite de la classe {_parentSelectionne.LibelleClasse}")
+                                    @(_parentSelectionne is null ? Langue.T("Ajouter un élément de niveau principal") : Langue.T("Hérite de la classe {0}", _parentSelectionne.LibelleClasse))
                                 }
                                 else
                                 {
-                                    @($"Édition du compte principal {_compteEdite.Numero}")
+                                    @(Langue.T("Édition du compte principal {0}", _compteEdite.Numero))
                                 }
                             </span>
                         </div>
@@ -193,7 +193,7 @@
                     {
                         <div class="alert alert-danger d-flex align-items-center py-2.5 border-0 shadow-sm mb-3 rounded-2 small" role="alert">
                             <i class="bi bi-exclamation-triangle-fill me-2 fs-6"></i>
-                            <div>@_erreur</div>
+                            <div>@Langue.T(_erreur)</div>
                         </div>
                     }
 
@@ -201,7 +201,7 @@
                         @if (_compteEdite is null)
                         {
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Numéro de compte <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold">@T["Numéro de compte"] <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control py-2 font-monospace" @bind="_numero" placeholder="Ex: 411100" />
                                 @if (_parentSelectionne is not null)
                                 {
@@ -211,44 +211,44 @@
                                 }
                             </div>
                             <div class="col-12 col-sm-6">
-                                <label class="form-label small fw-bold">Classe OHADA <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold">@T["Classe OHADA"] <span class="text-danger">*</span></label>
                                 <select class="form-select py-2" @bind="_classe" disabled="@(_parentSelectionne is not null)">
                                     @for (int i = 1; i <= 7; i++)
                                     {
-                                        <option value="@i">Classe @i</option>
+                                        <option value="@i">@T["Classe {0}", i]</option>
                                     }
                                 </select>
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Type de structure <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold">@T["Type de Structure"] <span class="text-danger">*</span></label>
                                 <select class="form-select py-2" @bind="_type" disabled="@(_parentSelectionne is not null)">
-                                    <option value="Bilan">Comptes de Bilan</option>
-                                    <option value="ResultatCharge">Comptes de Résultat (Charges)</option>
-                                    <option value="ResultatProduit">Comptes de Résultat (Produits)</option>
-                                    <option value="Tresorerie">Comptes de Trésorerie</option>
+                                    <option value="Bilan">@T["Comptes de Bilan"]</option>
+                                    <option value="ResultatCharge">@T["Comptes de Résultat (Charges)"]</option>
+                                    <option value="ResultatProduit">@T["Comptes de Résultat (Produits)"]</option>
+                                    <option value="Tresorerie">@T["Comptes de Trésorerie"]</option>
                                 </select>
                             </div>
                         }
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold">Libellé du compte <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control py-2" @bind="_libelle" placeholder="Ex: Clients ordinaires" />
+                            <label class="form-label small fw-bold">@T["Libellé du compte"] <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control py-2" @bind="_libelle" placeholder="@T["Ex: Clients ordinaires"]" />
                         </div>
 
                         @if (_compteEdite is not null)
                         {
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Validité de l'élément</label>
+                                <label class="form-label small fw-bold">@T["Validité de l'élément"]</label>
                                 <select class="form-select py-2" @bind="_actif">
-                                    <option value="true">Actif (Autoriser les imputations)</option>
-                                    <option value="false">Inactif (Verrouiller et bloquer le compte)</option>
+                                    <option value="true">@T["Actif (Autoriser les imputations)"]</option>
+                                    <option value="false">@T["Inactif (Verrouiller et bloquer le compte)"]</option>
                                 </select>
                             </div>
                         }
                     </div>
                 </div>
                 <div class="modal-footer border-top border-light px-4 py-3">
-                    <button class="btn btn-light px-3.5 border" @onclick="FermerModal">Annuler</button>
+                    <button class="btn btn-light px-3.5 border" @onclick="FermerModal">@T["Annuler"]</button>
                     <button class="btn btn-primary px-4" @onclick="Sauvegarder" disabled="@_sauvegarde">
                         @if (_sauvegarde)
                         {
@@ -380,9 +380,9 @@
         try
         {
             await PlanComptableApi.ChangerStatutCompteAsync(c.Id, !c.EstActif);
-            Notif.Succes(c.EstActif ? $"Le compte {c.Numero} est désactivé : il n'apparaît plus dans les saisies."
-                                    : $"Le compte {c.Numero} est de nouveau actif.",
-                         c.EstActif ? "Compte désactivé" : "Compte activé");
+            Notif.Succes(c.EstActif ? Langue.T("Le compte {0} est désactivé : il n'apparaît plus dans les saisies.", c.Numero)
+                                    : Langue.T("Le compte {0} est de nouveau actif.", c.Numero),
+                         c.EstActif ? Langue.T("Compte désactivé") : Langue.T("Compte activé"));
             await ChargerAsync();
         }
         catch (Exception ex) { Notif.Erreur(ex.Message, "Changement de statut impossible"); }
@@ -415,8 +415,8 @@
             var creation = _compteEdite is null;
             var numero = creation ? _numero : _compteEdite!.Numero;
             FermerModal();
-            Notif.Succes(creation ? $"Le compte {numero} a été ajouté au plan comptable." : $"Le compte {numero} a été mis à jour.",
-                         creation ? "Compte créé" : "Compte modifié");
+            Notif.Succes(creation ? Langue.T("Le compte {0} a été ajouté au plan comptable.", numero) : Langue.T("Le compte {0} a été mis à jour.", numero),
+                         creation ? Langue.T("Compte créé") : Langue.T("Compte modifié"));
             await ChargerAsync();
         }
         catch (Exception ex) { Notif.Erreur(ex.Message, "Enregistrement impossible"); }

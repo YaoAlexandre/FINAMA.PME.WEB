@@ -9,19 +9,19 @@
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-light">
                 <h5 class="modal-title fw-bold">
-                    <i class="bi bi-wallet2 text-primary me-2"></i>@(Id is null ? "Nouvelle demande de dépense" : $"Modifier la demande {Numero}")
+                    <i class="bi bi-wallet2 text-primary me-2"></i>@(Id is null ? Langue.T("Nouvelle demande de dépense") : Langue.T("Modifier la demande {0}", Numero))
                 </h5>
                 <button class="btn-close" @onclick="Fermer" disabled="@_enCours"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-12">
-                        <label class="form-label small fw-bold">Objet de la dépense *</label>
-                        <input class="form-control" maxlength="200" placeholder="Ex. : achat de 200 bocaux en verre" @bind="_f.Objet" />
+                        <label class="form-label small fw-bold">@T["Objet de la dépense *"]</label>
+                        <input class="form-control" maxlength="200" placeholder="@T["Ex. : achat de 200 bocaux en verre"]" @bind="_f.Objet" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold">Catégorie</label>
-                        <input class="form-control" list="categories-depense" maxlength="60" placeholder="Choisir ou saisir" @bind="_f.Categorie" />
+                        <label class="form-label small fw-bold">@T["Catégorie"]</label>
+                        <input class="form-control" list="categories-depense" maxlength="60" placeholder="@T["Choisir ou saisir"]" @bind="_f.Categorie" />
                         <datalist id="categories-depense">
                             @foreach (var c in Categories)
                             {
@@ -35,39 +35,39 @@
                                 <i class="bi bi-pie-chart me-1"></i>Budget du mois : @Devise.MontantCourt(b.Engage) engagés sur @Devise.MontantCourt(plafond)
                                 @if (Id is null && _f.MontantEstime > 0 && total > plafond)
                                 {
-                                    <span> · avec cette demande : dépassé de @Devise.MontantCourt(total - plafond)</span>
+                                    <span> @T["· avec cette demande : dépassé de {0}", Devise.MontantCourt(total - plafond)]</span>
                                 }
                             </div>
                         }
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold">Fournisseur / bénéficiaire</label>
-                        <input class="form-control" maxlength="150" placeholder="Ex. : Verrerie du Plateau" @bind="_f.Beneficiaire" />
+                        <label class="form-label small fw-bold">@T["Fournisseur / bénéficiaire"]</label>
+                        <input class="form-control" maxlength="150" placeholder="@T["Ex. : Verrerie du Plateau"]" @bind="_f.Beneficiaire" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold">Montant estimé (@Devise.Symbole) *</label>
+                        <label class="form-label small fw-bold">@T["Montant estimé ({0}) *", Devise.Symbole]</label>
                         <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.MontantEstime" @bind:event="oninput" />
                         @if (Seuil > 0 && _f.MontantEstime > 0)
                         {
                             <div class="small mt-1 @(_f.MontantEstime <= Seuil ? "text-success" : "text-muted")">
                                 @if (_f.MontantEstime <= Seuil)
                                 {
-                                    <span><i class="bi bi-lightning-charge me-1"></i>Validée automatiquement (jusqu'à @Devise.MontantCourt(Seuil))</span>
+                                    <span><i class="bi bi-lightning-charge me-1"></i>@T["Validée automatiquement (jusqu'à {0})", Devise.MontantCourt(Seuil)]</span>
                                 }
                                 else
                                 {
-                                    <span><i class="bi bi-person-check me-1"></i>Au-dessus de @Devise.MontantCourt(Seuil) : la direction doit valider</span>
+                                    <span><i class="bi bi-person-check me-1"></i>@T["Au-dessus de {0} : la direction doit valider", Devise.MontantCourt(Seuil)]</span>
                                 }
                             </div>
                         }
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold">Nécessaire pour le</label>
+                        <label class="form-label small fw-bold">@T["Nécessaire pour le"]</label>
                         <input type="date" class="form-control" @bind="_f.DateBesoin" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-bold">Détails / justification</label>
-                        <textarea class="form-control" rows="3" maxlength="1000" placeholder="Pourquoi cette dépense, quantités, conditions…" @bind="_f.Description"></textarea>
+                        <label class="form-label small fw-bold">@T["Détails / justification"]</label>
+                        <textarea class="form-control" rows="3" maxlength="1000" placeholder="@T["Pourquoi cette dépense, quantités, conditions…"]" @bind="_f.Description"></textarea>
                     </div>
                 </div>
                 @if (Id is not null)
@@ -78,14 +78,14 @@
                 }
                 else
                 {
-                    <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>Vous pourrez joindre le devis (photo ou PDF) juste après l'envoi.</div>
+                    <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>@T["Vous pourrez joindre le devis (photo ou PDF) juste après l'envoi."]</div>
                 }
             </div>
             <div class="modal-footer">
-                <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">Annuler</button>
+                <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">@T["Annuler"]</button>
                 <button class="btn btn-primary fw-bold" @onclick="Enregistrer" disabled="@(_enCours || string.IsNullOrWhiteSpace(_f.Objet) || _f.MontantEstime <= 0)">
                     @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                    @(Id is null ? "Envoyer la demande" : "Enregistrer et renvoyer")
+                    @(Id is null ? Langue.T("Envoyer la demande") : Langue.T("Enregistrer et renvoyer"))
                 </button>
             </div>
         </div>
@@ -132,8 +132,8 @@
             var r = Id is { } id ? await Api.ModifierAsync(id, _f) : await Api.CreerAsync(_f);
             if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense"); return; }
             Notif.Succes(r.Donnees.Resume.Statut == StatutDepense.AValider
-                ? (Id is null ? $"Demande {r.Donnees.Resume.Numero} envoyée à la direction." : "Demande modifiée et renvoyée à la direction.")
-                : $"Demande {r.Donnees.Resume.Numero} validée automatiquement : elle est à payer.");
+                ? (Id is null ? Langue.T("Demande {0} envoyée à la direction.", r.Donnees.Resume.Numero) : Langue.T("Demande modifiée et renvoyée à la direction."))
+                : Langue.T("Demande {0} validée automatiquement : elle est à payer.", r.Donnees.Resume.Numero));
             await OnEnregistre.InvokeAsync(r.Donnees);
         }
         finally { _enCours = false; }

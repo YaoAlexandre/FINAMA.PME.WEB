@@ -18,7 +18,7 @@ public partial class Caisse
     {
         if (art.GereStock && Disponible(art) <= 0 && !_horsLigne && !_modeCommande)
         {
-            Notif.Erreur(art.StockReserve > 0 && art.StockActuel > 0 ? $"« {art.Designation} » : tout le stock est réservé par des commandes." : $"« {art.Designation} » est en rupture de stock.", "Rupture");
+            Notif.Erreur(art.StockReserve > 0 && art.StockActuel > 0 ? Langue.T("« {0} » : tout le stock est réservé par des commandes.", art.Designation) : Langue.T("« {0} » est en rupture de stock.", art.Designation), "Rupture");
             return;
         }
 
@@ -68,7 +68,7 @@ public partial class Caisse
         }
         if (q > ligne.StockMax)
         {
-            Notif.Avertir($"Maximum disponible : {ligne.StockMax:0.###}", "Stock limité");
+            Notif.Avertir(Langue.T("Maximum disponible : {0:0.###}", ligne.StockMax), "Stock limité");
             q = ligne.StockMax;
         }
         ligne.Quantite = q;
@@ -81,7 +81,7 @@ public partial class Caisse
         if (!_panier.Any()) return;
 
         if (!await _confirm.DemanderAsync(
-                $"Les {_panier.Count} ligne(s) du ticket seront retirées. Le client sélectionné sera aussi retiré.",
+                Langue.T("Les {0} ligne(s) du ticket seront retirées. Le client sélectionné sera aussi retiré.", _panier.Count),
                 "Vider le ticket en cours ?", "Vider le ticket", type: ConfirmationType.Danger)) return;
 
         ViderPanier();
@@ -159,7 +159,7 @@ public partial class Caisse
         var auLivreur = _paiements.Where(p => p.Mode == ModePaiementPos.Credit).Sum(p => p.Montant);
         if (livreur is not null && auLivreur > DisponibleLivreur(livreur))
         {
-            Notif.Avertir($"{livreur.Nom} peut encore prendre {DisponibleLivreur(livreur):N0} {Devise.Symbole} (plafond). Encaissez d'abord ce qu'il doit, ou augmentez son plafond.", "Plafond du livreur");
+            Notif.Avertir(Langue.T("{0} peut encore prendre {1:N0} {2} (plafond). Encaissez d'abord ce qu'il doit, ou augmentez son plafond.", livreur.Nom, DisponibleLivreur(livreur), Devise.Symbole), "Plafond du livreur");
             return;
         }
 
@@ -203,7 +203,7 @@ public partial class Caisse
                     horsLigne = _horsLigne = true;   // réseau perdu pendant l'encaissement : on garde la vente sur l'appareil
                 else if (ticket == null)
                 {
-                    Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Échec de l'encaissement");
+                    Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Échec de l'encaissement");
                     return;
                 }
             }
@@ -212,7 +212,7 @@ public partial class Caisse
             {
                 if (_commande is not null)
                 {
-                    Notif.Avertir($"Hors connexion, la commande {_commande.Numero} ne peut pas être vendue (ses articles restent réservés). Réessayez une fois la connexion revenue.", "Hors connexion");
+                    Notif.Avertir(Langue.T("Hors connexion, la commande {0} ne peut pas être vendue (ses articles restent réservés). Réessayez une fois la connexion revenue.", _commande.Numero), "Hors connexion");
                     return;
                 }
                 if (livreur is not null)
@@ -222,7 +222,7 @@ public partial class Caisse
                 }
                 if (_panier.Any(l => l.RemiseEquivalentePourcent > _seuilRemise))
                 {
-                    Notif.Avertir($"Hors connexion, la remise est limitée à {_seuilRemise:0.##} % (validation du gérant impossible). Réduisez la remise ou attendez le retour du réseau.", "Hors connexion");
+                    Notif.Avertir(Langue.T("Hors connexion, la remise est limitée à {0:0.##} % (validation du gérant impossible). Réduisez la remise ou attendez le retour du réseau.", _seuilRemise), "Hors connexion");
                     return;
                 }
                 if (paiementsRetenus.Any(p => p.Mode is ModePaiementPos.Credit or ModePaiementPos.Points))

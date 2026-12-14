@@ -24,7 +24,7 @@
     <div class="input-group input-group-lg shadow-sm">
         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
         <input type="text" class="form-control border-start-0" autocomplete="off"
-               placeholder="Que voulez-vous faire ? (caisse, facture…)"
+               placeholder="@T["Que voulez-vous faire ? (caisse, facture…)"]"
                @bind="_recherche" @bind:event="oninput" @onkeydown="SurTouche" />
     </div>
 
@@ -34,13 +34,13 @@
         <div class="list-group position-absolute w-100 shadow-lg mt-1 rounded-3 overflow-hidden" style="z-index: 30;">
             @if (!resultats.Any())
             {
-                <div class="list-group-item text-muted small">Aucun résultat pour « @_recherche ».</div>
+                <div class="list-group-item text-muted small">@T["Aucun résultat pour « {0} ».", _recherche]</div>
             }
             @foreach (var d in resultats)
             {
                 <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2" @onclick="() => Aller(d.Url)">
                     <i class="bi @d.Icone fs-5 text-muted"></i>
-                    <span class="flex-grow-1">@d.Libelle</span>
+                    <span class="flex-grow-1">@T[d.Libelle]</span>
                     <span class="badge bg-light text-secondary border fw-normal">@NomModule(d.Module)</span>
                 </button>
             }
@@ -54,10 +54,10 @@
     <div class="card border-0 shadow-sm rounded-4 mb-4 bg-success bg-opacity-10">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
             <div>
-                <div class="small text-muted">Reprendre où vous en étiez</div>
+                <div class="small text-muted">@T["Reprendre où vous en étiez"]</div>
                 <div class="fw-bold"><i class="bi @_reprise.Icone me-2 text-success"></i>@_reprise.Libelle <span class="text-muted fw-normal">· @NomModule(_reprise.Module)</span></div>
             </div>
-            <button class="btn btn-success fw-bold" @onclick="() => Aller(_reprise.Url)">Reprendre <i class="bi bi-arrow-right ms-1"></i></button>
+            <button class="btn btn-success fw-bold" @onclick="() => Aller(_reprise.Url)">@T["Reprendre"] <i class="bi bi-arrow-right ms-1"></i></button>
         </div>
     </div>
 }
@@ -92,8 +92,8 @@
                                 <div class="d-flex align-items-start gap-3 mb-3">
                                     <span class="carte-icone @c.Fond"><i class="bi @c.Icone fs-3"></i></span>
                                     <div>
-                                        <h5 class="fw-bold mb-0">@c.Titre</h5>
-                                        <div class="text-muted small">@c.Description</div>
+                                        <h5 class="fw-bold mb-0">@T[c.Titre]</h5>
+                                        <div class="text-muted small">@T[c.Description]</div>
                                     </div>
                                 </div>
 
@@ -102,7 +102,7 @@
                                     <div class="d-flex flex-wrap gap-2 mb-3">
                                         @foreach (var chip in c.Chips)
                                         {
-                                            <span class="badge rounded-pill fw-normal px-3 py-2 @chip.Classe">@chip.Texte</span>
+                                            <span class="badge rounded-pill fw-normal px-3 py-2 @chip.Classe">@T[chip.Texte]</span>
                                         }
                                     </div>
                                 }
@@ -111,7 +111,7 @@
                                     @foreach (var a in c.Actions)
                                     {
                                         <button class="btn btn-sm @(a.Principal ? c.Bouton : "btn-outline-secondary")" @onclick="() => Aller(a.Url)">
-                                            <i class="bi @a.Icone me-1"></i>@a.Label
+                                            <i class="bi @a.Icone me-1"></i>@T[a.Label]
                                         </button>
                                     }
                                 </div>
@@ -133,7 +133,7 @@
     <div class="col-xl-4">
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-header bg-transparent border-0 pt-3 pb-0">
-                <h6 class="fw-bold mb-0"><i class="bi bi-bell me-2"></i>À traiter</h6>
+                <h6 class="fw-bold mb-0"><i class="bi bi-bell me-2"></i>@T["À traiter"]</h6>
             </div>
             <div class="card-body">
                 @if (_chargement)
@@ -159,11 +159,11 @@
                         <div class="d-flex gap-3 py-3 border-bottom alerte-ligne">
                             <i class="bi @a.Icone fs-4 @ClasseNiveau(a.Niveau)"></i>
                             <div class="flex-grow-1">
-                                <div class="fw-bold small">@a.Titre</div>
-                                <div class="text-muted small">@a.Detail</div>
+                                <div class="fw-bold small">@T[a.Titre]</div>
+                                <div class="text-muted small">@T[a.Detail]</div>
                                 @if (!string.IsNullOrEmpty(a.CtaUrl))
                                 {
-                                    <button class="btn btn-sm btn-link p-0 mt-1 fw-bold text-decoration-none" @onclick="() => Aller(a.CtaUrl)">@a.CtaLibelle <i class="bi bi-arrow-right"></i></button>
+                                    <button class="btn btn-sm btn-link p-0 mt-1 fw-bold text-decoration-none" @onclick="() => Aller(a.CtaUrl)">@T[a.CtaLibelle] <i class="bi bi-arrow-right"></i></button>
                                 }
                             </div>
                         </div>
@@ -301,7 +301,7 @@
             d.Add(new("COMPTA", "Factures", "/factures", "bi-file-earmark-text", "facture facturation client fournisseur"));
             d.Add(new("COMPTA", "Tiers (clients et fournisseurs)", "/referentiel/tiers", "bi-people-fill", "tiers client fournisseur"));
             d.Add(new("COMPTA", "Balance", "/balance", "bi-journal-check", "balance comptes états"));
-            d.Add(new("COMPTA", "Grand livre", "/grand-livre", "bi-journal-text", "grand livre comptes mouvements"));
+            d.Add(new("COMPTA", "Grand Livre", "/grand-livre", "bi-journal-text", "grand livre comptes mouvements"));
             d.Add(new("COMPTA", "États financiers SYSCOHADA", "/comptabilite/etats-financiers", "bi-file-earmark-bar-graph", "états financiers bilan compte de résultat flux trésorerie tft liasse syscohada dsf"));
             d.Add(new("COMPTA", "Immobilisations et amortissements", "/comptabilite/immobilisations", "bi-building-gear", "immobilisations amortissements dotations registre biens matériel véhicule"));
             d.Add(new("COMPTA", "Lettrage et balance âgée", "/comptabilite/lettrage", "bi-link-45deg", "lettrage impayés balance âgée clients fournisseurs relances"));
@@ -323,7 +323,7 @@
         if (_peutCommerce)
         {
             d.Add(new("COMMERCE", "Ouvrir la caisse", "/commerce/caisse", "bi-receipt", "vendre vente encaisser ticket pos caisse"));
-            d.Add(new("COMMERCE", "Clients & fidélité", "/commerce/clients", "bi-people", "client fidélité points crédit créance"));
+            d.Add(new("COMMERCE", "Clients & Fidélité", "/commerce/clients", "bi-people", "client fidélité points crédit créance"));
             d.Add(new("COMMERCE", "Commandes", "/commerce/commandes", "bi-bag-check", "commande réserver réservation mettre de côté client plus tard"));
             d.Add(new("COMMERCE", "Livraisons", "/commerce/livraisons", "bi-bicycle", "livraison livreur coursier domicile versement rapporter"));
             d.Add(new("COMMERCE", "Articles & services", "/commerce/produits", "bi-box-seam", "produit article service catalogue prix code-barres"));
@@ -431,9 +431,9 @@
                 if (_tb.SessionOuverte) puces.Add(new("Caisse ouverte", "bg-success bg-opacity-10 text-success"));
                 else if (_tb.NbPointsDeVente > 0) puces.Add(new("Caisse fermée", "bg-secondary bg-opacity-10 text-secondary"));
 
-                puces.Add(new($"{_tb.NbVentesJour} vente(s) aujourd'hui · {_tb.ChiffreAffairesJour:N0} {_devise}", "bg-light text-dark border"));
-                puces.Add(new($"{_tb.NbArticles} article(s)", "bg-light text-dark border"));
-                puces.Add(new($"{_tb.NbClients} client(s)", "bg-light text-dark border"));
+                puces.Add(new(Langue.T("{0} vente(s) aujourd'hui · {1:N0} {2}", _tb.NbVentesJour, _tb.ChiffreAffairesJour, _devise), "bg-light text-dark border"));
+                puces.Add(new(Langue.T("{0} article(s)", _tb.NbArticles), "bg-light text-dark border"));
+                puces.Add(new(Langue.T("{0} client(s)", _tb.NbClients), "bg-light text-dark border"));
             }
             else if (_tbIndisponible)
             {
@@ -496,23 +496,23 @@
             var t = _tb;
 
             if (t.LotsPerimes > 0)
-                alertes.Add(new("danger", "bi-exclamation-octagon-fill", $"{t.LotsPerimes} lot(s) périmé(s) en stock",
+                alertes.Add(new("danger", "bi-exclamation-octagon-fill", Langue.T("{0} lot(s) périmé(s) en stock", t.LotsPerimes),
                     "Ne les vendez plus : retirez-les du stock.", "Voir les lots", "/commerce/stocks"));
 
             if (t.LotsProchesPeremption > 0)
-                alertes.Add(new("warning", "bi-hourglass-split", $"{t.LotsProchesPeremption} lot(s) expirent dans 30 jours",
+                alertes.Add(new("warning", "bi-hourglass-split", Langue.T("{0} lot(s) expirent dans 30 jours", t.LotsProchesPeremption),
                     "Écoulez-les en priorité (promotion, vente rapide).", "Voir les lots", "/commerce/stocks"));
 
             if (t.ArticlesSousSeuil > 0)
-                alertes.Add(new("warning", "bi-graph-down-arrow", $"{t.ArticlesSousSeuil} article(s) sous le seuil de réapprovisionnement",
+                alertes.Add(new("warning", "bi-graph-down-arrow", Langue.T("{0} article(s) sous le seuil de réapprovisionnement", t.ArticlesSousSeuil),
                     "Pensez à recommander avant la rupture.", "Voir le stock", "/commerce/produits"));
 
             if (!t.ActiviteConfiguree)
                 alertes.Add(new("info", "bi-magic", "Configurez votre activité",
                     _peutAdmin
-                        ? "Choisissez un modèle (alimentation, mode, services...) : catégories et champs adaptés à votre métier en 1 minute."
-                        : "Demandez à l'administrateur de choisir l'activité de l'entreprise pour adapter les écrans.",
-                    _peutAdmin ? "Configurer" : null, _peutAdmin ? "/commerce/parametres" : null));
+                        ? Langue.T("Choisissez un modèle (alimentation, mode, services...) : catégories et champs adaptés à votre métier en 1 minute.")
+                        : Langue.T("Demandez à l'administrateur de choisir l'activité de l'entreprise pour adapter les écrans."),
+                    _peutAdmin ? Langue.T("Configurer") : null, _peutAdmin ? "/commerce/parametres" : null));
 
             if (t.NbPointsDeVente == 0)
                 alertes.Add(new("info", "bi-shop", "Aucun point de vente",
@@ -530,7 +530,7 @@
                     "Ouvrez une session pour commencer à vendre.", "Ouvrir la caisse", "/commerce/caisse"));
 
             if (t.CreancesClients > 0)
-                alertes.Add(new("info", "bi-journal-text", $"{t.NbClientsEnCredit} client(s) vous doivent {t.CreancesClients:N0} {_devise}",
+                alertes.Add(new("info", "bi-journal-text", Langue.T("{0} client(s) vous doivent {1:N0} {2}", t.NbClientsEnCredit, t.CreancesClients, _devise),
                     "Ventes à crédit en attente de règlement.", "Voir les clients", "/commerce/clients"));
         }
 
@@ -557,7 +557,7 @@
         return _destinations
             .Where(d =>
             {
-                var cible = Normaliser($"{d.Libelle} {d.Mots} {NomModule(d.Module)}");
+                var cible = Normaliser($"{d.Libelle} {Langue.T(d.Libelle)} {d.Mots} {NomModule(d.Module)} {Langue.T(NomModule(d.Module))}");
                 return mots.All(m => cible.Contains(m));
             })
             .Take(8);
@@ -599,11 +599,11 @@
 
     private static string NomModule(string code) => code switch
     {
-        "COMPTA" => "Finance & Compta",
-        "COMMERCE" => "Commerce & Ventes",
-        "VENTES" => "Ventes & Devis",
-        "ADMIN" => "Administration",
-        "DEPENSES" => "Dépenses & Budgets",
+        "COMPTA" => Langue.T("Finance & Compta"),
+        "COMMERCE" => Langue.T("Commerce & Ventes"),
+        "VENTES" => Langue.T("Ventes & Devis"),
+        "ADMIN" => Langue.T("Administration"),
+        "DEPENSES" => Langue.T("Dépenses & Budgets"),
         _ => code
     };
 
@@ -611,10 +611,10 @@
 
     private static string Salutation() => DateTime.Now.Hour switch
     {
-        < 5 => "Bonsoir",
-        < 12 => "Bonjour",
-        < 18 => "Bon après-midi",
-        _ => "Bonsoir"
+        < 5 => Langue.T("Bonsoir"),
+        < 12 => Langue.T("Bonjour"),
+        < 18 => Langue.T("Bon après-midi"),
+        _ => Langue.T("Bonsoir")
     };
 
     private static string DateDuJour()
@@ -622,6 +622,7 @@
         string[] jours = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
         string[] mois = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre" };
         var maintenant = DateTime.Now;
+        if (Langue.EstAnglais) return DateTime.Now.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
         return $"{jours[(int)maintenant.DayOfWeek]} {maintenant.Day} {mois[maintenant.Month - 1]} {maintenant.Year}";
     }
 

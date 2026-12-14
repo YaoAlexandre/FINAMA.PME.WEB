@@ -7,8 +7,8 @@
 <div class="page-wrapper">
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="page-title"><i class="bi bi-book-half me-2"></i>Journal des Écritures</h2>
-            <p class="page-subtitle text-muted">Gestion et suivi des flux comptables</p>
+            <h2 class="page-title"><i class="bi bi-book-half me-2"></i>@T["Journal des Écritures"]</h2>
+            <p class="page-subtitle text-muted">@T["Gestion et suivi des flux comptables"]</p>
         </div>
         <div class="d-flex gap-2">
             <BoutonExportExcel Url="@($"api/exports/journal?journal={_filtre.Journal}&inclureBrouillons={(_filtre.Statut == "Brouillon" || string.IsNullOrEmpty(_filtre.Statut)).ToString().ToLower()}")"
@@ -23,20 +23,20 @@
         <div class="card-header bg-transparent border-0 pt-3 pb-0 px-3">
             <div class="row g-2 align-items-center">
                 <div class="col-6 col-md-3 col-lg-2">
-                    <select class="form-select form-select-sm" value="@(_filtre.Journal ?? "")" @onchange="ChangerJournal" aria-label="Filtrer par journal">
-                        <option value="">Tous les journaux</option>
-                        <option value="OD">OD - Divers</option>
-                        <option value="BQ">BQ - Banque</option>
-                        <option value="AC">AC - Achats</option>
-                        <option value="VT">VT - Ventes</option>
+                    <select class="form-select form-select-sm" value="@(_filtre.Journal ?? "")" @onchange="ChangerJournal" aria-label="@T["Filtrer par journal"]">
+                        <option value="">@T["Tous les journaux"]</option>
+                        <option value="OD">@T["OD - Divers"]</option>
+                        <option value="BQ">@T["BQ - Banque"]</option>
+                        <option value="AC">@T["AC - Achats"]</option>
+                        <option value="VT">@T["VT - Ventes"]</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-3 col-lg-2">
-                    <select class="form-select form-select-sm" value="@(_filtre.Statut ?? "")" @onchange="ChangerStatut" aria-label="Filtrer par statut">
-                        <option value="">Tous les statuts</option>
-                        <option value="Brouillon">Brouillons</option>
-                        <option value="Validee">Validées</option>
-                        <option value="Cloturee">Clôturées</option>
+                    <select class="form-select form-select-sm" value="@(_filtre.Statut ?? "")" @onchange="ChangerStatut" aria-label="@T["Filtrer par statut"]">
+                        <option value="">@T["Tous les statuts"]</option>
+                        <option value="Brouillon">@T["Brouillons"]</option>
+                        <option value="Validee">@T["Validées"]</option>
+                        <option value="Cloturee">@T["Clôturées"]</option>
                     </select>
                 </div>
                 @if (FiltreActif)
@@ -60,14 +60,14 @@
                 <table class="table table-hover align-middle mb-0 mt-2">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4"><i class="bi bi-calendar3 me-2"></i>Date</th>
-                            <th><i class="bi bi-hash me-2"></i>Référence</th>
-                            <th><i class="bi bi-journal-bookmark me-2"></i>Journal</th>
-                            <th><i class="bi bi-chat-left-text me-2"></i>Libellé</th>
-                            <th class="text-end"><i class="bi bi-dash-circle me-2"></i>Débit</th>
-                            <th class="text-end"><i class="bi bi-plus-circle me-2"></i>Crédit</th>
-                            <th class="text-center">Statut</th>
-                            <th class="text-end pe-4">Actions</th>
+                            <th class="ps-4"><i class="bi bi-calendar3 me-2"></i>@T["Date"]</th>
+                            <th><i class="bi bi-hash me-2"></i>@T["Référence"]</th>
+                            <th><i class="bi bi-journal-bookmark me-2"></i>@T["Journal"]</th>
+                            <th><i class="bi bi-chat-left-text me-2"></i>@T["Libellé"]</th>
+                            <th class="text-end"><i class="bi bi-dash-circle me-2"></i>@T["Débit"]</th>
+                            <th class="text-end"><i class="bi bi-plus-circle me-2"></i>@T["Crédit"]</th>
+                            <th class="text-center">@T["Statut"]</th>
+                            <th class="text-end pe-4">@T["Actions"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -76,7 +76,7 @@
                             <tr>
                                 <td colspan="8" class="text-center py-5">
                                     <div class="spinner-border text-primary" role="status"></div>
-                                    <div class="mt-2 text-muted">Récupération des données...</div>
+                                    <div class="mt-2 text-muted">@T["Récupération des données..."]</div>
                                 </td>
                             </tr>
                         }
@@ -85,7 +85,7 @@
                             <tr>
                                 <td colspan="8" class="text-center py-5 text-muted">
                                     <i class="bi bi-folder-x fs-2 d-block mb-2"></i>
-                                    @(FiltreActif ? "Aucune écriture ne correspond à ces filtres." : "Aucune écriture comptable trouvée pour cet exercice.")
+                                    @(FiltreActif ? Langue.T("Aucune écriture ne correspond à ces filtres.") : Langue.T("Aucune écriture comptable trouvée pour cet exercice."))
                                 </td>
                             </tr>
                         }
@@ -107,31 +107,31 @@
                                     <td class="text-center">
                                         @if (ecriture.Statut == "Brouillon")
                                         {
-                                            <span class="badge rounded-pill bg-warning text-dark px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>Brouillon</span>
+                                            <span class="badge rounded-pill bg-warning text-dark px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>@T["Brouillon"]</span>
                                         }
                                         else if (ecriture.Statut == "Cloturee")
                                         {
-                                            <span class="badge rounded-pill bg-secondary px-2 py-1"><i class="bi bi-lock-fill me-1"></i>Clôturée</span>
+                                            <span class="badge rounded-pill bg-secondary px-2 py-1"><i class="bi bi-lock-fill me-1"></i>@T["Clôturée"]</span>
                                         }
                                         else
                                         {
-                                            <span class="badge rounded-pill bg-success px-2 py-1"><i class="bi bi-check-all me-1"></i>Validée</span>
+                                            <span class="badge rounded-pill bg-success px-2 py-1"><i class="bi bi-check-all me-1"></i>@T["Validée"]</span>
                                         }
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="btn-group d-inline-flex gap-1">
-                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => Consulter(ecriture.Id)" title="Consulter">
+                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => Consulter(ecriture.Id)" title="@T["Consulter"]">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
                                             @if (ecriture.Statut == "Brouillon")
                                             {
-                                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Modifier(ecriture.Id)" title="Modifier le brouillon">
+                                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Modifier(ecriture.Id)" title="@T["Modifier le brouillon"]">
                                                     <i class="bi bi-pencil-fill"></i>
                                                 </button>
-                                                <button class="btn btn-sm btn-outline-success" @onclick="() => DemanderValidation(ecriture)" title="Valider définitivement">
+                                                <button class="btn btn-sm btn-outline-success" @onclick="() => DemanderValidation(ecriture)" title="@T["Valider définitivement"]">
                                                     <i class="bi bi-shield-check"></i>
                                                 </button>
-                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DemanderSuppression(ecriture)" title="Supprimer">
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DemanderSuppression(ecriture)" title="@T["Supprimer"]">
                                                     <i class="bi bi-trash3"></i>
                                                 </button>
                                             }
@@ -149,7 +149,7 @@
         {
             <div class="card-footer bg-transparent border-top py-3 px-3">
                 <Pagination Page="_ecritures.Page" PageSize="_ecritures.PageSize" TotalItems="_ecritures.TotalItems"
-                            Unite="écritures" OnPageChange="AllerPage" OnPageSizeChange="ChangerTaille" />
+                            Unite="@Langue.TMin("Écritures")" OnPageChange="AllerPage" OnPageSizeChange="ChangerTaille" />
             </div>
         }
     </div>
@@ -171,15 +171,15 @@
                             <i class="bi bi-exclamation-triangle text-danger display-4"></i>
                         }
                     </div>
-                    <h5 class="fw-bold mb-2">@_modalTitre</h5>
-                    <p class="text-muted mb-4">@_modalMessage</p>
+                    <h5 class="fw-bold mb-2">@Langue.T(_modalTitre)</h5>
+                    <p class="text-muted mb-4">@Langue.T(_modalMessage)</p>
                     <div class="d-flex justify-content-center gap-2">
-                        <button type="button" class="btn btn-light px-4 fw-semibold border" @onclick="FermerModal" disabled="@_actionEnCours">Annuler</button>
+                        <button type="button" class="btn btn-light px-4 fw-semibold border" @onclick="FermerModal" disabled="@_actionEnCours">@T["Annuler"]</button>
                         <button type="button" class="btn @(_actionType == ActionModal.Validation ? "btn-success" : "btn-danger") px-4"
                                 @onclick="ExecuterAction" disabled="@_actionEnCours">
                             @if (_actionEnCours) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                             else { <i class="bi @(_actionType == ActionModal.Validation ? "bi-check2-circle" : "bi-trash3") me-1"></i> }
-                            @(_actionType == ActionModal.Validation ? "Confirmer la validation" : "Confirmer la suppression")
+                            @(_actionType == ActionModal.Validation ? Langue.T("Confirmer la validation") : Langue.T("Confirmer la suppression"))
                         </button>
                     </div>
                 </div>
@@ -271,7 +271,7 @@
         _ecritureCible = ecriture;
         _actionType = ActionModal.Validation;
         _modalTitre = "Validation définitive";
-        _modalMessage = $"Voulez-vous valider définitivement l'écriture {ecriture.Reference} ? Cette action verrouille les lignes comptables au Grand Livre.";
+        _modalMessage = Langue.T("Voulez-vous valider définitivement l'écriture {0} ? Cette action verrouille les lignes comptables au Grand Livre.", ecriture.Reference);
         _afficherModal = true;
     }
 
@@ -280,7 +280,7 @@
         _ecritureCible = ecriture;
         _actionType = ActionModal.Suppression;
         _modalTitre = "Suppression du brouillon";
-        _modalMessage = $"Cette action est irréversible. Supprimer définitivement le brouillon {ecriture.Reference} ?";
+        _modalMessage = Langue.T("Cette action est irréversible. Supprimer définitivement le brouillon {0} ?", ecriture.Reference);
         _afficherModal = true;
     }
 
@@ -307,8 +307,8 @@
             if (succes)
             {
                 Notif.Succes(
-                    validation ? $"L'écriture {cible.Reference} est validée et verrouillée." : $"Le brouillon {cible.Reference} a été supprimé.",
-                    validation ? "Écriture validée" : "Brouillon supprimé");
+                    validation ? Langue.T("L'écriture {0} est validée et verrouillée.", cible.Reference) : Langue.T("Le brouillon {0} a été supprimé.", cible.Reference),
+                    validation ? Langue.T("Écriture validée") : Langue.T("Brouillon supprimé"));
                 _afficherModal = false;
                 _ecritureCible = null;
                 await ChargerDonnees();
@@ -316,8 +316,8 @@
             else
             {
                 Notif.Erreur(validation
-                    ? $"{cible.Reference} n'a pas pu être validée. Vérifiez qu'elle est équilibrée et que l'exercice est ouvert."
-                    : $"{cible.Reference} n'a pas pu être supprimée. Elle est peut-être déjà validée : actualisez la liste.");
+                    ? Langue.T("{0} n'a pas pu être validée. Vérifiez qu'elle est équilibrée et que l'exercice est ouvert.", cible.Reference)
+                    : Langue.T("{0} n'a pas pu être supprimée. Elle est peut-être déjà validée : actualisez la liste.", cible.Reference));
             }
         }
         catch (Exception)

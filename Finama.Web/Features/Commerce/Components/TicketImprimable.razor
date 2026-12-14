@@ -9,38 +9,38 @@
         {
             <img src="@Recu.Logo" class="t-logo" alt="" />
         }
-        <div class="t-titre">@(string.IsNullOrWhiteSpace(Recu.Entreprise) ? "Finama" : Recu.Entreprise)</div>
+        <div class="t-titre">@(string.IsNullOrWhiteSpace(Recu.Entreprise) ? Langue.T("Finama") : Recu.Entreprise)</div>
         <div>@Recu.Magasin</div>
         @if (!string.IsNullOrWhiteSpace(Recu.MagasinAdresse)) { <div>@Recu.MagasinAdresse</div> }
-        @if (!string.IsNullOrWhiteSpace(Recu.MagasinTelephone)) { <div>Tél : @Recu.MagasinTelephone</div> }
+        @if (!string.IsNullOrWhiteSpace(Recu.MagasinTelephone)) { <div>@T["Tél : {0}", Recu.MagasinTelephone]</div> }
         @foreach (var ligne in Lignes(R.Entete)) { <div>@ligne</div> }
     </div>
 
     <div class="t-sep"></div>
-    <div class="t-ligne"><span>Ticket</span><span>@Recu.Ticket.NumeroTicket</span></div>
-    <div class="t-ligne"><span>Date</span><span>@Recu.Ticket.DateVente.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
-    <div class="t-ligne"><span>Caisse</span><span>@Recu.Caisse</span></div>
+    <div class="t-ligne"><span>@T["Ticket"]</span><span>@Recu.Ticket.NumeroTicket</span></div>
+    <div class="t-ligne"><span>@T["Date"]</span><span>@Recu.Ticket.DateVente.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
+    <div class="t-ligne"><span>@T["Caisse"]</span><span>@Recu.Caisse</span></div>
     @if (!string.IsNullOrWhiteSpace(Recu.ClientNom))
     {
         @* Bloc CLIENT : la personne qui achète *@
         <div class="t-sep"></div>
-        <div class="t-gras">CLIENT</div>
-        <div class="t-ligne"><span>Nom</span><span>@Recu.ClientNom</span></div>
+        <div class="t-gras">@Langue.T("Client").ToUpper()</div>
+        <div class="t-ligne"><span>@T["Nom"]</span><span>@Recu.ClientNom</span></div>
         @foreach (var detail in Recu.ClientDetails) { <div class="t-droite">@detail</div> }
     }
     @if (!string.IsNullOrWhiteSpace(Recu.Livreur) || !string.IsNullOrWhiteSpace(Recu.LieuLivraison) || Recu.FraisLivraison > 0)
     {
         @* Bloc LIVRAISON : le livreur qui apporte la commande, distinct du client *@
-        var aEncaisser = Recu.Paiements.Where(p => p.Libelle == "Payé au livreur").Sum(p => p.Montant);
+        var aEncaisser = Recu.Paiements.Where(p => (p.Libelle == "Payé au livreur" || p.Libelle == Langue.T("Payé au livreur"))).Sum(p => p.Montant);
         <div class="t-sep"></div>
-        <div class="t-gras">LIVRAISON</div>
-        @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>Livreur</span><span>@Recu.Livreur</span></div> }
-        @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>Adresse</span><span>@Recu.LieuLivraison</span></div> }
-        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>À encaisser par le livreur</span><span>@((aEncaisser + FraisAvecLivreur).ToString("N0"))</span></div> }
+        <div class="t-gras">@Langue.T("Livraison").ToUpper()</div>
+        @if (!string.IsNullOrWhiteSpace(Recu.Livreur)) { <div class="t-ligne"><span>@T["Livreur"]</span><span>@Recu.Livreur</span></div> }
+        @if (!string.IsNullOrWhiteSpace(Recu.LieuLivraison)) { <div class="t-ligne"><span>@T["Adresse"]</span><span>@Recu.LieuLivraison</span></div> }
+        @if (aEncaisser > 0) { <div class="t-ligne t-gras"><span>@T["À encaisser par le livreur"]</span><span>@((aEncaisser + FraisAvecLivreur).ToString("N0"))</span></div> }
     }
-    @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">Note : @Recu.Note</div> }
+    @if (!string.IsNullOrWhiteSpace(Recu.Note)) { <div class="t-note">@T["Note : {0}", Recu.Note]</div> }
     @if (Recu.Reimpression) { <div class="t-centre t-gras">*** DUPLICATA ***</div> }
-    @if (Recu.EstHorsLigne) { <div class="t-centre t-gras">TICKET PROVISOIRE (hors connexion)</div> }
+    @if (Recu.EstHorsLigne) { <div class="t-centre t-gras">@T["TICKET PROVISOIRE (hors connexion)"]</div> }
 
     <div class="t-sep"></div>
     @foreach (var l in Recu.Lignes)
@@ -52,23 +52,23 @@
         </div>
         @if (l.RemisePourcent > 0 || l.RemiseFixe > 0)
         {
-            <div class="t-ligne"><span>&nbsp;&nbsp;Remise@(l.RemiseFixe > 0 ? "" : $" {l.RemisePourcent:0.##} %")</span><span>-@((Math.Round(l.PrixUnitaire * l.Quantite, 2) - l.Total).ToString("N0"))</span></div>
+            <div class="t-ligne"><span>&nbsp;&nbsp;@T["Remise"]@(l.RemiseFixe > 0 ? "" : $" {l.RemisePourcent:0.##} %")</span><span>-@((Math.Round(l.PrixUnitaire * l.Quantite, 2) - l.Total).ToString("N0"))</span></div>
         }
     }
 
     <div class="t-sep"></div>
     @if (Recu.Ticket.TotalRemise > 0)
     {
-        <div class="t-ligne"><span>Remise</span><span>-@Recu.Ticket.TotalRemise.ToString("N0")</span></div>
+        <div class="t-ligne"><span>@T["Remise"]</span><span>-@Recu.Ticket.TotalRemise.ToString("N0")</span></div>
     }
-    <div class="t-ligne"><span>Total HT</span><span>@Recu.Ticket.TotalHT.ToString("N0")</span></div>
-    <div class="t-ligne"><span>TVA</span><span>@Recu.Ticket.TotalTVA.ToString("N0")</span></div>
-    <div class="t-ligne t-total"><span>TOTAL TTC</span><span>@Recu.Ticket.TotalTTC.ToString("N0") @Devise.Symbole</span></div>
+    <div class="t-ligne"><span>@T["Total HT"]</span><span>@Recu.Ticket.TotalHT.ToString("N0")</span></div>
+    <div class="t-ligne"><span>@T["TVA"]</span><span>@Recu.Ticket.TotalTVA.ToString("N0")</span></div>
+    <div class="t-ligne t-total"><span>@Langue.T("Total TTC").ToUpper()</span><span>@Recu.Ticket.TotalTTC.ToString("N0") @Devise.Symbole</span></div>
     @if (FraisAvecLivreur > 0)
     {
         @* Frais encaissés par le livreur : ajoutés au total pour que le client voie ce qu'il paie vraiment *@
-        <div class="t-ligne"><span>Frais de livraison</span><span>@FraisAvecLivreur.ToString("N0")</span></div>
-        <div class="t-ligne t-total"><span>TOTAL À PAYER</span><span>@((Recu.Ticket.TotalTTC + FraisAvecLivreur).ToString("N0")) @Devise.Symbole</span></div>
+        <div class="t-ligne"><span>@T["Frais de livraison"]</span><span>@FraisAvecLivreur.ToString("N0")</span></div>
+        <div class="t-ligne t-total"><span>@T["TOTAL À PAYER"]</span><span>@((Recu.Ticket.TotalTTC + FraisAvecLivreur).ToString("N0")) @Devise.Symbole</span></div>
     }
 
     <div class="t-sep"></div>
@@ -77,12 +77,12 @@
     {
         // Le client paie au livreur les articles + ses frais : les frais s'ajoutent à la première ligne « Payé au livreur »
         var montant = p.Montant;
-        if (p.Libelle == "Payé au livreur" && fraisAAjouter > 0) { montant += fraisAAjouter; fraisAAjouter = 0; }
+        if ((p.Libelle == "Payé au livreur" || p.Libelle == Langue.T("Payé au livreur")) && fraisAAjouter > 0) { montant += fraisAAjouter; fraisAAjouter = 0; }
         <div class="t-ligne"><span>@p.Libelle@(string.IsNullOrWhiteSpace(p.Reference) ? "" : $" ({p.Reference})")</span><span>@montant.ToString("N0")</span></div>
     }
     @if (Recu.Ticket.RenduMonnaie > 0)
     {
-        <div class="t-ligne t-gras"><span>Rendu</span><span>@Recu.Ticket.RenduMonnaie.ToString("N0")</span></div>
+        <div class="t-ligne t-gras"><span>@T["Rendu"]</span><span>@Recu.Ticket.RenduMonnaie.ToString("N0")</span></div>
     }
 
     <div class="t-sep"></div>
@@ -91,17 +91,17 @@
         @* Facture normalisée DGI (Bénin) : éléments de sécurité obligatoires, QR code DGI toujours imprimé *@
         @if (mecef.EstNormalisee)
         {
-            <div class="t-centre t-gras">FACTURE NORMALISÉE@(mecef.ModeTest ? " (TEST)" : "")</div>
-            @if (!string.IsNullOrWhiteSpace(mecef.Ifu)) { <div class="t-petit">IFU : @mecef.Ifu</div> }
-            <div class="t-petit t-gras">Code MECeF/DGI : @mecef.CodeMecef</div>
-            <div class="t-petit">MECeF NIM : @mecef.Nim</div>
-            <div class="t-petit">Compteurs : @mecef.Compteurs</div>
-            <div class="t-petit">Heure MECeF : @mecef.DateMecef</div>
+            <div class="t-centre t-gras">@T["FACTURE NORMALISÉE"]@(mecef.ModeTest ? Langue.T(" (TEST)") : "")</div>
+            @if (!string.IsNullOrWhiteSpace(mecef.Ifu)) { <div class="t-petit">@T["IFU : {0}", mecef.Ifu]</div> }
+            <div class="t-petit t-gras">@T["Code MECeF/DGI : {0}", mecef.CodeMecef]</div>
+            <div class="t-petit">@T["MECeF NIM : {0}", mecef.Nim]</div>
+            <div class="t-petit">@T["Compteurs : {0}", mecef.Compteurs]</div>
+            <div class="t-petit">@T["Heure MECeF : {0}", mecef.DateMecef]</div>
             @if (!string.IsNullOrEmpty(QrSvg)) { <div class="t-qr">@((MarkupString)QrSvg)</div> }
         }
         else
         {
-            <div class="t-centre t-petit">Facture normalisée en attente (DGI)</div>
+            <div class="t-centre t-petit">@T["Facture normalisée en attente (DGI)"]</div>
         }
         <div class="t-sep"></div>
     }
@@ -112,7 +112,7 @@
     @{ var pied = Lignes(R.Pied).ToList(); }
     @if (pied.Count == 0)
     {
-        <div class="t-centre t-gras">Merci de votre visite !</div>
+        <div class="t-centre t-gras">@T["Merci de votre visite !"]</div>
     }
     else
     {
@@ -120,7 +120,7 @@
     }
     @if (R.MentionFacture && Recu.Ticket.Emecef?.EstNormalisee != true)
     {
-        <div class="t-centre t-petit">Ce ticket ne tient pas lieu de facture.<br />Facture disponible sur demande.</div>
+        <div class="t-centre t-petit">@T["Ce ticket ne tient pas lieu de facture."]<br />@T["Facture disponible sur demande."]</div>
     }
 </div>
 

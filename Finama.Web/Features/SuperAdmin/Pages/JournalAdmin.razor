@@ -3,13 +3,13 @@
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
-<PageTitle>Journal des actions | Administration Finama</PageTitle>
+<PageTitle>@T["Journal des actions | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-3 px-2 px-md-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h3 class="mb-1 fw-bold text-dark">Journal des actions</h3>
-            <p class="text-muted small mb-0">Qui a fait quoi dans l'administration : approbations, abonnements, paiements, suppressions, messages...</p>
+            <h3 class="mb-1 fw-bold text-dark">@T["Journal des actions"]</h3>
+            <p class="text-muted small mb-0">@T["Qui a fait quoi dans l'administration : approbations, abonnements, paiements, suppressions, messages..."]</p>
         </div>
         <button class="btn btn-outline-primary btn-sm px-3 align-self-sm-center" @onclick="Charger" disabled="@chargement">
             <i class="bi bi-arrow-clockwise me-1 @(chargement ? "spin" : "")"></i> Actualiser
@@ -19,21 +19,21 @@
     <div class="card border-0 shadow-sm p-3 mb-3">
         <div class="row g-2 align-items-end">
             <div class="col-12 col-md-5">
-                <label class="form-label small fw-bold mb-1">Rechercher</label>
-                <input class="form-control form-control-sm" placeholder="Entreprise, action, e-mail..." @bind="recherche" @bind:event="oninput"
+                <label class="form-label small fw-bold mb-1">@T["Rechercher"]</label>
+                <input class="form-control form-control-sm" placeholder="@T["Entreprise, action, e-mail..."]" @bind="recherche" @bind:event="oninput"
                        @onkeyup="@(e => e.Key == "Enter" ? Charger() : Task.CompletedTask)" />
             </div>
             <div class="col-6 col-md-3">
-                <label class="form-label small fw-bold mb-1">Période</label>
+                <label class="form-label small fw-bold mb-1">@T["Période"]</label>
                 <select class="form-select form-select-sm" @bind="periode" @bind:after="Charger">
-                    <option value="7">7 derniers jours</option>
-                    <option value="30">30 derniers jours</option>
-                    <option value="90">3 derniers mois</option>
-                    <option value="0">Tout</option>
+                    <option value="7">@T["7 derniers jours"]</option>
+                    <option value="30">@T["30 derniers jours"]</option>
+                    <option value="90">@T["3 derniers mois"]</option>
+                    <option value="0">@T["Tout"]</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <button class="btn btn-sm btn-primary w-100" @onclick="Charger" disabled="@chargement"><i class="bi bi-search me-1"></i>Filtrer</button>
+                <button class="btn btn-sm btn-primary w-100" @onclick="Charger" disabled="@chargement"><i class="bi bi-search me-1"></i>@T["Filtrer"]</button>
             </div>
         </div>
     </div>
@@ -42,15 +42,15 @@
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-            <p class="text-muted mb-0">Chargement...</p>
+            <p class="text-muted mb-0">@T["Chargement..."]</p>
         </div>
     }
     else if (lignes.Count == 0)
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <i class="bi bi-clock-history fs-1 text-muted mb-2"></i>
-            <h5 class="fw-normal">Aucune action sur cette période</h5>
-            <p class="text-muted small mb-0">Les actions faites dans l'administration s'afficheront ici.</p>
+            <h5 class="fw-normal">@T["Aucune action sur cette période"]</h5>
+            <p class="text-muted small mb-0">@T["Les actions faites dans l'administration s'afficheront ici."]</p>
         </div>
     }
     else
@@ -84,7 +84,7 @@
             </div>
             @if (lignes.Count >= 300)
             {
-                <div class="card-footer bg-transparent small text-muted">Seules les 300 actions les plus récentes sont affichées : affinez la recherche ou la période.</div>
+                <div class="card-footer bg-transparent small text-muted">@T["Seules les 300 actions les plus récentes sont affichées : affinez la recherche ou la période."]</div>
             }
         </div>
     }
@@ -118,7 +118,7 @@
     {
         var aujourdhui = DateTime.Now.Date;
         if (jour == aujourdhui) return "Aujourd'hui";
-        if (jour == aujourdhui.AddDays(-1)) return "Hier";
+        if (jour == aujourdhui.AddDays(-1)) return Langue.T("Hier");
         return jour.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
     }
 

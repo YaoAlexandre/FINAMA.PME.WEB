@@ -9,7 +9,7 @@
 }
 else if (_donnees.Structures.Count == 0)
 {
-    <div class="alert alert-light border">Aucune structure à comparer.</div>
+    <div class="alert alert-light border">@T["Aucune structure à comparer."]</div>
 }
 else
 {
@@ -20,8 +20,8 @@ else
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <div class="fw-semibold">Ventes des 12 derniers mois</div>
-                    <div class="small text-muted">Total TTC des tickets validés, par mois et par structure.</div>
+                    <div class="fw-semibold">@T["Ventes des 12 derniers mois"]</div>
+                    <div class="small text-muted">@T["Total TTC des tickets validés, par mois et par structure."]</div>
                 </div>
                 <div class="d-flex gap-2">
                     @if (devises.Count > 1)
@@ -31,9 +31,9 @@ else
                         </select>
                     }
                     <select class="form-select form-select-sm" style="width:auto" @bind="_mesure">
-                        <option value="ventes">Ventes</option>
-                        <option value="marge">Marge</option>
-                        <option value="depenses">Dépenses payées</option>
+                        <option value="ventes">@T["Ventes"]</option>
+                        <option value="marge">@T["Marge"]</option>
+                        <option value="depenses">@T["Dépenses payées"]</option>
                     </select>
                 </div>
             </div>
@@ -47,7 +47,7 @@ else
                 double X(int i) => G + i * (L - G - 10) / 11.0;
                 double Y(decimal v) => H - B - (double)((v - min) / (max - min)) * (H - B - 10);
             }
-            <svg viewBox="0 0 @F(L) @F(H)" class="w-100" style="max-height:280px" role="img" aria-label="Évolution sur 12 mois">
+            <svg viewBox="0 0 @F(L) @F(H)" class="w-100" style="max-height:280px" role="img" aria-label="@T["Évolution sur 12 mois"]">
                 @for (var k = 0; k <= 4; k++)
                 {
                     var v = min + (max - min) * k / 4;
@@ -72,7 +72,7 @@ else
             <div class="d-flex flex-wrap gap-3 small mt-2">
                 @for (var si = 0; si < structures.Count; si++)
                 {
-                    <span><span class="d-inline-block rounded-circle me-1" style="width:10px;height:10px;background:@Couleur(si)"></span>@structures[si].Nom</span>
+                    <span><span class="d-inline-block rounded-circle me-1" style="width:10px;height:10px;background:@Couleur(si)"></span>@T["{0}[si].Nom", structures]</span>
                 }
             </div>
         </div>
@@ -83,7 +83,7 @@ else
             <div class="table-responsive">
                 <table class="table align-middle mb-0 small">
                     <thead class="text-muted">
-                        <tr><th class="ps-3">Structure (12 mois)</th><th class="text-end">Ventes</th><th class="text-end">Marge</th><th class="text-end">Taux de marge</th><th class="text-end">Dépenses payées</th><th class="text-end pe-3">Meilleur mois</th></tr>
+                        <tr><th class="ps-3">@T["Structure (12 mois)"]</th><th class="text-end">@T["Ventes"]</th><th class="text-end">@T["Marge"]</th><th class="text-end">@T["Taux de marge"]</th><th class="text-end">@T["Dépenses payées"]</th><th class="text-end pe-3">@T["Meilleur mois"]</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var s in structures.OrderByDescending(x => x.Mois.Sum(m => m.Ventes)))
@@ -115,8 +115,8 @@ else
                         <div class="fw-semibold mb-3">@s.Nom</div>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <div class="small text-muted mb-2">Meilleurs articles (12 mois)</div>
-                                @if (s.TopArticles.Count == 0) { <div class="small text-muted">Aucune vente.</div> }
+                                <div class="small text-muted mb-2">@T["Meilleurs articles (12 mois)"]</div>
+                                @if (s.TopArticles.Count == 0) { <div class="small text-muted">@T["Aucune vente."]</div> }
                                 @foreach (var a in s.TopArticles)
                                 {
                                     var part = s.TopArticles[0].Montant > 0 ? (int)(a.Montant * 100 / s.TopArticles[0].Montant) : 0;
@@ -127,8 +127,8 @@ else
                                 }
                             </div>
                             <div class="col-md-6">
-                                <div class="small text-muted mb-2">Dépenses par catégorie (12 mois)</div>
-                                @if (s.DepensesParCategorie.Count == 0) { <div class="small text-muted">Aucune dépense payée.</div> }
+                                <div class="small text-muted mb-2">@T["Dépenses par catégorie (12 mois)"]</div>
+                                @if (s.DepensesParCategorie.Count == 0) { <div class="small text-muted">@T["Aucune dépense payée."]</div> }
                                 @foreach (var d in s.DepensesParCategorie)
                                 {
                                     var part = s.DepensesParCategorie[0].Montant > 0 ? (int)(d.Montant * 100 / s.DepensesParCategorie[0].Montant) : 0;
@@ -169,7 +169,7 @@ else
 
     private decimal Valeur(MoisChiffres m) => _mesure switch { "marge" => m.Marge, "depenses" => m.Depenses, _ => m.Ventes };
     private static string Couleur(int i) => Couleurs[i % Couleurs.Length];
-    private static string NomMois(string aaaaMm) => int.TryParse(aaaaMm[5..], out var m) ? NomsMois[m - 1] : aaaaMm;
+    private static string NomMois(string aaaaMm) => int.TryParse(aaaaMm[5..], out var m) ? (Langue.EstAnglais ? System.Globalization.CultureInfo.GetCultureInfo("en-GB").DateTimeFormat.GetAbbreviatedMonthName(m) : NomsMois[m - 1]) : aaaaMm;
     private static string F(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
     // Étiquette d'axe SVG : la balise <text> est réservée par Razor dans un bloc de code

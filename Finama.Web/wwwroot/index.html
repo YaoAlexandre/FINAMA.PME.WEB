@@ -44,6 +44,8 @@
         };
         document.documentElement.setAttribute('data-theme', themeManager.getPreferredTheme());
         document.documentElement.setAttribute('data-bs-theme', themeManager.getPreferredTheme());
+        // Langue de l'interface choisie dans l'application (fr par défaut)
+        document.documentElement.lang = localStorage.getItem('finama_langue') === 'en' ? 'en' : 'fr';
     </script>
     <!-- ════════ ÉCRAN DE CHARGEMENT FINAMA — à coller dans <head> de wwwroot/index.html ════════ -->
     <style>
@@ -518,6 +520,15 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+
+    <script>
+        // Écran de chargement en anglais si c'est la langue choisie
+        if (document.documentElement.lang === 'en') {
+            const textes = ['Preparing your workspace…', 'Loading the till and stock…', 'Syncing the accounts…', 'Almost ready…'];
+            document.querySelectorAll('.fn-messages span').forEach((s, i) => { if (textes[i]) s.textContent = textes[i]; });
+            document.querySelector('.fn-load')?.setAttribute('aria-label', 'Loading Finama');
+        }
+    </script>
 
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
 

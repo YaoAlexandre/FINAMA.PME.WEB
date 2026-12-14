@@ -4,7 +4,7 @@
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-list-ul me-2"></i>Tickets de la session</h5>
+                <h5 class="modal-title fw-bold"><i class="bi bi-list-ul me-2"></i>@T["Tickets de la session"]</h5>
                 <button class="btn-close" @onclick="OnFermer"></button>
             </div>
             <div class="modal-body p-0">
@@ -14,12 +14,12 @@
                 }
                 else if (!Tickets.Any())
                 {
-                    <div class="text-center py-5 text-muted">Aucun ticket dans cette session.</div>
+                    <div class="text-center py-5 text-muted">@T["Aucun ticket dans cette session."]</div>
                 }
                 else
                 {
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="small text-uppercase text-muted"><tr><th class="ps-3">Ticket</th><th>Heure</th><th>Client</th><th class="text-end">Total</th><th class="text-end pe-3"></th></tr></thead>
+                        <thead class="small text-uppercase text-muted"><tr><th class="ps-3">@T["Ticket"]</th><th>@T["Heure"]</th><th>@T["Client"]</th><th class="text-end">@T["Total"]</th><th class="text-end pe-3"></th></tr></thead>
                         <tbody>
                             @foreach (var t in Tickets)
                             {
@@ -31,7 +31,7 @@
                                     <td class="text-end pe-3">
                                         @if (t.EstAnnule)
                                         {
-                                            <span class="badge bg-danger bg-opacity-10 text-danger" title="@t.MotifAnnulation">Annulé</span>
+                                            <span class="badge bg-danger bg-opacity-10 text-danger" title="@t.MotifAnnulation">@T["Annulé"]</span>
                                         }
                                         else
                                         {
@@ -39,7 +39,7 @@
                                             <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-1">
                                                 <BoutonRecu VenteId="t.Id" NumeroTicket="@t.NumeroTicket" DateVente="t.DateVente" Total="t.TotalTTC" />
                                                 <RetourArticles VenteId="t.Id" NumeroTicket="@t.NumeroTicket" />
-                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => OnAnnuler.InvokeAsync(t)">Annuler</button>
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => OnAnnuler.InvokeAsync(t)">@T["Annuler"]</button>
                                             </div>
                                         }
                                     </td>

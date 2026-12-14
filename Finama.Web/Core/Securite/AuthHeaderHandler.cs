@@ -154,6 +154,9 @@ public class AuthHeaderHandler : DelegatingHandler
     {
         request.Headers.Authorization = string.IsNullOrEmpty(token) ? null : new AuthenticationHeaderValue("Bearer", token);
         await AjouterDeviceAsync(request);
+        // Langue de l'interface : l'API s'en sert pour ses messages et ses éditions
+        request.Headers.AcceptLanguage.Clear();
+        request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(Langue.Code));
     }
 
     private async Task AjouterDeviceAsync(HttpRequestMessage request)

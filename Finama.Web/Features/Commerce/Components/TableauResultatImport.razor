@@ -4,7 +4,7 @@
 <div class="border rounded-3 overflow-auto" style="max-height: 50vh;">
     <table class="table table-sm align-middle mb-0 small">
         <thead class="table-light" style="position:sticky;top:0;">
-            <tr><th class="ps-3" style="min-width:60px;">Ligne</th><th>@(char.ToUpper(Element[0]) + Element[1..])</th><th style="width:130px;">Statut</th></tr>
+            <tr><th class="ps-3" style="min-width:60px;">@T["Ligne"]</th><th>@(char.ToUpper(T[Element].Value[0]) + T[Element].Value[1..])</th><th style="width:130px;">@T["Statut"]</th></tr>
         </thead>
         <tbody>
             @foreach (var l in Lignes.Take(1000))

@@ -12,10 +12,10 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bag-check text-success me-2"></i>Commandes</h3>
-        <p class="text-muted small mb-0">Articles réservés pour un client, vendus plus tard à la caisse</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-bag-check text-success me-2"></i>@T["Commandes"]</h3>
+        <p class="text-muted small mb-0">@T["Articles réservés pour un client, vendus plus tard à la caisse"]</p>
     </div>
-    <a href="/commerce/caisse" class="btn btn-success"><i class="bi bi-bag-plus me-1"></i>Nouvelle commande</a>
+    <a href="/commerce/caisse" class="btn btn-success"><i class="bi bi-bag-plus me-1"></i>@T["Nouvelle commande"]</a>
 </div>
 
 @if (!Modules.Actuels.AbonnementPayant)
@@ -23,7 +23,7 @@
     <div class="alert alert-info d-flex gap-2 align-items-start">
         <i class="bi bi-lock fs-5"></i>
         <div>
-            <strong>Fonction de l'abonnement payant.</strong>
+            <strong>@T["Fonction de l'abonnement payant."]</strong>
             Réservez des articles pour un client (ils ne sont plus vendus à quelqu'un d'autre), puis encaissez quand il revient ou quand le livreur part.
         </div>
     </div>
@@ -32,12 +32,12 @@
 <div class="card border-0 shadow-sm rounded-3 mb-3">
     <div class="card-body d-flex flex-wrap gap-2 align-items-center">
         <div class="btn-group btn-group-sm">
-            <button class="btn @(_statut == StatutCommande.EnAttente ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.EnAttente)">En attente</button>
-            <button class="btn @(_statut == StatutCommande.Vendue ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Vendue)">Vendues</button>
-            <button class="btn @(_statut == StatutCommande.Annulee ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Annulee)">Annulées</button>
-            <button class="btn @(_statut is null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">Toutes</button>
+            <button class="btn @(_statut == StatutCommande.EnAttente ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.EnAttente)">@T["En attente"]</button>
+            <button class="btn @(_statut == StatutCommande.Vendue ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Vendue)">@T["Vendues"]</button>
+            <button class="btn @(_statut == StatutCommande.Annulee ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(StatutCommande.Annulee)">@T["Annulées"]</button>
+            <button class="btn @(_statut is null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">@T["Toutes"]</button>
         </div>
-        <input class="form-control form-control-sm ms-auto" style="max-width: 260px;" placeholder="Client, numéro, article…" @bind="_recherche" @bind:event="oninput" />
+        <input class="form-control form-control-sm ms-auto" style="max-width: 260px;" placeholder="@T["Client, numéro, article…"]" @bind="_recherche" @bind:event="oninput" />
     </div>
 </div>
 
@@ -47,33 +47,33 @@
     var manque = _besoins.Count(b => b.AProduire > 0);
     <div class="card border-0 shadow-sm rounded-3 mb-3">
         <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center">
-            <span class="fw-bold"><i class="bi bi-clipboard-check text-primary me-2"></i>Pour servir les commandes</span>
+            <span class="fw-bold"><i class="bi bi-clipboard-check text-primary me-2"></i>@T["Pour servir les commandes"]</span>
             @if (manque > 0)
             {
-                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">@manque article(s) à produire</span>
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">@T["{0} article(s) à produire", manque]</span>
             }
             else
             {
-                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Stock suffisant</span>
+                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">@T["Stock suffisant"]</span>
             }
         </div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
-                        <th>Article</th>
-                        <th class="text-end">Aujourd'hui</th>
-                        <th class="text-end">Plus tard</th>
-                        <th class="text-end">En stock</th>
-                        <th class="text-end">À produire</th>
-                        <th class="d-none d-md-table-cell">Prochaine</th>
+                        <th>@T["Article"]</th>
+                        <th class="text-end">@T["Aujourd'hui"]</th>
+                        <th class="text-end">@T["Plus tard"]</th>
+                        <th class="text-end">@T["En stock"]</th>
+                        <th class="text-end">@T["À produire"]</th>
+                        <th class="d-none d-md-table-cell">@T["Prochaine"]</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var b in _besoins)
                     {
                         <tr @key="b.ProduitId">
-                            <td class="fw-semibold">@b.Libelle <span class="text-muted fw-normal">· @b.NbCommandes cde</span></td>
+                            <td class="fw-semibold">@b.Libelle <span class="text-muted fw-normal">@T["· {0} cde", b.NbCommandes]</span></td>
                             <td class="text-end font-monospace">@(b.PourAujourdhui > 0 ? b.PourAujourdhui.ToString("0.###") : "")</td>
                             <td class="text-end font-monospace text-muted">@(b.PlusTard > 0 ? b.PlusTard.ToString("0.###") : "")</td>
                             <td class="text-end font-monospace">@b.EnStock.ToString("0.###")</td>
@@ -95,8 +95,8 @@ else if (!Affichees.Any())
 {
     <div class="text-center text-muted py-5">
         <i class="bi bi-bag fs-1 d-block mb-2 opacity-50"></i>
-        @(_statut == StatutCommande.EnAttente ? "Aucune commande en attente." : "Aucune commande.")
-        <div class="small mt-2">À la caisse, remplissez le ticket puis cliquez sur « Réserver (commande) ».</div>
+        @(_statut == StatutCommande.EnAttente ? Langue.T("Aucune commande en attente.") : Langue.T("Aucune commande."))
+        <div class="small mt-2">@T["À la caisse, remplissez le ticket puis cliquez sur « Réserver (commande) »."]</div>
     </div>
 }
 else
@@ -109,7 +109,7 @@ else
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <div>
-                                <div class="fw-bold">@(c.ClientNom ?? "Client non précisé")</div>
+                                <div class="fw-bold">@(c.ClientNom ?? Langue.T("Client non précisé"))</div>
                                 <div class="small text-muted">
                                     <span class="font-monospace">@c.Numero</span> · @c.DateCommande.ToLocalTime().ToString("dd/MM HH:mm")
                                     @if (!string.IsNullOrWhiteSpace(c.ClientTelephone)) { <span> · @c.ClientTelephone</span> }
@@ -138,7 +138,7 @@ else
 
                         @if (c.LivreurNom is not null || !string.IsNullOrWhiteSpace(c.LieuLivraison))
                         {
-                            <div class="small text-muted mb-1"><i class="bi bi-bicycle me-1"></i>@(c.LivreurNom ?? "Livraison") @(string.IsNullOrWhiteSpace(c.LieuLivraison) ? "" : $"· {c.LieuLivraison}")</div>
+                            <div class="small text-muted mb-1"><i class="bi bi-bicycle me-1"></i>@(c.LivreurNom ?? Langue.T("Livraison")) @(string.IsNullOrWhiteSpace(c.LieuLivraison) ? "" : $"· {c.LieuLivraison}")</div>
                         }
                         @if (!string.IsNullOrWhiteSpace(c.Note))
                         {
@@ -154,15 +154,15 @@ else
                         }
 
                         <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
-                            <span class="small text-nowrap">Total : <strong class="font-monospace">@((c.TotalEstime + c.FraisLivraison).ToString("N0")) @Devise.Court</strong></span>
+                            <span class="small text-nowrap">@T["Total :"] <strong class="font-monospace">@((c.TotalEstime + c.FraisLivraison).ToString("N0")) @Devise.Court</strong></span>
                             @if (c.Statut == StatutCommande.EnAttente)
                             {
                                 <div class="d-flex gap-1 flex-shrink-0">
-                                    <button class="btn btn-sm btn-light text-muted" title="Annuler : les articles redeviennent disponibles" @onclick="() => DemanderAnnulation(c)">
+                                    <button class="btn btn-sm btn-light text-muted" title="@T["Annuler : les articles redeviennent disponibles"]" @onclick="() => DemanderAnnulation(c)">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
-                                    <button class="btn btn-sm btn-light text-nowrap" title="Changer la date « pour le »" @onclick="() => DemanderDate(c)">
-                                        <i class="bi bi-calendar-event"></i><span class="d-none d-sm-inline ms-1">Date</span>
+                                    <button class="btn btn-sm btn-light text-nowrap" title="@T["Changer la date « pour le »"]" @onclick="() => DemanderDate(c)">
+                                        <i class="bi bi-calendar-event"></i><span class="d-none d-sm-inline ms-1">@T["Date"]</span>
                                     </button>
                                     <button class="btn btn-sm btn-success text-nowrap" @onclick="() => Vendre(c)">
                                         Vendre
@@ -184,16 +184,16 @@ else
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>Annuler la commande @_aAnnuler.Numero ?</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-x-circle text-danger me-2"></i>@T["Annuler la commande {0} ?", _aAnnuler.Numero]</h5>
                     <button class="btn-close" @onclick="() => _aAnnuler = null" disabled="@_enCours"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small mb-3">Les articles réservés pour <strong>@(_aAnnuler.ClientNom ?? "ce client")</strong> redeviennent disponibles à la vente.</p>
-                    <label class="form-label small fw-bold">Motif (facultatif)</label>
-                    <input class="form-control" maxlength="200" placeholder="Ex. : le client ne viendra pas" @bind="_motif" />
+                    <p class="small mb-3">@T["Les articles réservés pour"] <strong>@(_aAnnuler.ClientNom ?? Langue.T("ce client"))</strong> @T["redeviennent disponibles à la vente."]</p>
+                    <label class="form-label small fw-bold">@T["Motif (facultatif)"]</label>
+                    <input class="form-control" maxlength="200" placeholder="@T["Ex. : le client ne viendra pas"]" @bind="_motif" />
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-light" @onclick="() => _aAnnuler = null" disabled="@_enCours">Retour</button>
+                    <button class="btn btn-light" @onclick="() => _aAnnuler = null" disabled="@_enCours">@T["Retour"]</button>
                     <button class="btn btn-danger fw-bold" @onclick="Annuler" disabled="@_enCours">
                         @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Annuler la commande
@@ -211,24 +211,24 @@ else
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-calendar-event text-primary me-2"></i>Date de la commande @_aDater.Numero</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-calendar-event text-primary me-2"></i>@T["Date de la commande {0}", _aDater.Numero]</h5>
                     <button class="btn-close" @onclick="() => _aDater = null" disabled="@_enCours"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small text-muted mb-3">Pour <strong>@(_aDater.ClientNom ?? "ce client")</strong>. Les articles sont réservés à partir de cette date.</p>
+                    <p class="small text-muted mb-3">@T["Pour"] <strong>@(_aDater.ClientNom ?? Langue.T("ce client"))</strong>@T[". Les articles sont réservés à partir de cette date."]</p>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" id="date-tout-de-suite" @bind="_toutDeSuite" disabled="@_enCours" />
-                        <label class="form-check-label" for="date-tout-de-suite">Tout de suite (aujourd'hui)</label>
+                        <label class="form-check-label" for="date-tout-de-suite">@T["Tout de suite (aujourd'hui)"]</label>
                     </div>
                     @if (!_toutDeSuite)
                     {
-                        <label class="form-label small fw-bold" for="date-pour-le">Pour le</label>
+                        <label class="form-label small fw-bold" for="date-pour-le">@T["Pour le"]</label>
                         <input id="date-pour-le" type="date" class="form-control" @bind="_nouvelleDate"
                                min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" disabled="@_enCours" />
                     }
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-light" @onclick="() => _aDater = null" disabled="@_enCours">Retour</button>
+                    <button class="btn btn-light" @onclick="() => _aDater = null" disabled="@_enCours">@T["Retour"]</button>
                     <button class="btn btn-primary fw-bold" @onclick="ChangerDate" disabled="@(_enCours || (!_toutDeSuite && _nouvelleDate is null))">
                         @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Enregistrer
@@ -266,12 +266,12 @@ else
             var resultat = await CommandesApi.ChangerDateAsync(_aDater.Id, date);
             if (resultat is null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Date non modifiée");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Date non modifiée");
                 return;
             }
             Notif.Succes(resultat.DatePrevue is { } p
-                ? $"Commande {resultat.Numero} : pour {JourCourt(p)}."
-                : $"Commande {resultat.Numero} : pour tout de suite, les articles sont réservés.", "Date modifiée");
+                ? Langue.T("Commande {0} : pour {1}.", resultat.Numero, JourCourt(p))
+                : Langue.T("Commande {0} : pour tout de suite, les articles sont réservés.", resultat.Numero), "Date modifiée");
             _aDater = null;
             await Charger();
         }
@@ -315,7 +315,7 @@ else
 
     private List<BesoinCommandeDto> _besoins = new();
 
-    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    private static System.Globalization.CultureInfo Fr => System.Globalization.CultureInfo.CurrentCulture;
 
     /// <summary>« aujourd'hui », « demain », sinon « mer. 9 déc. ».</summary>
     private static string JourCourt(DateTime? d)
@@ -324,7 +324,7 @@ else
         var ecart = (j.Date - DateTime.Today).Days;
         return ecart switch
         {
-            < 0 => $"{j.ToString("ddd d MMM", Fr)} (en retard)",
+            < 0 => Langue.T("{0} (en retard)", j.ToString("ddd d MMM", Fr)),
             0 => "aujourd'hui",
             1 => "demain",
             _ => j.ToString("ddd d MMM", Fr)
@@ -354,10 +354,10 @@ else
             var resultat = await CommandesApi.AnnulerAsync(_aAnnuler.Id, string.IsNullOrWhiteSpace(_motif) ? null : _motif.Trim());
             if (resultat is null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Annulation impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Annulation impossible");
                 return;
             }
-            Notif.Succes($"Commande {resultat.Numero} annulée : les articles sont de nouveau disponibles.", "Commande annulée");
+            Notif.Succes(Langue.T("Commande {0} annulée : les articles sont de nouveau disponibles.", resultat.Numero), "Commande annulée");
             _aAnnuler = null;
             await Charger();
         }
@@ -366,9 +366,9 @@ else
 
     private static string LibelleStatut(StatutCommande s) => s switch
     {
-        StatutCommande.EnAttente => "En attente",
-        StatutCommande.Vendue => "Vendue",
-        _ => "Annulée"
+        StatutCommande.EnAttente => Langue.T("En attente"),
+        StatutCommande.Vendue => Langue.T("Vendue"),
+        _ => Langue.T("Annulée")
     };
 
     private static string ClasseStatut(StatutCommande s) => s switch

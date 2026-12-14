@@ -19,8 +19,8 @@ public partial class Caisse
         if (_horsLigne || _ventesEnAttente + _ventesEnErreur > 0)
         {
             Notif.Avertir(_horsLigne
-                ? "Pas de clôture hors connexion : attendez le retour du réseau."
-                : $"{_ventesEnAttente + _ventesEnErreur} vente(s) faite(s) hors connexion doivent d'abord être envoyées.", "Clôture impossible");
+                ? Langue.T("Pas de clôture hors connexion : attendez le retour du réseau.")
+                : Langue.T("{0} vente(s) faite(s) hors connexion doivent d'abord être envoyées.", _ventesEnAttente + _ventesEnErreur), "Clôture impossible");
             if (!_horsLigne) _afficherFile = true;
             return;
         }
@@ -47,7 +47,7 @@ public partial class Caisse
                 }
             });
 
-            if (!ok) { Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Clôture impossible"); return; }
+            if (!ok) { Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Clôture impossible"); return; }
 
             Notif.Succes("Clôture enregistrée. Merci pour votre journée !", "Caisse clôturée");
             _afficherCloture = false;

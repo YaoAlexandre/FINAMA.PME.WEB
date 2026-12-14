@@ -5,13 +5,13 @@
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
-<PageTitle>Paiements | Administration Finama</PageTitle>
+<PageTitle>@T["Paiements | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-3 px-2 px-md-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h3 class="mb-1 fw-bold text-dark">Paiements des abonnements</h3>
-            <p class="text-muted small mb-0">Un paiement s'enregistre depuis <b>Gestion des PME → Activer un abonnement</b>. Le client reçoit son reçu par e-mail.</p>
+            <h3 class="mb-1 fw-bold text-dark">@T["Paiements des abonnements"]</h3>
+            <p class="text-muted small mb-0">@T["Un paiement s'enregistre depuis"] <b>@T["Gestion des PME → Activer un abonnement"]</b>@T[". Le client reçoit son reçu par e-mail."]</p>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary btn-sm px-3" href="/superadmin/tenants">
@@ -27,7 +27,7 @@
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-            <p class="text-muted mb-0">Chargement...</p>
+            <p class="text-muted mb-0">@T["Chargement..."]</p>
         </div>
     }
     else
@@ -35,43 +35,43 @@
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm p-3 h-100">
-                    <span class="text-muted small">Encaissé ce mois</span>
+                    <span class="text-muted small">@T["Encaissé ce mois"]</span>
                     <h3 class="fw-bold text-success m-0 mt-1">@Fcfa(resume.CeMois)</h3>
-                    <span class="small text-muted">@resume.NbPaiementsCeMois paiement(s) · @Evolution()</span>
+                    <span class="small text-muted">@T["{0} paiement(s) · {1}", resume.NbPaiementsCeMois, Evolution()]</span>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm p-3 h-100">
-                    <span class="text-muted small">Mois précédent</span>
+                    <span class="text-muted small">@T["Mois précédent"]</span>
                     <h3 class="fw-bold m-0 mt-1">@Fcfa(resume.MoisPrecedent)</h3>
-                    <span class="small text-muted">12 derniers mois : @Fcfa(resume.DouzeDerniersMois)</span>
+                    <span class="small text-muted">@T["12 derniers mois : {0}", Fcfa(resume.DouzeDerniersMois)]</span>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm p-3 h-100">
-                    <span class="text-muted small">Clients payants</span>
+                    <span class="text-muted small">@T["Clients payants"]</span>
                     <h3 class="fw-bold text-primary m-0 mt-1">@resume.ClientsPayants</h3>
-                    <span class="small text-muted">@resume.EssaisEnCours en essai gratuit</span>
+                    <span class="small text-muted">@T["{0} en essai gratuit", resume.EssaisEnCours]</span>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm p-3 h-100">
-                    <span class="text-muted small">À renouveler (30 j)</span>
+                    <span class="text-muted small">@T["À renouveler (30 j)"]</span>
                     <h3 class="fw-bold text-warning m-0 mt-1">@resume.ExpirentSous30Jours</h3>
-                    <span class="small @(resume.Expires > 0 ? "text-danger" : "text-muted")">@resume.Expires expiré(s), accès bloqué</span>
+                    <span class="small @(resume.Expires > 0 ? "text-danger" : "text-muted")">@T["{0} expiré(s), accès bloqué", resume.Expires]</span>
                 </div>
             </div>
         </div>
 
         <div class="card border-0 shadow-sm p-3 mb-4">
-            <div class="fw-semibold mb-3">Encaissements des 12 derniers mois</div>
+            <div class="fw-semibold mb-3">@T["Encaissements des 12 derniers mois"]</div>
             <div class="d-flex align-items-end gap-1 gap-md-2" style="height: 160px;">
                 @foreach (var m in resume.ParMois)
                 {
                     var hauteur = MaxMensuel == 0 ? 0 : (double)(m.Montant / MaxMensuel) * 100;
                     var estCourant = m.Annee == moisAffiche.Year && m.Mois == moisAffiche.Month;
                     <button type="button" class="flex-fill d-flex flex-column justify-content-end align-items-center h-100 border-0 bg-transparent p-0"
-                            title="@NomMois(m.Annee, m.Mois) : @Fcfa(m.Montant) (@m.NbPaiements paiement(s))"
+                            title="@T["{0} : {1} ({2} paiement(s))", NomMois(m.Annee, m.Mois), Fcfa(m.Montant), m.NbPaiements]"
                             @onclick="() => ChoisirMois(m.Annee, m.Mois)">
                         <div class="w-100 rounded-top @(estCourant ? "bg-success" : "bg-success-subtle")"
                              style="height: @(Math.Max(hauteur, m.Montant > 0 ? 3 : 1).ToString(CultureInfo.InvariantCulture))%; min-height: 2px;"></div>
@@ -92,9 +92,9 @@
                 <span class="text-muted fw-normal">· @Fcfa(paiements?.Sum(p => p.Montant) ?? 0)</span>
             </div>
             <div class="d-flex gap-2 align-items-center">
-                <button class="btn btn-sm btn-outline-secondary" @onclick="() => DecalerMois(-1)" title="Mois précédent"><i class="bi bi-chevron-left"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="() => DecalerMois(-1)" title="@T["Mois précédent"]"><i class="bi bi-chevron-left"></i></button>
                 <input type="month" class="form-control form-control-sm" style="width: 200px;" value="@moisAffiche.ToString("yyyy-MM")" @onchange="ChangerMois" />
-                <button class="btn btn-sm btn-outline-secondary" @onclick="() => DecalerMois(1)" title="Mois suivant"><i class="bi bi-chevron-right"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="() => DecalerMois(1)" title="@T["Mois suivant"]"><i class="bi bi-chevron-right"></i></button>
             </div>
         </div>
 
@@ -106,8 +106,8 @@
         {
             <div class="card border-0 shadow-sm p-5 text-center">
                 <i class="bi bi-cash-stack fs-1 text-muted mb-2"></i>
-                <h5 class="fw-normal">Aucun paiement ce mois-ci</h5>
-                <p class="text-muted small mb-0">Enregistrez un paiement depuis la gestion des PME, lors de l'activation d'un abonnement.</p>
+                <h5 class="fw-normal">@T["Aucun paiement ce mois-ci"]</h5>
+                <p class="text-muted small mb-0">@T["Enregistrez un paiement depuis la gestion des PME, lors de l'activation d'un abonnement."]</p>
             </div>
         }
         else
@@ -117,12 +117,12 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr class="text-secondary small">
-                                <th>Date</th>
-                                <th>Entreprise</th>
-                                <th class="text-end">Montant</th>
-                                <th>Mode</th>
-                                <th class="d-none d-md-table-cell">Formule / période</th>
-                                <th class="d-none d-lg-table-cell">Saisi par</th>
+                                <th>@T["Date"]</th>
+                                <th>@T["Entreprise"]</th>
+                                <th class="text-end">@T["Montant"]</th>
+                                <th>@T["Mode"]</th>
+                                <th class="d-none d-md-table-cell">@T["Formule / période"]</th>
+                                <th class="d-none d-lg-table-cell">@T["Saisi par"]</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -138,7 +138,7 @@
                                     <td class="text-end fw-bold text-nowrap">@Fcfa(p.Montant, p.Devise)</td>
                                     <td class="small">
                                         @p.Mode
-                                        @if (!string.IsNullOrEmpty(p.Reference)) { <div class="text-muted">Réf. @p.Reference</div> }
+                                        @if (!string.IsNullOrEmpty(p.Reference)) { <div class="text-muted">@T["Réf. {0}", p.Reference]</div> }
                                     </td>
                                     <td class="small d-none d-md-table-cell">
                                         @p.Plan · @p.DureeJours j
@@ -146,7 +146,7 @@
                                     </td>
                                     <td class="small text-muted d-none d-lg-table-cell">@(p.EnregistrePar ?? "—")</td>
                                     <td class="text-end">
-                                        <button class="btn btn-sm btn-outline-danger" title="Annuler cette saisie" @onclick="() => DemanderAnnulation(p)">
+                                        <button class="btn btn-sm btn-outline-danger" title="@T["Annuler cette saisie"]" @onclick="() => DemanderAnnulation(p)">
                                             <i class="bi bi-x-lg"></i>
                                         </button>
                                     </td>
@@ -163,7 +163,7 @@
 <ConfirmDialog @ref="_confirm" />
 
 @code {
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static CultureInfo Fr => CultureInfo.CurrentCulture;
     private ConfirmDialog _confirm = default!;
 
     private ResumePaiementsDto? resume;
@@ -232,7 +232,7 @@
     }
 
     private Task DemanderAnnulation(PaiementAbonnementDto p) => _confirm.ExecuterAsync(
-        $"Le paiement de {Fcfa(p.Montant, p.Devise)} de « {p.Entreprise} » sera retiré des encaissements. " +
+        Langue.T("Le paiement de {0} de « {1} » sera retiré des encaissements. ", Fcfa(p.Montant, p.Devise), p.Entreprise) +
         "L'échéance de l'abonnement ne change pas : modifiez-la séparément si besoin.",
         "Annuler cette saisie ?", "Annuler le paiement", ConfirmationType.Danger,
         async () =>
@@ -246,7 +246,7 @@
     {
         if (resume is null || resume.MoisPrecedent == 0) return "nouveau";
         var pct = (resume.CeMois - resume.MoisPrecedent) / resume.MoisPrecedent * 100;
-        return $"{(pct >= 0 ? "+" : "")}{pct:0}% vs mois précédent";
+        return Langue.T("{0}{1:0}% vs mois précédent", pct >= 0 ? "+" : "", pct);
     }
 
     private static string Fcfa(decimal montant, string devise = "XOF")

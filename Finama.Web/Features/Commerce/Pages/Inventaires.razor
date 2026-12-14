@@ -8,14 +8,14 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-clipboard-check text-success me-2"></i>Inventaires</h3>
-        <p class="text-muted small mb-0">Comptage physique des stocks et régularisation des écarts</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-clipboard-check text-success me-2"></i>@T["Inventaires"]</h3>
+        <p class="text-muted small mb-0">@T["Comptage physique des stocks et régularisation des écarts"]</p>
     </div>
     <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2"
             @onclick="OuvrirModalNouvelInventaire" disabled="@(_chargement || InventaireEnCours != null)"
-            title="@(InventaireEnCours != null ? "Terminez ou annulez l'inventaire en cours avant d'en ouvrir un autre" : "")">
+            title="@(InventaireEnCours != null ? Langue.T("Terminez ou annulez l'inventaire en cours avant d'en ouvrir un autre") : "")">
         <i class="bi bi-plus-circle fs-6"></i>
-        <span>Nouvel inventaire</span>
+        <span>@T["Nouvel inventaire"]</span>
     </button>
 </div>
 
@@ -24,7 +24,7 @@
     <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
         <span>
             <i class="bi bi-hourglass-split me-1"></i>
-            Inventaire en cours : <strong>@enCours.Libelle</strong> — @NbComptees(enCours) / @enCours.Lignes.Count ligne(s) comptée(s).
+            @T["Inventaire en cours :"] <strong>@enCours.Libelle</strong> — @T["{0} / {1} ligne(s) comptée(s).", NbComptees(enCours), enCours.Lignes.Count]
         </span>
         <button class="btn btn-sm btn-warning fw-bold" @onclick="() => ConsulterInventaire(enCours.Id)">
             <i class="bi bi-pencil-square me-1"></i>Continuer le comptage
@@ -39,12 +39,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light font-monospace small text-uppercase">
                     <tr>
-                        <th class="ps-4">Référence</th>
-                        <th>Ouverture</th>
-                        <th>Intitulé</th>
-                        <th class="text-center">Avancement</th>
-                        <th class="text-center">Statut</th>
-                        <th class="text-end pe-4">Actions</th>
+                        <th class="ps-4">@T["Référence"]</th>
+                        <th>@T["Ouverture"]</th>
+                        <th>@T["Intitulé"]</th>
+                        <th class="text-center">@T["Avancement"]</th>
+                        <th class="text-center">@T["Statut"]</th>
+                        <th class="text-end pe-4">@T["Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -53,7 +53,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-5">
                                 <div class="spinner-border text-success mb-2" role="status"></div>
-                                <div class="text-muted small">Chargement des inventaires...</div>
+                                <div class="text-muted small">@T["Chargement des inventaires..."]</div>
                             </td>
                         </tr>
                     }
@@ -81,11 +81,11 @@
                                 <td class="text-center small text-nowrap">
                                     @if (estOuvert)
                                     {
-                                        <span>@NbComptees(inv) / @inv.Lignes.Count comptée(s)</span>
+                                        <span>@T["{0} / {1} comptée(s)", NbComptees(inv), inv.Lignes.Count]</span>
                                     }
                                     else if (inv.Statut == StatutInventaire.Cloture)
                                     {
-                                        <span class="@(nbEcarts > 0 ? "text-danger" : "text-success")">@(nbEcarts == 0 ? "Aucun écart" : $"{nbEcarts} écart(s)")</span>
+                                        <span class="@(nbEcarts > 0 ? "text-danger" : "text-success")">@(nbEcarts == 0 ? Langue.T("Aucun écart") : Langue.T("{0} écart(s)", nbEcarts))</span>
                                     }
                                     else
                                     {
@@ -93,18 +93,18 @@
                                     }
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge @statut.Classe font-monospace px-3">@statut.Libelle</span>
+                                    <span class="badge @statut.Classe font-monospace px-3">@T[statut.Libelle]</span>
                                 </td>
                                 <td class="text-end pe-4 text-nowrap">
                                     <button class="btn btn-sm @(estOuvert ? "btn-success" : "btn-outline-primary")"
                                             @onclick="() => ConsulterInventaire(inv.Id)">
-                                        <i class="bi @(estOuvert ? "bi-pencil-square" : "bi-eye") me-1"></i>@(estOuvert ? "Compter" : "Consulter")
+                                        <i class="bi @(estOuvert ? "bi-pencil-square" : "bi-eye") me-1"></i>@(estOuvert ? Langue.T("Compter") : Langue.T("Consulter"))
                                     </button>
                                     @if (estOuvert)
                                     {
                                         <AuthorizeView Policy="AdminTenant">
                                             <Authorized>
-                                                <button class="btn btn-sm btn-outline-danger ms-1" title="Annuler sans modifier le stock"
+                                                <button class="btn btn-sm btn-outline-danger ms-1" title="@T["Annuler sans modifier le stock"]"
                                                         @onclick="() => DemanderAnnulation(inv)" disabled="@_enCoursValidation">
                                                     <i class="bi bi-x-circle"></i>
                                                 </button>
@@ -128,32 +128,32 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>Nouvel inventaire</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>@T["Nouvel inventaire"]</h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerModalOuverture"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Intitulé *</label>
-                        <input type="text" class="form-control" @bind="_libelle" placeholder="Ex : Inventaire de fin d'année" />
+                        <label class="form-label fw-bold small">@T["Intitulé *"]</label>
+                        <input type="text" class="form-control" @bind="_libelle" placeholder="@T["Ex : Inventaire de fin d'année"]" />
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Magasin</label>
+                        <label class="form-label fw-bold small">@T["Magasin"]</label>
                         <select class="form-select" @bind="_magasinId">
                             @foreach (var m in _magasins)
                             {
-                                <option value="@m.Id">@m.Nom@(m.EstPrincipal ? " (principal)" : "")</option>
+                                <option value="@m.Id">@m.Nom@(m.EstPrincipal ? Langue.T(" (principal)") : "")</option>
                             }
                         </select>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Périmètre</label>
+                        <label class="form-label fw-bold small">@T["Périmètre"]</label>
                         <select class="form-select" @bind="_categorieId">
-                            <option value="@Guid.Empty">Tous les articles</option>
+                            <option value="@Guid.Empty">@T["Tous les articles"]</option>
                             @foreach (var c in _categories)
                             {
-                                <option value="@c.Id">Catégorie : @c.Libelle</option>
+                                <option value="@c.Id">@T["Catégorie : {0}", c.Libelle]</option>
                             }
                         </select>
                     </div>
@@ -164,7 +164,7 @@
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalOuverture">Annuler</button>
+                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalOuverture">@T["Annuler"]</button>
                     <button type="button" class="btn btn-success px-4 fw-bold" @onclick="ValiderOuvertureInventaire" disabled="@(_enCoursValidation || _magasinId == Guid.Empty)">
                         @if (_enCoursValidation)
                         {
@@ -238,7 +238,7 @@
                      ?? _magasins.FirstOrDefault(m => m.EstPrincipal)?.Id
                      ?? _magasins[0].Id;
         _categorieId = Guid.Empty;
-        _libelle = $"Inventaire du {DateTime.Today:dd/MM/yyyy}";
+        _libelle = Langue.T("Inventaire du {0:dd/MM/yyyy}", DateTime.Today);
         _afficherModalOuverture = true;
     }
 
@@ -261,11 +261,11 @@
             if (resultat is null)
             {
                 // Message exact de l'API : inventaire déjà ouvert, aucun article, droits…
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Ouverture impossible.", "Inventaire non créé");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Ouverture impossible."), "Inventaire non créé");
                 return;
             }
 
-            Notif.Succes($"Feuille de comptage générée : {resultat.Lignes.Count} ligne(s).");
+            Notif.Succes(Langue.T("Feuille de comptage générée : {0} ligne(s).", resultat.Lignes.Count));
             _afficherModalOuverture = false;
             ConsulterInventaire(resultat.Id);
         }
@@ -278,7 +278,7 @@
     private async Task DemanderAnnulation(InventaireDto inv)
     {
         if (!await _confirm.DemanderAsync(
-                $"L'inventaire « {inv.Libelle} » sera abandonné. Les comptages saisis sont conservés pour consultation, mais aucun stock ne sera modifié.",
+                Langue.T("L'inventaire « {0} » sera abandonné. Les comptages saisis sont conservés pour consultation, mais aucun stock ne sera modifié.", inv.Libelle),
                 "Annuler cet inventaire ?", "Annuler l'inventaire", type: ConfirmationType.Danger)) return;
 
         _enCoursValidation = true;
@@ -291,7 +291,7 @@
             }
             else
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Annulation impossible.", "Inventaire");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Annulation impossible."), "Inventaire");
             }
         }
         finally
@@ -306,7 +306,7 @@
 
     private static (string Libelle, string Classe) InfoStatut(StatutInventaire s) => s switch
     {
-        StatutInventaire.Ouvert => ("En cours", "bg-warning text-dark"),
+        StatutInventaire.Ouvert => (Langue.TMaj("en cours"), "bg-warning text-dark"),
         StatutInventaire.Cloture => ("Clôturé", "bg-success bg-opacity-10 text-success"),
         StatutInventaire.Annule => ("Annulé", "bg-secondary bg-opacity-10 text-secondary"),
         _ => (s.ToString(), "bg-light text-dark")

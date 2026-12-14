@@ -15,10 +15,10 @@ else
                 <table class="table align-middle mb-0">
                     <thead class="small text-muted">
                         <tr>
-                            <th class="ps-3" style="min-width:200px">Personne</th>
+                            <th class="ps-3" style="min-width:200px">@T["Personne"]</th>
                             @foreach (var s in _donnees.Structures)
                             {
-                                <th class="text-center" style="min-width:150px">@s.Nom @if (s.EstCourante) { <span class="badge bg-success-subtle text-success ms-1">Actuelle</span> }</th>
+                                <th class="text-center" style="min-width:150px">@s.Nom @if (s.EstCourante) { <span class="badge bg-success-subtle text-success ms-1">@T["Actuelle"]</span> }</th>
                             }
                         </tr>
                     </thead>
@@ -27,7 +27,7 @@ else
                         {
                             <tr>
                                 <td class="ps-3">
-                                    <div class="fw-semibold">@p.Nom @if (p.EstMoi) { <span class="small text-muted">(vous)</span> }</div>
+                                    <div class="fw-semibold">@p.Nom @if (p.EstMoi) { <span class="small text-muted">@T["(vous)"]</span> }</div>
                                     <div class="small text-muted">@p.Email</div>
                                 </td>
                                 @foreach (var s in _donnees.Structures)
@@ -42,7 +42,7 @@ else
                                             </span>
                                             @if (!p.EstMoi)
                                             {
-                                                <button class="btn btn-link btn-sm text-danger p-0 ms-1" title="Retirer l'accès à @s.Nom" disabled="@_occupe"
+                                                <button class="btn btn-link btn-sm text-danger p-0 ms-1" title="@T["Retirer l'accès à {0}", s.Nom]" disabled="@_occupe"
                                                         @onclick="() => Retirer(p, s, a)"><i class="bi bi-x-circle"></i></button>
                                             }
                                         }
@@ -50,15 +50,15 @@ else
                                         {
                                             <div class="d-flex gap-1 justify-content-center">
                                                 <select class="form-select form-select-sm" style="width:auto" @bind="_role">
-                                                    @foreach (var r in Roles) { <option value="@r.Valeur">@r.Libelle</option> }
+                                                    @foreach (var r in Roles) { <option value="@r.Valeur">@T[r.Libelle]</option> }
                                                 </select>
-                                                <button class="btn btn-success btn-sm" disabled="@_occupe" @onclick="() => Donner(p, s)" title="Donner l'accès"><i class="bi bi-check-lg"></i></button>
-                                                <button class="btn btn-light btn-sm" disabled="@_occupe" @onclick="() => _ajout = null" title="Annuler"><i class="bi bi-x-lg"></i></button>
+                                                <button class="btn btn-success btn-sm" disabled="@_occupe" @onclick="() => Donner(p, s)" title="@T["Donner l'accès"]"><i class="bi bi-check-lg"></i></button>
+                                                <button class="btn btn-light btn-sm" disabled="@_occupe" @onclick="() => _ajout = null" title="@T["Annuler"]"><i class="bi bi-x-lg"></i></button>
                                             </div>
                                         }
                                         else
                                         {
-                                            <button class="btn btn-outline-secondary btn-sm py-0" disabled="@_occupe" title="Donner accès à @s.Nom"
+                                            <button class="btn btn-outline-secondary btn-sm py-0" disabled="@_occupe" title="@T["Donner accès à {0}", s.Nom]"
                                                     @onclick="() => { _ajout = cle; _role = RoleProbable(p); }"><i class="bi bi-plus"></i></button>
                                         }
                                     </td>
@@ -106,7 +106,7 @@ else
 
     private static string Libelle(string role) => role switch
     {
-        "AdminTenant" => "Administrateur", "Collaborateur" => "Aide-comptable", "Lecture" => "Consultation",
+        "AdminTenant" => Langue.T("Administrateur"), "Collaborateur" => "Aide-comptable", "Lecture" => Langue.T("Consultation"),
         _ => Roles.FirstOrDefault(r => r.Valeur == role).Libelle ?? role
     };
 
@@ -119,7 +119,7 @@ else
         try
         {
             var r = await Api.PostAsync("api/groupe/acces", new { UtilisateurId = p.UnUtilisateurId, s.TenantId, Role = _role },
-                succes: $"{p.Nom} a maintenant accès à {s.Nom}.");
+                succes: Langue.T("{0} a maintenant accès à {1}.", p.Nom, s.Nom));
             if (r.Succes) { _ajout = null; await ChargerAsync(); }
         }
         finally { _occupe = false; }
@@ -127,12 +127,12 @@ else
 
     private async Task Retirer(Personne p, StructureCourte s, AccesStructure a)
     {
-        if (!await _confirm.DemanderAsync($"{p.Nom} ne pourra plus ouvrir « {s.Nom} ». Ses accès aux autres structures ne changent pas.",
+        if (!await _confirm.DemanderAsync(Langue.T("{0} ne pourra plus ouvrir « {1} ». Ses accès aux autres structures ne changent pas.", p.Nom, s.Nom),
                 "Retirer cet accès ?", "Retirer l'accès", type: ConfirmationType.Danger)) return;
         _occupe = true;
         try
         {
-            var r = await Api.DeleteAsync($"api/groupe/acces/{a.UtilisateurId}", succes: $"Accès de {p.Nom} à {s.Nom} retiré.");
+            var r = await Api.DeleteAsync($"api/groupe/acces/{a.UtilisateurId}", succes: Langue.T("Accès de {0} à {1} retiré.", p.Nom, s.Nom));
             if (r.Succes) await ChargerAsync();
         }
         finally { _occupe = false; }

@@ -10,7 +10,7 @@
 @inject NotificationService Notif
 
 <button type="button" class="btn btn-sm btn-outline-secondary no-print" @onclick="OuvrirAsync" @onclick:stopPropagation="true"
-        title="Le client rapporte des articles de ce ticket">
+        title="@T["Le client rapporte des articles de ce ticket"]">
     <i class="bi bi-arrow-return-left me-1"></i>Retour
 </button>
 
@@ -20,7 +20,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-return-left me-2"></i>Retour d'articles — ticket @NumeroTicket</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-return-left me-2"></i>@T["Retour d'articles — ticket {0}", NumeroTicket]</h5>
                     <button class="btn-close" @onclick="Fermer" disabled="@_enCours"></button>
                 </div>
                 <div class="modal-body">
@@ -28,7 +28,7 @@
                     {
                         <div class="text-center py-5">
                             @if (_erreur is null) { <div class="spinner-border"></div> }
-                            else { <span class="text-danger">@_erreur</span> }
+                            else { <span class="text-danger">@Langue.T(_erreur)</span> }
                         </div>
                     }
                     else if (_resultat is not null)
@@ -36,16 +36,16 @@
                         <div class="text-center py-3">
                             <i class="bi bi-check-circle text-success" style="font-size: 2.5rem;"></i>
                             <p class="fw-bold mt-2 mb-1">@_resultat.Message</p>
-                            <p class="small text-muted mb-3">Le reçu du ticket indique maintenant ce retour et le total après retour.</p>
+                            <p class="small text-muted mb-3">@T["Le reçu du ticket indique maintenant ce retour et le total après retour."]</p>
                             <BoutonRecu VenteId="VenteId" NumeroTicket="@NumeroTicket" DateVente="_infos.DateVente" Total="_infos.TotalTTC" />
                         </div>
                     }
                     else
                     {
                         <div class="small text-muted mb-3">
-                            Vendu le @_infos.DateVente.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · total @_infos.TotalTTC.ToString("N0")
-                            @if (_infos.ClientNom is not null) { <span> · client <strong>@_infos.ClientNom</strong></span> }
-                            @if (_infos.LivreurNom is not null) { <span> · livreur <strong>@_infos.LivreurNom</strong></span> }
+                            @T["Vendu le {0:dd/MM/yyyy HH:mm} · total {1:N0}", _infos.DateVente.ToLocalTime(), _infos.TotalTTC]
+                            @if (_infos.ClientNom is not null) { <span> @T["· client"] <strong>@_infos.ClientNom</strong></span> }
+                            @if (_infos.LivreurNom is not null) { <span> @T["· livreur"] <strong>@_infos.LivreurNom</strong></span> }
                         </div>
 
                         @if (_infos.Blocage is not null)
@@ -57,7 +57,7 @@
                             <div class="table-responsive">
                                 <table class="table table-sm align-middle mb-2">
                                     <thead class="small text-muted">
-                                        <tr><th>Article</th><th class="text-end">Vendu</th><th class="text-end">Déjà rendu</th><th class="text-center" style="width: 130px;">Rendu maintenant</th><th class="text-end">Montant</th></tr>
+                                        <tr><th>@T["Article"]</th><th class="text-end">@T["Vendu"]</th><th class="text-end">@T["Déjà rendu"]</th><th class="text-center" style="width: 130px;">@T["Rendu maintenant"]</th><th class="text-end">@T["Montant"]</th></tr>
                                     </thead>
                                     <tbody>
                                         @foreach (var l in _infos.Lignes)
@@ -73,7 +73,7 @@
                                                                value="@Quantite(l).ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                                                @onchange="e => ChangerQuantite(l, e.Value?.ToString())" />
                                                     }
-                                                    else { <span class="small">tout rendu</span> }
+                                                    else { <span class="small">@T["tout rendu"]</span> }
                                                 </td>
                                                 <td class="text-end font-monospace">@(Quantite(l) > 0 ? Montant(l).ToString("N0") : "")</td>
                                             </tr>
@@ -82,21 +82,21 @@
                                 </table>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <button class="btn btn-sm btn-link px-0" @onclick="ToutRendre">Tout rendre</button>
-                                <div>À rembourser : <span class="fs-5 fw-bold font-monospace">@Total.ToString("N0")</span></div>
+                                <button class="btn btn-sm btn-link px-0" @onclick="ToutRendre">@T["Tout rendre"]</button>
+                                <div>@T["À rembourser :"] <span class="fs-5 fw-bold font-monospace">@Total.ToString("N0")</span></div>
                             </div>
 
-                            <label class="form-label small fw-bold">Motif *</label>
+                            <label class="form-label small fw-bold">@T["Motif *"]</label>
                             <select class="form-select form-select-sm mb-2" @onchange="e => _motif = e.Value?.ToString() ?? string.Empty">
-                                <option value="">— Choisir —</option>
-                                <option>Articles rapportés par le client</option>
-                                <option>Pas de place pour tout le stock</option>
-                                <option>Erreur de quantité</option>
-                                <option>Article défectueux</option>
+                                <option value="">@T["— Choisir —"]</option>
+                                <option>@T["Articles rapportés par le client"]</option>
+                                <option>@T["Pas de place pour tout le stock"]</option>
+                                <option>@T["Erreur de quantité"]</option>
+                                <option>@T["Article défectueux"]</option>
                             </select>
-                            <input class="form-control form-control-sm mb-3" placeholder="Ou précisez…" maxlength="200" @bind="_motif" @bind:event="oninput" />
+                            <input class="form-control form-control-sm mb-3" placeholder="@T["Ou précisez…"]" maxlength="200" @bind="_motif" @bind:event="oninput" />
 
-                            <label class="form-label small fw-bold d-block">Remboursement *</label>
+                            <label class="form-label small fw-bold d-block">@T["Remboursement *"]</label>
                             <div class="d-flex flex-wrap gap-2 mb-2">
                                 @if (_infos.CreditDeductible > 0)
                                 {
@@ -104,21 +104,21 @@
                                         Déduire de la dette
                                     </button>
                                 }
-                                <button class="btn btn-sm @(_mode == ModePaiementPos.Especes ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.Especes">Espèces</button>
-                                <button class="btn btn-sm @(_mode == ModePaiementPos.MobileMoney ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.MobileMoney">Mobile Money</button>
-                                <button class="btn btn-sm @(_mode == ModePaiementPos.Carte ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.Carte">Carte</button>
+                                <button class="btn btn-sm @(_mode == ModePaiementPos.Especes ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.Especes">@T["Espèces"]</button>
+                                <button class="btn btn-sm @(_mode == ModePaiementPos.MobileMoney ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.MobileMoney">@T["Mobile Money"]</button>
+                                <button class="btn btn-sm @(_mode == ModePaiementPos.Carte ? "btn-success" : "btn-outline-success")" @onclick="() => _mode = ModePaiementPos.Carte">@T["Carte"]</button>
                             </div>
                             <p class="small text-muted mb-3">
                                 @switch (_mode)
                                 {
                                     case ModePaiementPos.Credit:
-                                        <span>Le montant est retiré de ce que @(_infos.LivreurNom ?? _infos.ClientNom ?? "le client") doit (jusqu'à @_infos.CreditDeductible.ToString("N0") pour ce ticket).</span>
+                                        <span>@T["Le montant est retiré de ce que {0} doit (jusqu'à {1:N0} pour ce ticket).", _infos.LivreurNom ?? _infos.ClientNom ?? T["le client"], _infos.CreditDeductible]</span>
                                         break;
                                     case ModePaiementPos.Especes:
-                                        <span>@(_infos.CaisseOuverte ? "Les espèces rendues sortent de votre caisse ouverte." : "Aucune caisse ouverte : les espèces rendues ne sortent pas d'une caisse Finama.")</span>
+                                        <span>@(_infos.CaisseOuverte ? T["Les espèces rendues sortent de votre caisse ouverte."] : T["Aucune caisse ouverte : les espèces rendues ne sortent pas d'une caisse Finama."])</span>
                                         break;
                                     default:
-                                        <span>Remboursez le client par @(_mode == ModePaiementPos.Carte ? "carte" : "Mobile Money").</span>
+                                        <span>@(_mode == ModePaiementPos.Carte ? T["Remboursez le client par carte."] : T["Remboursez le client par Mobile Money."])</span>
                                         break;
                                 }
                             </p>
@@ -126,16 +126,16 @@
                             @if (!_estGerant)
                             {
                                 <div class="border rounded-3 p-3 bg-light mb-2">
-                                    <div class="small fw-bold mb-2"><i class="bi bi-shield-lock me-1"></i>Validation d'un responsable obligatoire (gérant ou personne autorisée)</div>
-                                    <input type="email" class="form-control form-control-sm mb-2" placeholder="E-mail du gérant" maxlength="254" autocomplete="off" @bind="_gerantEmail" @bind:event="oninput" />
-                                    <input type="password" class="form-control form-control-sm" placeholder="Mot de passe du gérant" maxlength="128" autocomplete="new-password" @bind="_gerantMotDePasse" @bind:event="oninput" />
+                                    <div class="small fw-bold mb-2"><i class="bi bi-shield-lock me-1"></i>@T["Validation d'un responsable obligatoire (gérant ou personne autorisée)"]</div>
+                                    <input type="email" class="form-control form-control-sm mb-2" placeholder="@T["E-mail du gérant"]" maxlength="254" autocomplete="off" @bind="_gerantEmail" @bind:event="oninput" />
+                                    <input type="password" class="form-control form-control-sm" placeholder="@T["Mot de passe du gérant"]" maxlength="128" autocomplete="new-password" @bind="_gerantMotDePasse" @bind:event="oninput" />
                                 </div>
                             }
                         }
 
                         @if (_infos.Retours.Any())
                         {
-                            <h6 class="fw-bold small text-uppercase text-muted mt-3">Retours déjà faits</h6>
+                            <h6 class="fw-bold small text-uppercase text-muted mt-3">@T["Retours déjà faits"]</h6>
                             <ul class="list-group list-group-flush">
                                 @foreach (var r in _infos.Retours)
                                 {
@@ -144,7 +144,7 @@
                                             <span><strong class="font-monospace">@r.Numero</strong> · @r.DateRetour.ToLocalTime().ToString("dd/MM/yy HH:mm") · @LibelleMode(r.Mode)</span>
                                             <strong class="font-monospace">-@r.TotalTTC.ToString("N0")</strong>
                                         </div>
-                                        <div class="text-muted">@string.Join(", ", r.Lignes.Select(x => $"{x.Quantite:0.###} × {x.Libelle}")) · @r.Motif · par @r.SaisiParNom</div>
+                                        <div class="text-muted">@string.Join(", ", r.Lignes.Select(x => $"{x.Quantite:0.###} × {x.Libelle}")) · @r.Motif · @T["par {0}", r.SaisiParNom]</div>
                                     </li>
                                 }
                             </ul>
@@ -154,11 +154,11 @@
                 <div class="modal-footer">
                     @if (_resultat is not null || _infos?.Blocage is not null)
                     {
-                        <button class="btn btn-light" @onclick="Fermer">Fermer</button>
+                        <button class="btn btn-light" @onclick="Fermer">@T["Fermer"]</button>
                     }
                     else
                     {
-                        <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">Annuler</button>
+                        <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">@T["Annuler"]</button>
                         <button class="btn btn-success fw-bold px-4" @onclick="EnregistrerAsync" disabled="@(_enCours || !Valide)">
                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Enregistrer le retour
@@ -253,10 +253,10 @@
 
     private static string LibelleMode(ModePaiementPos m) => m switch
     {
-        ModePaiementPos.Especes => "espèces",
+        ModePaiementPos.Especes => Langue.TMin("Espèces"),
         ModePaiementPos.Carte => "carte",
-        ModePaiementPos.MobileMoney => "Mobile Money",
-        ModePaiementPos.Credit => "déduit de la dette",
+        ModePaiementPos.MobileMoney => Langue.T("Mobile Money"),
+        ModePaiementPos.Credit => Langue.TMin("Déduit de la dette"),
         _ => m.ToString()
     };
 }

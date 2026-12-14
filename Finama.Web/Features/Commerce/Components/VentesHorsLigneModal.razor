@@ -4,19 +4,19 @@
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-cloud-upload me-2"></i>Ventes faites hors connexion</h5>
+                <h5 class="modal-title fw-bold"><i class="bi bi-cloud-upload me-2"></i>@T["Ventes faites hors connexion"]</h5>
                 <button class="btn-close" @onclick="OnFermer"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted">Elles sont gardées sur cet appareil et envoyées automatiquement dès que le réseau revient. Ne videz pas les données du navigateur avant leur envoi.</p>
+                <p class="small text-muted">@T["Elles sont gardées sur cet appareil et envoyées automatiquement dès que le réseau revient. Ne videz pas les données du navigateur avant leur envoi."]</p>
                 @if (!Ventes.Any())
                 {
-                    <div class="text-center text-muted py-4">Aucune vente en attente.</div>
+                    <div class="text-center text-muted py-4">@T["Aucune vente en attente."]</div>
                 }
                 else
                 {
                     <table class="table table-sm align-middle">
-                        <thead class="small text-muted"><tr><th>Ticket provisoire</th><th>Heure</th><th class="text-end">Total</th><th>État</th></tr></thead>
+                        <thead class="small text-muted"><tr><th>@T["Ticket provisoire"]</th><th>@T["Heure"]</th><th class="text-end">@T["Total"]</th><th>@T["État"]</th></tr></thead>
                         <tbody>
                             @foreach (var v in Ventes)
                             {
@@ -27,12 +27,12 @@
                                     <td>
                                         @if (v.Statut == "erreur")
                                         {
-                                            <span class="badge bg-danger">Refusée</span>
+                                            <span class="badge bg-danger">@T["Refusée"]</span>
                                             <div class="small text-danger">@v.Erreur</div>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-warning text-dark">En attente</span>
+                                            <span class="badge bg-warning text-dark">@T["En attente"]</span>
                                         }
                                     </td>
                                 </tr>
@@ -41,15 +41,15 @@
                     </table>
                     @if (NbErreurs > 0)
                     {
-                        <div class="alert alert-danger small mb-0">Une vente refusée par le serveur reste ici : montrez ce message au gérant. Après correction (caisse rouverte, article réactivé…), touchez « Réessayer ».</div>
+                        <div class="alert alert-danger small mb-0">@T["Une vente refusée par le serveur reste ici : montrez ce message au gérant. Après correction (caisse rouverte, article réactivé…), touchez « Réessayer »."]</div>
                     }
                 }
             </div>
             <div class="modal-footer">
-                <button class="btn btn-light" @onclick="OnFermer">Fermer</button>
+                <button class="btn btn-light" @onclick="OnFermer">@T["Fermer"]</button>
                 <button class="btn btn-success fw-bold" @onclick="OnReessayer" disabled="@(Synchronisation || !Ventes.Any())">
                     @if (Synchronisation) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                    @(NbErreurs > 0 ? "Réessayer" : "Envoyer maintenant")
+                    @(NbErreurs > 0 ? T["Réessayer"] : T["Envoyer maintenant"])
                 </button>
             </div>
         </div>

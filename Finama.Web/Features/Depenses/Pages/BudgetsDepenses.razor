@@ -8,18 +8,18 @@
    La direction règle aussi le compte de charge utilisé pour l'écriture comptable de chaque paiement. *@
 
 <div class="mb-3">
-    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Registre des dépenses</a>
+    <a href="/depenses" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>@T["Registre des dépenses"]</a>
 </div>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-pie-chart text-primary me-2"></i>Budgets des dépenses</h3>
-        <p class="text-muted small mb-0">Plafond par catégorie et par mois. La direction est prévenue quand une demande le dépasse.</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-pie-chart text-primary me-2"></i>@T["Budgets des dépenses"]</h3>
+        <p class="text-muted small mb-0">@T["Plafond par catégorie et par mois. La direction est prévenue quand une demande le dépasse."]</p>
     </div>
     <div class="d-flex gap-2 align-items-center">
-        <button class="btn btn-light btn-sm" @onclick="() => Changer(-1)" title="Mois précédent"><i class="bi bi-chevron-left"></i></button>
+        <button class="btn btn-light btn-sm" @onclick="() => Changer(-1)" title="@T["Mois précédent"]"><i class="bi bi-chevron-left"></i></button>
         <span class="fw-semibold text-capitalize" style="min-width: 130px; text-align: center;">@_mois.ToString("MMMM yyyy", Fr)</span>
-        <button class="btn btn-light btn-sm" @onclick="() => Changer(1)" title="Mois suivant"><i class="bi bi-chevron-right"></i></button>
+        <button class="btn btn-light btn-sm" @onclick="() => Changer(1)" title="@T["Mois suivant"]"><i class="bi bi-chevron-right"></i></button>
     </div>
 </div>
 
@@ -27,7 +27,7 @@
 {
     <div class="text-center py-5">
         @if (_erreur is null) { <span class="spinner-border text-primary"></span> }
-        else { <div class="text-muted">@_erreur</div> }
+        else { <div class="text-muted">@Langue.T(_erreur)</div> }
     </div>
 }
 else
@@ -36,25 +36,25 @@ else
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3">
             <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
-                <div class="small text-muted">Budget total</div>
+                <div class="small text-muted">@T["Budget total"]</div>
                 <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(avecBudget.Sum(c => c.BudgetMensuel ?? 0))</div>
             </div></div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
-                <div class="small text-muted">Engagé (validé)</div>
+                <div class="small text-muted">@T["Engagé (validé)"]</div>
                 <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(_b.Categories.Sum(c => c.Engage))</div>
             </div></div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
-                <div class="small text-muted">En attente de décision</div>
+                <div class="small text-muted">@T["En attente de décision"]</div>
                 <div class="fs-5 fw-bold font-monospace">@Devise.MontantCourt(_b.Categories.Sum(c => c.EnAttente))</div>
             </div></div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body py-3">
-                <div class="small text-muted">Catégories dépassées</div>
+                <div class="small text-muted">@T["Catégories dépassées"]</div>
                 <div class="fs-5 fw-bold @(avecBudget.Any(c => c.Pourcentage > 100) ? "text-danger" : "")">@avecBudget.Count(c => c.Pourcentage > 100)</div>
             </div></div>
         </div>
@@ -62,11 +62,11 @@ else
 
     <div class="card border-0 shadow-sm rounded-3">
         <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="fw-bold">Par catégorie</span>
+            <span class="fw-bold">@T["Par catégorie"]</span>
             @if (_b.PeutRegler && !_edition)
             {
                 <div class="input-group input-group-sm ms-md-auto" style="max-width: 300px;">
-                    <input class="form-control" maxlength="60" placeholder="Nouvelle catégorie (ex. Gardiennage)" @bind="_nouvelle" @bind:event="oninput"
+                    <input class="form-control" maxlength="60" placeholder="@T["Nouvelle catégorie (ex. Gardiennage)"]" @bind="_nouvelle" @bind:event="oninput"
                            @onkeydown="@(e => e.Key == "Enter" ? AjouterCategorie() : Task.CompletedTask)" />
                     <button class="btn btn-outline-primary" @onclick="AjouterCategorie" disabled="@(_enCours || string.IsNullOrWhiteSpace(_nouvelle))">
                         <i class="bi bi-plus-lg me-1"></i>Ajouter
@@ -78,7 +78,7 @@ else
                 @if (_edition)
                 {
                     <div class="d-flex gap-2">
-                        <button class="btn btn-light btn-sm" @onclick="() => _edition = false" disabled="@_enCours">Annuler</button>
+                        <button class="btn btn-light btn-sm" @onclick="() => _edition = false" disabled="@_enCours">@T["Annuler"]</button>
                         <button class="btn btn-primary btn-sm fw-bold" @onclick="Enregistrer" disabled="@_enCours">
                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Enregistrer
@@ -87,7 +87,7 @@ else
                 }
                 else
                 {
-                    <button class="btn btn-outline-primary btn-sm" @onclick="Editer"><i class="bi bi-pencil me-1"></i>Régler les budgets</button>
+                    <button class="btn btn-outline-primary btn-sm" @onclick="Editer"><i class="bi bi-pencil me-1"></i>@T["Régler les budgets"]</button>
                 }
             }
         </div>
@@ -95,16 +95,16 @@ else
             <table class="table align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
-                        <th>Catégorie</th>
-                        <th class="text-end" style="width: 150px;">Budget / mois</th>
-                        <th style="min-width: 160px;">Utilisé</th>
-                        <th class="text-end">Engagé</th>
-                        <th class="text-end d-none d-md-table-cell">En attente</th>
-                        <th class="text-end d-none d-md-table-cell">Payé</th>
-                        <th class="text-end">Reste</th>
+                        <th>@T["Catégorie"]</th>
+                        <th class="text-end" style="width: 150px;">@T["Budget / mois"]</th>
+                        <th style="min-width: 160px;">@T["Utilisé"]</th>
+                        <th class="text-end">@T["Engagé"]</th>
+                        <th class="text-end d-none d-md-table-cell">@T["En attente"]</th>
+                        <th class="text-end d-none d-md-table-cell">@T["Payé"]</th>
+                        <th class="text-end">@T["Reste"]</th>
                         @if (_b.LiaisonCompta || _edition)
                         {
-                            <th style="width: 120px;">Compte</th>
+                            <th style="width: 120px;">@T["Compte"]</th>
                         }
                     </tr>
                 </thead>
@@ -118,7 +118,7 @@ else
                                 @c.Categorie
                                 @if (c.Personnalisee && _b.PeutRegler && !_edition)
                                 {
-                                    <button class="btn btn-sm btn-link text-muted p-0 ms-1" title="Retirer cette catégorie" @onclick="() => RetirerCategorie(c)" disabled="@_enCours">
+                                    <button class="btn btn-sm btn-link text-muted p-0 ms-1" title="@T["Retirer cette catégorie"]" @onclick="() => RetirerCategorie(c)" disabled="@_enCours">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
                                 }
@@ -126,7 +126,7 @@ else
                             <td class="text-end">
                                 @if (_edition && saisie is not null)
                                 {
-                                    <input type="number" min="0" step="1000" class="form-control form-control-sm text-end font-monospace" placeholder="aucun" @bind="saisie.Budget" />
+                                    <input type="number" min="0" step="1000" class="form-control form-control-sm text-end font-monospace" placeholder="@T["aucun"]" @bind="saisie.Budget" />
                                 }
                                 else
                                 {
@@ -170,14 +170,14 @@ else
             <i class="bi bi-info-circle me-1"></i>Engagé : dépenses validées demandées ce mois. En attente : demandes pas encore validées.
             @if (_b.LiaisonCompta)
             {
-                <span>Compte : compte de charge de l'écriture passée à chaque paiement (grisé = compte proposé par défaut).</span>
+                <span>@T["Compte : compte de charge de l'écriture passée à chaque paiement (grisé = compte proposé par défaut)."]</span>
             }
         </div>
     </div>
 }
 
 @code {
-    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    private static System.Globalization.CultureInfo Fr => System.Globalization.CultureInfo.CurrentCulture;
 
     private sealed class Saisie
     {
@@ -227,7 +227,7 @@ else
         if (string.IsNullOrEmpty(nom) || _enCours) return;
         if (_b!.Categories.Any(c => string.Equals(c.Categorie, nom, StringComparison.OrdinalIgnoreCase)))
         {
-            Notif.Erreur($"La catégorie « {nom} » existe déjà.", "Catégories");
+            Notif.Erreur(Langue.T("La catégorie « {0} » existe déjà.", nom), "Catégories");
             return;
         }
         _enCours = true;
@@ -235,7 +235,7 @@ else
         {
             var r = await Api.EnregistrerBudgetsAsync([new SaveCategorieDepenseRequest(nom, null, null)]);
             if (!r.Succes) { Notif.Erreur(r.Message, "Catégories"); return; }
-            Notif.Succes($"Catégorie « {nom} » ajoutée.");
+            Notif.Succes(Langue.T("Catégorie « {0} » ajoutée.", nom));
             _nouvelle = null;
             await Charger();
         }
@@ -250,8 +250,8 @@ else
             var r = await Api.EnregistrerBudgetsAsync([new SaveCategorieDepenseRequest(c.Categorie, null, null, Supprimer: true)]);
             if (!r.Succes) { Notif.Erreur(r.Message, "Catégories"); return; }
             Notif.Succes(c.Engage + c.EnAttente > 0
-                ? $"Catégorie « {c.Categorie} » retirée de la liste (les demandes de ce mois la gardent)."
-                : $"Catégorie « {c.Categorie} » retirée.");
+                ? Langue.T("Catégorie « {0} » retirée de la liste (les demandes de ce mois la gardent).", c.Categorie)
+                : Langue.T("Catégorie « {0} » retirée.", c.Categorie));
             await Charger();
         }
         finally { _enCours = false; }

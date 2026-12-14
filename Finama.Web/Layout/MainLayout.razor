@@ -16,7 +16,7 @@
     @if (_verificationEnCours)
     {
         <!-- Suite visuelle de l'écran de chargement (index.html) : même décor, sans animation d'entrée -->
-        <div class="fn-load fn-suite" role="status" aria-label="Ouverture de votre session">
+        <div class="fn-load fn-suite" role="status" aria-label="@T["Ouverture de votre session…"]">
             <div class="fn-grille"></div>
             <div class="fn-centre">
                 <div class="fn-scene">
@@ -29,7 +29,7 @@
                     <div class="fn-logo"><img src="icons/icon-512.png" alt="" style="width:100%;height:100%" /></div>
                 </div>
                 <h1 class="fn-nom">FINAMA</h1>
-                <div class="fn-messages"><span class="fn-fixe">Ouverture de votre session…</span></div>
+                <div class="fn-messages"><span class="fn-fixe">@T["Ouverture de votre session…"]</span></div>
                 <div class="fn-progression"><div class="fn-barre-fond"><div class="fn-barre-plein"></div></div></div>
             </div>
         </div>
@@ -42,7 +42,7 @@
                 <span class="brand-name">Finama</span>
             </div>
 
-            <button class="btn text-white border-0 d-lg-none" @onclick="ToggleSidebar" style="font-size: 1.2rem; padding: 4px;" aria-label="Fermer le menu">
+            <button class="btn text-white border-0 d-lg-none" @onclick="ToggleSidebar" style="font-size: 1.2rem; padding: 4px;" aria-label="@T["Fermer le menu"]">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
@@ -55,7 +55,7 @@
                     <span class="module-icone @InfoModule(_moduleActif).Fond"><i class="bi @InfoModule(_moduleActif).Icone"></i></span>
                     <span class="module-texte">
                         <span class="d-block fw-bold text-white small text-truncate">@InfoModule(_moduleActif).Titre</span>
-                        <span class="module-sous-titre">@(string.IsNullOrWhiteSpace(_entrepriseNom) ? "Changer de module" : _entrepriseNom)</span>
+                        <span class="module-sous-titre">@(string.IsNullOrWhiteSpace(_entrepriseNom) ? T["Changer de module"] : _entrepriseNom)</span>
                     </span>
                     <i class="bi bi-chevron-expand text-muted flex-shrink-0"></i>
                 </button>
@@ -64,8 +64,8 @@
                     <button type="button" role="menuitem" class="module-item @(_moduleActif == "MODULES" ? "actif" : "")" @onclick="AllerAuxModules">
                         <span class="module-icone bg-secondary bg-opacity-25 text-light"><i class="bi bi-grid-3x3-gap"></i></span>
                         <span class="module-texte">
-                            <span class="d-block fw-bold small">Accueil des modules</span>
-                            <span class="module-desc">Vue d'ensemble et points d'attention</span>
+                            <span class="d-block fw-bold small">@T["Accueil des modules"]</span>
+                            <span class="module-desc">@T["Vue d'ensemble et points d'attention"]</span>
                         </span>
                         @if (_moduleActif == "MODULES") { <i class="bi bi-check2 module-coche"></i> }
                     </button>
@@ -119,8 +119,8 @@
         @if (!Modules.Actuels.SansEntreprise)
         {
             <div class="px-3 pb-2">
-                <button class="btn btn-sm btn-outline-secondary w-100 structure-bouton" @onclick="() => _choixStructure!.OuvrirAsync()" title="Changer de structure">
-                    <i class="bi bi-buildings me-1"></i>Mes structures
+                <button class="btn btn-sm btn-outline-secondary w-100 structure-bouton" @onclick="() => _choixStructure!.OuvrirAsync()" title="@T["Changer de structure"]">
+                    <i class="bi bi-buildings me-1"></i>@T["Mes structures"]
                 </button>
             </div>
         }
@@ -132,7 +132,7 @@
                     <span class="user-entreprise text-muted">@_entrepriseNom</span>
                 </div>
             </div>
-            <button class="btn-logout" @onclick="Deconnecter" title="Déconnexion" aria-label="Déconnexion">
+            <button class="btn-logout" @onclick="Deconnecter" title="@T["Déconnexion"]" aria-label="@T["Déconnexion"]">
                 <i class="bi bi-power"></i>
             </button>
         </div>
@@ -145,23 +145,24 @@
             <BandeauEssai FinEssai="Modules.Actuels.FinEssai" />
         }
         <div class="topbar px-4">
-            <button class="btn-menu" @onclick="ToggleSidebar" aria-label="Afficher ou masquer le menu">
+            <button class="btn-menu" @onclick="ToggleSidebar" aria-label="@T["Afficher ou masquer le menu"]">
                 <i class="bi bi-list fs-4"></i>
             </button>
 
             <div class="topbar-right d-flex align-items-center gap-3">
                 <span class="badge bg-secondary font-monospace d-none d-md-inline-block">
-                    Module : @(_moduleActif == "COMPTA" ? "Finance & Compta" : _moduleActif == "COMMERCE" ? "Commerce & Ventes" : _moduleActif == "VENTES" ? "Ventes & Devis" : _moduleActif == "ADMIN" ? "Administration" : _moduleActif == "DEPENSES" ? "Dépenses & Budgets" : "Accueil")
+                    @T["Module : {0}", _moduleActif is "COMPTA" or "COMMERCE" or "VENTES" or "ADMIN" or "DEPENSES" ? InfoModule(_moduleActif).Titre : T["Accueil"]]
                 </span>
-                <a href="/notifications" class="btn btn-sm btn-outline-secondary rounded-3" title="Notifications" aria-label="Notifications">
+                <a href="/notifications" class="btn btn-sm btn-outline-secondary rounded-3" title="@T["Notifications"]" aria-label="@T["Notifications"]">
                     <i class="bi bi-bell"></i>
                 </a>
+                <ChoixLangue />
                 <ThemeSwitcher />
 
                 <!-- Devise de tenue de la comptabilité : fixe (OHADA : une seule monnaie de tenue).
                      Les opérations en devises étrangères se saisissent dans les écritures / factures avec leur taux. -->
                 <span class="badge rounded-pill border border-primary text-primary fw-bold px-3 py-2 d-inline-flex align-items-center"
-                      title="Devise de tenue de la comptabilité de @(_entrepriseNom). Tous les montants sont exprimés dans cette devise.">
+                      title="@T["Devise de tenue de la comptabilité de {0}. Tous les montants sont exprimés dans cette devise.", _entrepriseNom]">
                     <i class="bi bi-cash-coin me-1"></i>@_deviseActiveCode (@_deviseSymbole)
                 </span>
             </div>
@@ -174,18 +175,17 @@
                     @if (Modules.Actuels.SansEntreprise)
                     {
                         <i class="bi bi-buildings fs-1 text-warning d-block mb-3"></i>
-                        <h4 class="fw-bold">Compte d'administration de la plateforme</h4>
-                        <p class="text-muted">Ce compte n'a pas d'entreprise, donc pas de données comptables ni commerciales.
-                            Pour voir l'application comme un client, ouvrez une session <strong>Support</strong> depuis la gestion des PME.</p>
-                        <a href="/superadmin/tenants" class="btn btn-warning fw-bold"><i class="bi bi-headset me-1"></i>Gestion des PME</a>
+                        <h4 class="fw-bold">@T["Compte d'administration de la plateforme"]</h4>
+                        <p class="text-muted">@T["Ce compte n'a pas d'entreprise, donc pas de données comptables ni commerciales."]
+                            @((MarkupString)T["Pour voir l'application comme un client, ouvrez une session <strong>Support</strong> depuis la gestion des PME."].Value)</p>
+                        <a href="/superadmin/tenants" class="btn btn-warning fw-bold"><i class="bi bi-headset me-1"></i>@T["Gestion des PME"]</a>
                     }
                     else
                     {
                         <i class="bi bi-lock fs-1 text-warning d-block mb-3"></i>
-                        <h4 class="fw-bold">Module non activé</h4>
-                        <p class="text-muted">Le module « @InfoModule(_moduleActif).Titre » n'est pas inclus dans l'abonnement de votre entreprise.
-                            Contactez Finama pour l'ajouter à votre formule.</p>
-                        <a href="/modules" class="btn btn-success">Retour aux modules</a>
+                        <h4 class="fw-bold">@T["Module non activé"]</h4>
+                        <p class="text-muted">@T["Le module « {0} » n'est pas inclus dans l'abonnement de votre entreprise. Contactez Finama pour l'ajouter à votre formule.", InfoModule(_moduleActif).Titre]</p>
+                        <a href="/modules" class="btn btn-success">@T["Retour aux modules"]</a>
                     }
                 </div>
             }
@@ -222,14 +222,14 @@
     private bool _detruit;
 
     // Informations d'affichage d'un module (une seule source pour le sélecteur, le badge et le titre).
-    private static (string Titre, string Description, string Icone, string Fond) InfoModule(string code) => code switch
+    private (string Titre, string Description, string Icone, string Fond) InfoModule(string code) => code switch
     {
-        "COMPTA" => ("Finance & Compta", "Écritures, factures, balance, tiers", "bi-wallet2", "bg-primary bg-opacity-25 text-primary"),
-        "COMMERCE" => ("Commerce & Ventes", "Caisse, articles, stock, clients", "bi-cart3", "bg-success bg-opacity-25 text-success"),
-        "VENTES" => ("Ventes & Devis", "Devis, pipeline, clients, factures", "bi-file-earmark-check", "bg-info bg-opacity-25 text-info"),
-        "DEPENSES" => ("Dépenses & Budgets", "Demandes, validation, paiements, budgets", "bi-receipt-cutoff", "bg-primary bg-opacity-25 text-primary"),
-        "ADMIN" => ("Administration", "Utilisateurs, entreprise, paramètres", "bi-gear", "bg-warning bg-opacity-25 text-warning"),
-        _ => ("Choisir un module", "Accueil des modules", "bi-grid-3x3-gap", "bg-secondary bg-opacity-25 text-light")
+        "COMPTA" => (T["Finance & Compta"], T["Écritures, factures, balance, tiers"], "bi-wallet2", "bg-primary bg-opacity-25 text-primary"),
+        "COMMERCE" => (T["Commerce & Ventes"], T["Caisse, articles, stock, clients"], "bi-cart3", "bg-success bg-opacity-25 text-success"),
+        "VENTES" => (T["Ventes & Devis"], T["Devis, pipeline, clients, factures"], "bi-file-earmark-check", "bg-info bg-opacity-25 text-info"),
+        "DEPENSES" => (T["Dépenses & Budgets"], T["Demandes, validation, paiements, budgets"], "bi-receipt-cutoff", "bg-primary bg-opacity-25 text-primary"),
+        "ADMIN" => (T["Administration"], T["Utilisateurs, entreprise, paramètres"], "bi-gear", "bg-warning bg-opacity-25 text-warning"),
+        _ => (T["Choisir un module"], T["Accueil des modules"], "bi-grid-3x3-gap", "bg-secondary bg-opacity-25 text-light")
     };
 
     private RenderFragment ItemModule(string code) => __builder =>

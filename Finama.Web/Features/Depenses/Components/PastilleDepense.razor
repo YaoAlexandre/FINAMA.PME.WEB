@@ -7,11 +7,11 @@
     }
     @if (Ligne.EnRetard)
     {
-        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis" title="Date de besoin dépassée"><i class="bi bi-alarm"></i></span>
+        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis" title="@T["Date de besoin dépassée"]"><i class="bi bi-alarm"></i></span>
     }
     @if (Ligne.JustificatifManquant)
     {
-        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis" title="Facture ou reçu à joindre"><i class="bi bi-paperclip"></i></span>
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis" title="@T["Facture ou reçu à joindre"]"><i class="bi bi-paperclip"></i></span>
     }
 </span>
 

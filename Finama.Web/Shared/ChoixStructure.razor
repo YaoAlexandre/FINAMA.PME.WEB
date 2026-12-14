@@ -15,8 +15,8 @@
         <div class="modal-dialog modal-dialog-centered" @onclick:stopPropagation="true">
             <div class="modal-content border-0 rounded-4 shadow">
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-buildings me-2 text-success"></i>Mes structures</h5>
-                    <button type="button" class="btn-close" @onclick="Fermer" aria-label="Fermer"></button>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-buildings me-2 text-success"></i>@T["Mes structures"]</h5>
+                    <button type="button" class="btn-close" @onclick="Fermer" aria-label="@T["Fermer"]"></button>
                 </div>
                 <div class="modal-body">
                     @if (_structures is null)
@@ -25,7 +25,7 @@
                     }
                     else
                     {
-                        <p class="small text-muted">Chaque structure a ses propres données, utilisateurs et abonnement.</p>
+                        <p class="small text-muted">@T["Chaque structure a ses propres données, utilisateurs et abonnement."]</p>
                         <div class="list-group mb-3">
                             @foreach (var s in _structures)
                             {
@@ -33,9 +33,9 @@
                                         disabled="@(s.EstCourante || !s.EstActive || _enCours)" @onclick="() => Changer(s)">
                                     <div class="me-auto text-start">
                                         <div class="fw-semibold">@s.Nom</div>
-                                        <small class="text-muted">@s.Pays@(s.EstActive ? "" : " · abonnement expiré")</small>
+                                        <small class="text-muted">@s.Pays@(s.EstActive ? "" : " · " + T["abonnement expiré"])</small>
                                     </div>
-                                    @if (s.EstCourante) { <span class="badge bg-success">Actuelle</span> }
+                                    @if (s.EstCourante) { <span class="badge bg-success">@T["Actuelle"]</span> }
                                     else if (_cible == s.TenantId) { <span class="spinner-border spinner-border-sm"></span> }
                                     else { <i class="bi bi-chevron-right"></i> }
                                 </button>
@@ -45,7 +45,7 @@
                         @if (_estGerant && _structures.Count > 1)
                         {
                             <button class="btn btn-success w-100 mb-2" @onclick="VueEnsemble" disabled="@_enCours">
-                                <i class="bi bi-bar-chart-line me-1"></i>Vue d'ensemble de mes structures
+                                <i class="bi bi-bar-chart-line me-1"></i>@T["Vue d'ensemble de mes structures"]
                             </button>
                         }
 
@@ -54,28 +54,28 @@
                             @if (!_formulaire)
                             {
                                 <button class="btn btn-outline-success w-100" @onclick="OuvrirFormulaire" disabled="@_enCours">
-                                    <i class="bi bi-plus-lg me-1"></i>Nouvelle structure
+                                    <i class="bi bi-plus-lg me-1"></i>@T["Nouvelle structure"]
                                 </button>
                             }
                             else
                             {
                                 <div class="border rounded-3 p-3 bg-light">
-                                    <div class="fw-semibold mb-2">Nouvelle structure</div>
-                                    <label class="form-label small">Nom de l'entreprise</label>
-                                    <input class="form-control mb-2" @bind="_nom" maxlength="150" placeholder="Ex. : Boutique Centre-ville" />
-                                    <label class="form-label small">Pays</label>
+                                    <div class="fw-semibold mb-2">@T["Nouvelle structure"]</div>
+                                    <label class="form-label small">@T["Nom de l'entreprise"]</label>
+                                    <input class="form-control mb-2" @bind="_nom" maxlength="150" placeholder="@T["Ex. : Boutique Centre-ville"]" />
+                                    <label class="form-label small">@T["Pays"]</label>
                                     <select class="form-select mb-2" @bind="_paysId">
-                                        <option value="">Choisir…</option>
+                                        <option value="">@T["Choisir…"]</option>
                                         @foreach (var p in _pays) { <option value="@p.Id">@p.Nom</option> }
                                     </select>
                                     <div class="small text-muted mb-3">
-                                        Elle démarre avec sa propre période d'essai. Vous en êtes l'administrateur, avec le même e-mail et le même mot de passe.
+                                        @T["Elle démarre avec sa propre période d'essai. Vous en êtes l'administrateur, avec le même e-mail et le même mot de passe."]
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <button class="btn btn-light flex-fill" @onclick="() => _formulaire = false" disabled="@_enCours">Annuler</button>
+                                        <button class="btn btn-light flex-fill" @onclick="() => _formulaire = false" disabled="@_enCours">@T["Annuler"]</button>
                                         <button class="btn btn-success flex-fill fw-bold" @onclick="Creer" disabled="@_enCours">
                                             @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                                            Créer et ouvrir
+                                            @T["Créer et ouvrir"]
                                         </button>
                                     </div>
                                 </div>

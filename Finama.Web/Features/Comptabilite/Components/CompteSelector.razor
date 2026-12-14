@@ -18,7 +18,7 @@
     {
         <input @ref="_input" type="text" autocomplete="off" role="combobox" aria-expanded="@_ouvert" aria-autocomplete="list"
                class="form-control form-control-sm @(Invalide ? "is-invalid" : "")"
-               placeholder="@Placeholder" value="@_recherche"
+               placeholder="@T[Placeholder]" value="@_recherche"
                @oninput="OnInput" @onfocus="Ouvrir" @onblur="Fermer" @onkeydown="OnKey" />
 
         @if (_ouvert)
@@ -26,7 +26,7 @@
             <ul class="cpt-liste shadow" role="listbox">
                 @if (!_resultats.Any())
                 {
-                    <li class="cpt-vide">Aucun compte ne correspond à « @_recherche ».</li>
+                    <li class="cpt-vide">@T["Aucun compte ne correspond à « {0} ».", _recherche]</li>
                 }
                 else
                 {
@@ -45,7 +45,7 @@
                     }
                     @if (_nbCorrespondances > _resultats.Count)
                     {
-                        <li class="cpt-vide">+ @(_nbCorrespondances - _resultats.Count) autres : précisez votre recherche.</li>
+                        <li class="cpt-vide">@T["+ {0} autres : précisez votre recherche.", _nbCorrespondances - _resultats.Count]</li>
                     }
                 }
             </ul>
@@ -142,8 +142,8 @@
 
     private static string NomClasse(string code) => Classe(code) switch
     {
-        1 => "Capitaux", 2 => "Immobilisations", 3 => "Stocks", 4 => "Tiers",
-        5 => "Trésorerie", 6 => "Charges", 7 => "Produits", 8 => "Autres charges et produits", _ => ""
+        1 => Langue.T("Capitaux"), 2 => Langue.T("Immobilisations"), 3 => Langue.T("Stocks"), 4 => Langue.T("Tiers"),
+        5 => Langue.T("Trésorerie"), 6 => Langue.T("Charges"), 7 => Langue.T("Produits"), 8 => Langue.T("Autres charges et produits"), _ => ""
     };
 
     private static string Normaliser(string s)

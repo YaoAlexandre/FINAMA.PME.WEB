@@ -42,7 +42,7 @@ public partial class Caisse
     }
 
     private string LibellePaiement(ModePaiementPos mode)
-        => mode == ModePaiementPos.Credit && Livreur is not null ? "Payé au livreur" : LibelleMode(mode);
+        => mode == ModePaiementPos.Credit && Livreur is not null ? Langue.T("Payé au livreur") : LibelleMode(mode);
 
     private void ReinitialiserLivraison()
     {

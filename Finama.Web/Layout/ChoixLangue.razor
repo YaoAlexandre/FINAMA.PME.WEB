@@ -1,0 +1,43 @@
+@* Choix de la langue de l'interface (FR / EN). Le choix est gardé dans le navigateur ;
+   l'application est rechargée pour l'appliquer partout (textes, montants, dates).
+   Lien="true" : simple lien vers l'autre langue (pages de connexion). *@
+@inject ILocalStorage Stockage
+@inject NavigationManager Nav
+
+@if (Lien)
+{
+    <button type="button" class="btn btn-link btn-sm text-decoration-none text-secondary p-0" @onclick="() => ChoisirAsync(Langue.EstAnglais ? Langue.Francais : Langue.Anglais)"
+            title="@T["Langue de l'interface"]" lang="@(Langue.EstAnglais ? "fr" : "en")">
+        <i class="bi bi-translate me-1"></i>@(Langue.EstAnglais ? Langue.T("Français") : Langue.T("English"))
+    </button>
+}
+else
+{
+    <div class="btn-group border rounded shadow-sm bg-card p-1" style="height: 32px; align-items: center;" role="group" aria-label="@T["Langue de l'interface"]">
+        @foreach (var (cle, libelle, nom) in Langues)
+        {
+            <button type="button" class="btn btn-sm border-0 rounded-1 px-2 py-0 d-flex align-items-center h-100 fw-semibold @(Langue.Code == cle ? "bg-primary text-white" : "text-secondary")"
+                    style="font-size: .75rem;" title="@nom" lang="@cle" aria-pressed="@(Langue.Code == cle ? "true" : "false")" @onclick="() => ChoisirAsync(cle)">
+                @libelle
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool Lien { get; set; }
+
+    // Chaque langue est nommée dans sa propre langue
+    private static readonly (string Code, string Libelle, string Nom)[] Langues =
+    {
+        (Langue.Francais, "FR", "Français"),
+        (Langue.Anglais, "EN", "English")
+    };
+
+    private async Task ChoisirAsync(string code)
+    {
+        if (code == Langue.Code) return;
+        await Stockage.EcrireAsync(ClesStockage.Langue, code);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+}

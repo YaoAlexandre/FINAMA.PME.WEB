@@ -7,7 +7,7 @@
 @* Logo de l'entreprise : affiché sur les tickets de caisse (et bientôt les factures). *@
 <div class="card shadow-sm border-0">
     <div class="card-header bg-white py-3 border-bottom border-light">
-        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-image text-secondary me-2"></i>Logo de l'entreprise</h5>
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-image text-secondary me-2"></i>@T["Logo de l'entreprise"]</h5>
     </div>
     <div class="card-body">
         <div class="d-flex align-items-center gap-4 flex-wrap">
@@ -22,7 +22,7 @@
                 }
                 else
                 {
-                    <span class="text-muted small text-center">Aucun logo</span>
+                    <span class="text-muted small text-center">@T["Aucun logo"]</span>
                 }
             </div>
 
@@ -43,7 +43,7 @@
                             {
                                 <i class="bi bi-upload me-1"></i>
                             }
-                            @(string.IsNullOrEmpty(_logo) ? "Ajouter un logo" : "Changer le logo")
+                            @(string.IsNullOrEmpty(_logo) ? Langue.T("Ajouter un logo") : Langue.T("Changer le logo"))
                             <InputFile OnChange="ChoisirFichier" accept="image/png,image/jpeg,image/webp" class="d-none" />
                         </label>
 
@@ -55,7 +55,7 @@
                         }
                     </Authorized>
                     <NotAuthorized>
-                        <span class="small text-muted">Seul l'administrateur peut modifier le logo.</span>
+                        <span class="small text-muted">@T["Seul l'administrateur peut modifier le logo."]</span>
                     </NotAuthorized>
                 </AuthorizeView>
             </div>

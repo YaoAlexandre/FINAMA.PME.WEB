@@ -11,15 +11,16 @@
     <PresentationFonctionnalites />
 
     <div class="auth-card" style="max-width: 460px;">
+        <div class="text-end mb-1"><ChoixLangue Lien="true" /></div>
         <div class="auth-header">
             <img class="auth-brand" src="images/logo-full-light.svg" alt="Finama" />
-            <h1 class="auth-title">Mot de passe oublié</h1>
+            <h1 class="auth-title">@T["Mot de passe oublié"]</h1>
             <p class="page-subtitle">
                 @(_etape switch
                 {
-                    Etape.Email => "Recevez un code par e-mail pour choisir un nouveau mot de passe",
-                    Etape.Code => "Saisissez le code reçu et votre nouveau mot de passe",
-                    _ => "C'est fait !"
+                    Etape.Email => T["Recevez un code par e-mail pour choisir un nouveau mot de passe"],
+                    Etape.Code => T["Saisissez le code reçu et votre nouveau mot de passe"],
+                    _ => T["C'est fait !"]
                 })
             </p>
         </div>
@@ -28,12 +29,12 @@
         {
             <form @onsubmit="EnvoyerCode" @onsubmit:preventDefault="true">
                 <div class="form-group">
-                    <label>Votre e-mail de connexion</label>
-                    <input type="email" class="form-control" @bind="_email" @bind:event="oninput" placeholder="nom@entreprise.com" autocomplete="email" required />
+                    <label>@T["Votre e-mail de connexion"]</label>
+                    <input type="email" class="form-control" @bind="_email" @bind:event="oninput" placeholder="@T["nom@entreprise.com"]" autocomplete="email" required />
                 </div>
                 @MessageErreur()
                 <button type="submit" class="btn-auth" disabled="@(_enCours || string.IsNullOrWhiteSpace(_email))" style="margin-top: 20px;">
-                    @(_enCours ? "Envoi en cours..." : "Recevoir un code")
+                    @(_enCours ? T["Envoi en cours…"] : T["Recevoir un code"])
                 </button>
             </form>
         }
@@ -41,30 +42,29 @@
         {
             <form @onsubmit="Reinitialiser" @onsubmit:preventDefault="true">
                 <p style="font-size: 13.5px; text-align: center; color: #4b5563;">
-                    Si un compte existe pour <strong>@_email</strong>, un code à 6 chiffres vient d'y être envoyé.
-                    Il est valable 15 minutes. Pensez à regarder dans les spams.
+                    @((MarkupString)T["Si un compte existe pour <strong>{0}</strong>, un code à 6 chiffres vient d'y être envoyé. Il est valable 15 minutes. Pensez à regarder dans les spams.", System.Net.WebUtility.HtmlEncode(_email)].Value)
                 </p>
                 <div class="form-group">
-                    <label>Code reçu par e-mail</label>
+                    <label>@T["Code reçu par e-mail"]</label>
                     <input class="form-control" @bind="_code" @bind:event="oninput" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
                            placeholder="------" style="text-align: center; font-size: 24px; letter-spacing: 8px; font-weight: bold;" />
                 </div>
                 <div class="form-group">
-                    <label>Nouveau mot de passe</label>
+                    <label>@T["Nouveau mot de passe"]</label>
                     <input type="password" class="form-control" @bind="_nouveau" @bind:event="oninput" autocomplete="new-password" />
-                    <small style="font-size: 12px; color: #6b7280;">Au moins 10 caractères, avec des lettres et des chiffres.</small>
+                    <small style="font-size: 12px; color: #6b7280;">@T["Au moins 10 caractères, avec des lettres et des chiffres."]</small>
                 </div>
                 <div class="form-group">
-                    <label>Confirmer le mot de passe</label>
+                    <label>@T["Confirmer le mot de passe"]</label>
                     <input type="password" class="form-control" @bind="_confirmation" @bind:event="oninput" autocomplete="new-password" />
                 </div>
                 @MessageErreur()
                 <button type="submit" class="btn-auth" disabled="@_enCours" style="margin-top: 20px;">
-                    @(_enCours ? "Enregistrement..." : "Changer mon mot de passe")
+                    @(_enCours ? T["Enregistrement…"] : T["Changer mon mot de passe"])
                 </button>
                 <div style="text-align: center; margin-top: 12px;">
                     <button type="button" class="auth-link" style="background: none; border: none; cursor: pointer; font-size: 12.5px;"
-                            @onclick="RenvoyerCode" disabled="@_enCours">Renvoyer un code</button>
+                            @onclick="RenvoyerCode" disabled="@_enCours">@T["Renvoyer un code"]</button>
                 </div>
             </form>
         }
@@ -72,14 +72,14 @@
         {
             <div class="demande-envoyee">
                 <div class="demande-icone"><i class="bi bi-shield-check"></i></div>
-                <h2>Mot de passe modifié</h2>
-                <p>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
-                <button class="btn-auth" style="margin-top: 15px;" @onclick="@(() => Nav.NavigateTo($"/connexion"))">Se connecter</button>
+                <h2>@T["Mot de passe modifié"]</h2>
+                <p>@T["Vous pouvez maintenant vous connecter avec votre nouveau mot de passe."]</p>
+                <button class="btn-auth" style="margin-top: 15px;" @onclick="@(() => Nav.NavigateTo($"/connexion"))">@T["Se connecter"]</button>
             </div>
         }
 
         <div class="auth-footer">
-            <p><a href="/connexion" class="auth-link">Retour à la connexion</a></p>
+            <p><a href="/connexion" class="auth-link">@T["Retour à la connexion"]</a></p>
         </div>
     </div>
   </div>
@@ -104,7 +104,7 @@
     {
         if (!string.IsNullOrEmpty(_erreur))
         {
-            <div class="alert-error" role="alert">⚠️ @_erreur</div>
+            <div class="alert-error" role="alert">⚠️ @T[_erreur]</div>
         }
     };
 

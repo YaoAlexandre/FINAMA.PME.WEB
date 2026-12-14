@@ -1,6 +1,7 @@
 @implements IDisposable
 
 @* Boîte de confirmation unique pour toute l'application (remplace window.confirm).
+   Titre, message et libellés sont traduits ici (texte français = clé de Ressources/Textes.en.resx).
    Usage :  <ConfirmDialog @ref="_confirm" />
             if (!await _confirm.DemanderAsync("Message", "Titre", "Supprimer", type: ConfirmationType.Danger)) return;
    Pour garder la boîte ouverte (boutons désactivés, indicateur) pendant l'action :
@@ -20,17 +21,17 @@
                     <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle @ClasseIcone" style="width: 56px; height: 56px;">
                         <i class="bi @Icone fs-3"></i>
                     </div>
-                    <h5 id="confirm-titre" class="fw-bold mb-2">@_titre</h5>
-                    <p id="confirm-message" class="text-muted mb-0" style="white-space: pre-line;">@_message</p>
+                    <h5 id="confirm-titre" class="fw-bold mb-2">@T[_titre]</h5>
+                    <p id="confirm-message" class="text-muted mb-0" style="white-space: pre-line;">@T[_message]</p>
                 </div>
                 <div class="modal-footer border-0 justify-content-center gap-2 pb-4 pt-0">
-                    <button type="button" class="btn btn-light px-4" @ref="_boutonAnnuler" disabled="@_occupe" @onclick="() => Terminer(false)">@_libelleAnnuler</button>
+                    <button type="button" class="btn btn-light px-4" @ref="_boutonAnnuler" disabled="@_occupe" @onclick="() => Terminer(false)">@T[_libelleAnnuler]</button>
                     <button type="button" class="btn @ClasseBoutonConfirmer px-4 fw-bold" @ref="_boutonConfirmer" disabled="@_occupe" @onclick="Confirmer">
                         @if (_occupe)
                         {
                             <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
                         }
-                        @_libelleConfirmer
+                        @T[_libelleConfirmer]
                     </button>
                 </div>
             </div>

@@ -1,0 +1,34 @@
+@typeparam TValue
+@implements IDisposable
+@using System.Linq.Expressions
+
+@* Comme <ValidationMessage>, mais le message (ErrorMessage des annotations, en français) est traduit. *@
+@foreach (var message in _contexte?.GetValidationMessages(_champ) ?? [])
+{
+    <div class="validation-message" @attributes="Attributs">@T[message]</div>
+}
+
+@code {
+    [CascadingParameter] private EditContext? Contexte { get; set; }
+    [Parameter, EditorRequired] public Expression<Func<TValue>> For { get; set; } = default!;
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributs { get; set; }
+
+    private EditContext? _contexte;
+    private FieldIdentifier _champ;
+
+    protected override void OnParametersSet()
+    {
+        _champ = FieldIdentifier.Create(For);
+        if (_contexte == Contexte) return;
+        if (_contexte is not null) _contexte.OnValidationStateChanged -= SurChangement;
+        _contexte = Contexte;
+        if (_contexte is not null) _contexte.OnValidationStateChanged += SurChangement;
+    }
+
+    private void SurChangement(object? sender, ValidationStateChangedEventArgs e) => StateHasChanged();
+
+    public void Dispose()
+    {
+        if (_contexte is not null) _contexte.OnValidationStateChanged -= SurChangement;
+    }
+}

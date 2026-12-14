@@ -51,7 +51,7 @@ public partial class Caisse
             {
                 if (ligne.StockMax <= 0) _panier.Remove(ligne);
                 else ligne.Quantite = ligne.StockMax;
-                Notif.Avertir($"« {ligne.Designation} » ramené au stock disponible.", "Stock limité");
+                Notif.Avertir(Langue.T("« {0} » ramené au stock disponible.", ligne.Designation), "Stock limité");
             }
         }
     }
@@ -71,7 +71,7 @@ public partial class Caisse
         }
         if (_commande is not null)
         {
-            Notif.Avertir($"Ce ticket est déjà la commande {_commande.Numero} : encaissez-la ou videz le ticket.", "Commande");
+            Notif.Avertir(Langue.T("Ce ticket est déjà la commande {0} : encaissez-la ou videz le ticket.", _commande.Numero), "Commande");
             return;
         }
         if (_client is null && !await _confirm.DemanderAsync(
@@ -95,11 +95,11 @@ public partial class Caisse
             });
             if (commande is null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Commande non enregistrée");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Commande non enregistrée");
                 return;
             }
-            Notif.Succes($"Commande {commande.Numero} enregistrée{(commande.ClientNom is { } n ? $" pour {n}" : "")}"
-                + (commande.DatePrevue is { } dp ? $" pour le {dp:dd/MM}." : " : les articles sont réservés."), "Commande");
+            Notif.Succes((commande.ClientNom is { } n ? Langue.T("Commande {0} enregistrée pour {1}", commande.Numero, n) : Langue.T("Commande {0} enregistrée", commande.Numero))
+                + (commande.DatePrevue is { } dp ? Langue.T(" pour le {0:dd/MM}.", dp) : Langue.T(" : les articles sont réservés.")), "Commande");
             ViderPanier();
             _noteVente = null;
             _modeCommande = false;
@@ -117,15 +117,15 @@ public partial class Caisse
         if (_horsLigne) { Notif.Avertir("Une commande se vend en ligne uniquement.", "Hors connexion"); return; }
 
         var commande = await CommandesApi.ObtenirAsync(id);
-        if (commande is null) { Notif.Erreur(ErreurCommerce.Derniere ?? "Commande introuvable.", "Commande"); return; }
+        if (commande is null) { Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Commande introuvable."), "Commande"); return; }
         if (commande.Statut != StatutCommande.EnAttente)
         {
-            Notif.Avertir(commande.Statut == StatutCommande.Vendue ? $"La commande {commande.Numero} est déjà vendue." : $"La commande {commande.Numero} est annulée.", "Commande");
+            Notif.Avertir(commande.Statut == StatutCommande.Vendue ? Langue.T("La commande {0} est déjà vendue.", commande.Numero) : Langue.T("La commande {0} est annulée.", commande.Numero), "Commande");
             return;
         }
         if (commande.MagasinId != _magasinId)
         {
-            Notif.Avertir($"La commande {commande.Numero} appartient à un autre point de vente.", "Commande");
+            Notif.Avertir(Langue.T("La commande {0} appartient à un autre point de vente.", commande.Numero), "Commande");
             return;
         }
 
@@ -136,7 +136,7 @@ public partial class Caisse
         foreach (var l in commande.Lignes)
         {
             var art = _articles.FirstOrDefault(a => a.Id == l.ProduitId);
-            if (art is null) { Notif.Avertir($"« {l.Libelle} » n'est plus en vente : retiré du ticket.", "Commande"); continue; }
+            if (art is null) { Notif.Avertir(Langue.T("« {0} » n'est plus en vente : retiré du ticket.", l.Libelle), "Commande"); continue; }
             _panier.Add(new LignePanierItem
             {
                 ProduitId = art.Id,
