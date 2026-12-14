@@ -294,6 +294,7 @@
                                     <div>
                                         <BoutonRecu VenteId="a.VenteId" NumeroTicket="@a.NumeroTicket" DateVente="a.DateVente" Total="a.TotalTTC"
                                                     Telephone="@_detail.Client.Telephone" />
+                                        <RetourArticles VenteId="a.VenteId" NumeroTicket="@a.NumeroTicket" OnRetourFait="ApresRetour" />
                                     </div>
                                 </li>
                             }
@@ -600,6 +601,13 @@
 
         await Charger();
         if (_detail?.Client.Id == client.Id) _detail = await ClientsApi.GetClientAsync(client.Id);
+    }
+
+    /// <summary>Retour d'articles sur un achat : dette et points du client ont pu changer.</summary>
+    private async Task ApresRetour()
+    {
+        await Charger();
+        if (_detail is { } d) _detail = await ClientsApi.GetClientAsync(d.Client.Id);
     }
 
     private async Task VoirDetail(ClientCommerceDto c)

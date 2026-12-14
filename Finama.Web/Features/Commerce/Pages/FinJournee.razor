@@ -231,6 +231,7 @@ else if (_journal is { } j)
                                                     {
                                                         <div class="mt-2">
                                                             <BoutonRecu VenteId="t.Id" NumeroTicket="@t.Numero" DateVente="t.DateVente" Total="t.TotalTTC" />
+                                                            <RetourArticles VenteId="t.Id" NumeroTicket="@t.Numero" OnRetourFait="Charger" />
                                                         </div>
                                                     }
                                                 </td>
@@ -294,6 +295,37 @@ else if (_journal is { } j)
                             </div>
                         }
                         break;
+
+                    case "RET":
+                        if (j.Retours is not { Count: > 0 } retours)
+                        {
+                            <div class="text-muted text-center py-4">Aucun retour d'articles ce jour-là.</div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="small text-uppercase text-muted">
+                                        <tr><th>Retour</th><th>Ticket</th><th>Client</th><th>Articles rendus</th><th>Remboursement</th><th class="text-end">Montant</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var r in retours)
+                                        {
+                                            <tr>
+                                                <td class="font-monospace small">@r.Numero<div class="text-muted">@r.Date.ToLocalTime().ToString("HH:mm") · @r.SaisiPar</div></td>
+                                                <td class="font-monospace small">@r.NumeroTicket</td>
+                                                <td class="small">@(r.Client ?? "—")</td>
+                                                <td class="small">@string.Join(", ", r.Lignes.Select(l => $"{l.Quantite:0.###} × {l.Libelle}"))<div class="text-muted">@r.Motif</div></td>
+                                                <td class="small">@(r.Mode == ModeP.Credit ? "Déduit de la dette" : LibelleMode(r.Mode))</td>
+                                                <td class="text-end font-monospace fw-bold text-danger">-@Fcfa(r.Montant)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Les espèces rendues depuis une caisse ouverte apparaissent aussi dans ses sorties de caisse.</div>
+                        }
+                        break;
                 }
             </div>
         </div>
@@ -338,7 +370,8 @@ else if (_journal is { } j)
             ("ENC", "Encaissements", _journal.Sessions.Count),
             ("TIC", "Tickets", _journal.Tickets.Count),
             ("ART", "Articles vendus", _journal.Articles.Count),
-            ("CRE", "Crédits clients", _journal.Credits.Count)
+            ("CRE", "Crédits clients", _journal.Credits.Count),
+            ("RET", "Retours", _journal.Retours?.Count ?? 0)
         };
 
     protected override async Task OnInitializedAsync()
@@ -449,7 +482,10 @@ else if (_journal is { } j)
         DateOnly Date, Guid MagasinId, string Magasin, int NbTickets, int NbAnnules,
         decimal TotalTTC, decimal TotalHT, decimal TotalTVA, decimal TotalRemises, decimal CoutTotal, decimal MargeBrute,
         List<Encaissement> Encaissements, List<SessionJour> Sessions, List<TicketJour> Tickets,
-        List<ArticleVendu> Articles, List<CreditJour> Credits);
+        List<ArticleVendu> Articles, List<CreditJour> Credits, List<RetourJour>? Retours = null);
+
+    public record RetourJour(Guid VenteId, string Numero, string NumeroTicket, DateTime Date, string? Client, decimal Montant, ModeP Mode,
+        string Motif, string SaisiPar, List<LigneTicket> Lignes);
 
     public record Encaissement(ModeP Mode, decimal Montant, int NbOperations);
 

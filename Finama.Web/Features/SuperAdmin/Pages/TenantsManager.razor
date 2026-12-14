@@ -104,6 +104,10 @@
                                 <tr>
                                     <td>
                                         <div class="fw-bold text-dark">@t.Nom</div>
+                                        @if (t.NbStructures > 1)
+                                        {
+                                            <div class="small text-muted" title="Avec : @string.Join(", ", t.AutresStructures ?? new())"><i class="bi bi-buildings me-1"></i>Groupe de @t.NbStructures structures</div>
+                                        }
                                         <div class="small text-muted">@t.Email@(string.IsNullOrEmpty(t.Pays) ? "" : $" — {t.Pays}")</div>
                                     </td>
                                     <td>
@@ -127,6 +131,7 @@
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
                                     <h6 class="fw-bold text-dark mb-0">@t.Nom</h6>
+                                    @if (t.NbStructures > 1) { <div class="small text-muted"><i class="bi bi-buildings me-1"></i>Groupe de @t.NbStructures structures</div> }
                                     <span class="small text-muted">@t.Email</span>
                                 </div>
                                 @BadgeStatut(t.EstActif)
@@ -177,6 +182,17 @@
                             : "Formule payante : toutes les fonctions réservées sont débloquées.")
                     </div>
 
+                    @if (tenantAbo.NbStructures > 1)
+                    {
+                        <div class="border rounded p-2 mb-3 small">
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" id="aboGroupe" @bind="appliquerAuGroupe" />
+                                <label class="form-check-label fw-medium" for="aboGroupe">Appliquer aux @tenantAbo.NbStructures structures du groupe</label>
+                            </div>
+                            <div class="text-muted">Même formule et même échéance pour : @tenantAbo.Nom, @string.Join(", ", tenantAbo.AutresStructures ?? new()). Un seul paiement.</div>
+                        </div>
+                    }
+
                     @if (_estSuperAdmin)
                     {
                         <div class="btn-group w-100 mb-3" role="group" aria-label="Comment fixer l'échéance">
@@ -223,6 +239,26 @@
                         @if (paiementRecu)
                         {
                             <div class="row g-2">
+                                @if (appliquerAuGroupe && tenantAbo.NbStructures > 1)
+                                {
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Prix pour 1 structure</label>
+                                        <input type="number" min="0" step="500" class="form-control form-control-sm" @bind="prixStructure" @bind:event="oninput" @bind:after="CalculerMontantGroupe" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Remise structures en plus</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" min="0" max="100" step="5" class="form-control" @bind="remiseSupplementaires" @bind:event="oninput" @bind:after="CalculerMontantGroupe" />
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    @if (prixStructure > 0)
+                                    {
+                                        <div class="col-12 small text-muted">
+                                            @prixStructure.Value.ToString("N0") + @(tenantAbo.NbStructures - 1) × @PrixSupplementaire.ToString("N0") = <strong class="text-dark">@MontantGroupe.ToString("N0") FCFA</strong> (montant repris ci-dessous)
+                                        </div>
+                                    }
+                                }
                                 <div class="col-7">
                                     <label class="form-label small mb-1">Montant</label>
                                     <div class="input-group input-group-sm">
@@ -554,6 +590,12 @@
     private int dureeJours = 30;
     private bool abonnementBusy;
     private bool paiementRecu = true;
+    private bool appliquerAuGroupe = true;
+    private decimal? prixStructure;
+    private decimal remiseSupplementaires = 30;
+    private decimal PrixSupplementaire => Math.Round((prixStructure ?? 0) * (100 - Math.Clamp(remiseSupplementaires, 0, 100)) / 100, 0);
+    private decimal MontantGroupe => (prixStructure ?? 0) + (tenantAbo is null ? 0 : (tenantAbo.NbStructures - 1) * PrixSupplementaire);
+    private void CalculerMontantGroupe() { if (prixStructure > 0) montantPaiement = MontantGroupe; }
     private decimal? montantPaiement;
     private int modePaiement;
     private string? referencePaiement;
@@ -725,7 +767,10 @@
     {
         get
         {
-            var actuelle = tenantAbo?.AbonnementExpireAt;
+            // Groupe : on part de l'échéance la plus lointaine du groupe, comme l'API
+            var actuelle = appliquerAuGroupe && tenantAbo?.GroupeCle is { } cle
+                ? tenants.Where(x => x.GroupeCle == cle).Max(x => x.AbonnementExpireAt)
+                : tenantAbo?.AbonnementExpireAt;
             var depart = actuelle.HasValue && actuelle.Value > DateTime.UtcNow ? actuelle.Value : DateTime.UtcNow;
             return depart.AddDays(Math.Max(dureeJours, 0));
         }
@@ -885,6 +930,9 @@
         dureeJours = 30;
         paiementRecu = true;
         montantPaiement = null;
+        appliquerAuGroupe = t.NbStructures > 1;
+        prixStructure = null;
+        remiseSupplementaires = 30;
         modePaiement = ModesPaiement.Liste[0].Valeur;
         referencePaiement = null;
         notePaiement = null;
@@ -903,7 +951,7 @@
             var avecPaiement = paiementRecu && planChoisi != PlansAbonnement.Essai;
             var ok = modeDateFin
                 ? await Executer(() => TenantService.ModifierEcheanceAsync(
-                    tenantAbo.Id, new ModifierEcheanceRequest { Plan = planChoisi, DateFin = DateTime.SpecifyKind(dateFinChoisie.Date, DateTimeKind.Utc) }))
+                    tenantAbo.Id, new ModifierEcheanceRequest { Plan = planChoisi, DateFin = DateTime.SpecifyKind(dateFinChoisie.Date, DateTimeKind.Utc), AppliquerAuGroupe = appliquerAuGroupe && tenantAbo.NbStructures > 1 }))
                 : await Executer(() => TenantService.ActiverAbonnementAsync(
                 tenantAbo.Id, new ActiverAbonnementRequest
                 {
@@ -912,7 +960,8 @@
                     Montant = avecPaiement ? montantPaiement : null,
                     Mode = avecPaiement ? modePaiement : null,
                     Reference = avecPaiement ? referencePaiement : null,
-                    Note = avecPaiement ? notePaiement : null
+                    Note = avecPaiement ? notePaiement : null,
+                    AppliquerAuGroupe = appliquerAuGroupe && tenantAbo.NbStructures > 1
                 }));
             if (ok) { tenantAbo = null; await ChargerDonnees(); }
         }

@@ -11,6 +11,11 @@ public class TenantAdminDto
     public bool EstActif { get; set; }
     public int NbUtilisateurs { get; set; }
 
+    // Groupe : structures du même gérant (comptes reliés), facturées ensemble avec une échéance commune
+    public Guid? GroupeCle { get; set; }
+    public int NbStructures { get; set; } = 1;
+    public List<string>? AutresStructures { get; set; }
+
     public int? JoursRestants => AbonnementExpireAt.HasValue
         ? (int)Math.Ceiling((AbonnementExpireAt.Value - DateTime.UtcNow).TotalDays)
         : null;
@@ -44,6 +49,9 @@ public class ActiverAbonnementRequest
     public int? Mode { get; set; }
     public string? Reference { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>Même formule et même échéance pour toutes les structures du groupe (un seul paiement).</summary>
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 public record ModePaiementOption(int Valeur, string Libelle);
@@ -107,6 +115,7 @@ public class ModifierEcheanceRequest
 {
     public int Plan { get; set; }
     public DateTime DateFin { get; set; }
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 public class DashboardStatsDto

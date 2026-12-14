@@ -38,6 +38,7 @@
                                             @* Reçu : imprimer, PDF ou WhatsApp, pour n'importe quel ticket de la session *@
                                             <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-1">
                                                 <BoutonRecu VenteId="t.Id" NumeroTicket="@t.NumeroTicket" DateVente="t.DateVente" Total="t.TotalTTC" />
+                                                <RetourArticles VenteId="t.Id" NumeroTicket="@t.NumeroTicket" />
                                                 <button class="btn btn-sm btn-outline-danger" @onclick="() => OnAnnuler.InvokeAsync(t)">Annuler</button>
                                             </div>
                                         }

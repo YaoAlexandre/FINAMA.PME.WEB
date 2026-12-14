@@ -196,6 +196,14 @@ else
                                     <input class="form-check-input" type="checkbox" id="recu-qr" @bind="_recu.AfficherQr" />
                                     <label class="form-check-label" for="recu-qr">Imprimer le QR code du ticket</label>
                                 </div>
+                                @if (_recu.AfficherQr)
+                                {
+                                    <div class="ms-4 mb-2" style="max-width:460px">
+                                        <input type="text" class="form-control form-control-sm" maxlength="300" @bind="_recu.QrLien" @bind:event="oninput"
+                                               placeholder="Lien du QR code (facultatif), ex. : www.monsite.com" />
+                                        <div class="form-text">Vide : le QR contient le numéro, la date et le montant du ticket. Avec un lien : le client qui le scanne arrive sur votre site.</div>
+                                    </div>
+                                }
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" id="recu-facture" @bind="_recu.MentionFacture" />
                                     <label class="form-check-label" for="recu-facture">Mention « Ce ticket ne tient pas lieu de facture »</label>
@@ -292,15 +300,17 @@ else
         public bool MentionFacture { get; set; } = true;
         public bool InfosClient { get; set; } = true;
         public int TailleLogoMm { get; set; } = 30;
+        public string? QrLien { get; set; }
 
         public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
         {
             LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
             AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient,
-            TailleLogoMm = d.TailleLogoMm is 20 or 30 or 40 or 50 ? d.TailleLogoMm : 30
+            TailleLogoMm = d.TailleLogoMm is 20 or 30 or 40 or 50 ? d.TailleLogoMm : 30,
+            QrLien = d.QrLien
         };
 
-        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient, TailleLogoMm);
+        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient, TailleLogoMm, string.IsNullOrWhiteSpace(QrLien) ? null : QrLien.Trim());
     }
 
     /// <summary>Ticket d'exemple : se met à jour pendant la saisie des réglages.</summary>
