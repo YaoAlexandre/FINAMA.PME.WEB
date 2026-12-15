@@ -20,7 +20,7 @@ function nomAppareil() {
 async function enregistrement() {
     if (!('serviceWorker' in navigator)) return null;
     let reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) reg = await navigator.serviceWorker.register('service-worker.js');
+    if (!reg) reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
     if (reg.active) return reg;
     const pret = navigator.serviceWorker.ready;
     const delai = new Promise(r => setTimeout(() => r(null), 10000));

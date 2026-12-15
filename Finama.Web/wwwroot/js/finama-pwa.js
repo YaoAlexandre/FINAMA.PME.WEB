@@ -28,17 +28,28 @@ export function enregistrer(ref) {
         location.reload();
     });
 
-    navigator.serviceWorker.register('service-worker.js').then(reg => {
+    const ouvertLe = Date.now();
+    // Nouvelle version prête : à l'ouverture de l'application (premières 30 s) ou sur la page de connexion,
+    // rien n'est en cours → on l'installe tout de suite (rechargement automatique, sans clic).
+    // Plus tard (vente en cours en caisse, saisie…) → bandeau « Nouvelle version disponible », l'utilisateur choisit le moment.
+    const surPageLibre = () => /^\/(connexion|inscription|mot-de-passe)/i.test(location.pathname);
+
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(reg => {
         const signaler = () => {
-            if (reg.waiting && navigator.serviceWorker.controller) dotnet.invokeMethodAsync('MiseAJourDisponible');
+            if (!reg.waiting || !navigator.serviceWorker.controller) return;
+            if (Date.now() - ouvertLe < 30000 || surPageLibre()) reg.waiting.postMessage('FINAMA_MAJ');
+            else dotnet.invokeMethodAsync('MiseAJourDisponible');
         };
         signaler();
         reg.addEventListener('updatefound', () => {
             const nouveau = reg.installing;
             if (nouveau) nouveau.addEventListener('statechange', () => { if (nouveau.state === 'installed') signaler(); });
         });
-        // Vérifie régulièrement s'il y a une nouvelle version (application laissée ouverte toute la journée en caisse)
-        setInterval(() => reg.update().catch(() => { }), 30 * 60 * 1000);
+        // Cherche une nouvelle version dès l'ouverture, au retour sur l'onglet, puis régulièrement
+        // (application laissée ouverte toute la journée en caisse)
+        reg.update().catch(() => { });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { }); });
+        setInterval(() => reg.update().catch(() => { }), 15 * 60 * 1000);
     }).catch(() => { });
 }
 
