@@ -23,7 +23,7 @@
     <!-- EN-TÊTE -->
     <header class="pos-header bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center shadow-sm">
         <div class="pos-header-info d-flex align-items-center gap-3 min-w-0">
-            <span class="fw-bold fs-5 text-success text-nowrap flex-shrink-0"><i class="bi bi-shop me-2"></i><span class="d-none d-sm-inline">Finama </span>POS</span>
+            <span class="fw-bold fs-5 text-success text-nowrap flex-shrink-0"><i class="bi bi-shop me-2"></i><span class="d-none d-sm-inline">@T["Finama"] </span>@T["POS"]</span>
             @if (_session != null)
             {
                 <span class="pos-session badge bg-success bg-opacity-25 text-success font-monospace text-truncate">
@@ -34,31 +34,31 @@
         <div class="pos-header-actions d-flex align-items-center gap-2">
             @if (_horsLigne)
             {
-                <span class="badge bg-warning text-dark text-nowrap" title="Les ventes sont gardées sur l'appareil et envoyées au retour du réseau">
+                <span class="badge bg-warning text-dark text-nowrap" title="@T["Les ventes sont gardées sur l'appareil et envoyées au retour du réseau"]">
                     <i class="bi bi-wifi-off me-1"></i>Hors connexion
                 </span>
             }
             @if (_ventesEnAttente > 0 || _ventesEnErreur > 0)
             {
-                <button class="btn btn-sm @(_ventesEnErreur > 0 ? "btn-danger" : "btn-outline-warning") text-nowrap" @onclick="OuvrirFile" title="Ventes faites sans réseau">
-                    <i class="bi bi-cloud-upload"></i><span class="pos-libelle ms-1">@(_ventesEnAttente + _ventesEnErreur) à envoyer</span>
+                <button class="btn btn-sm @(_ventesEnErreur > 0 ? "btn-danger" : "btn-outline-warning") text-nowrap" @onclick="OuvrirFile" title="@T["Ventes faites sans réseau"]">
+                    <i class="bi bi-cloud-upload"></i><span class="pos-libelle ms-1">@T["{0} à envoyer", _ventesEnAttente + _ventesEnErreur]</span>
                 </button>
             }
             @if (_session != null)
             {
-                <span class="badge bg-secondary font-monospace text-nowrap d-none d-xxl-inline">[F2] Encaisser | [F4] Réimprimer | [F8] Tickets | [Échap] Vider</span>
-                <button class="btn btn-outline-light btn-sm font-monospace text-nowrap" @onclick="OuvrirTickets" title="Tickets de la session : réimprimer ou annuler">
-                    <i class="bi bi-list-ul"></i><span class="pos-libelle ms-1">Tickets</span>
+                <span class="badge bg-secondary font-monospace text-nowrap d-none d-xxl-inline">@T["[F2] Encaisser | [F4] Réimprimer | [F8] Tickets | [Échap] Vider"]</span>
+                <button class="btn btn-outline-light btn-sm font-monospace text-nowrap" @onclick="OuvrirTickets" title="@T["Tickets de la session : réimprimer ou annuler"]">
+                    <i class="bi bi-list-ul"></i><span class="pos-libelle ms-1">@T["Tickets"]</span>
                 </button>
-                <button class="btn btn-outline-warning btn-sm font-monospace text-nowrap" @onclick="OuvrirCloture" title="Clôturer la caisse">
-                    <i class="bi bi-lock"></i><span class="pos-libelle ms-1">Clôturer<span class="d-none d-lg-inline"> la caisse</span></span>
+                <button class="btn btn-outline-warning btn-sm font-monospace text-nowrap" @onclick="OuvrirCloture" title="@T["Clôturer la caisse"]">
+                    <i class="bi bi-lock"></i><span class="pos-libelle ms-1">@T["Clôturer"]<span class="d-none d-lg-inline"> @T["la caisse"]</span></span>
                 </button>
             }
-                        <button class="btn btn-outline-light btn-sm text-nowrap" title="Afficher ou masquer les photos des articles" @onclick="BasculerImages">
+                        <button class="btn btn-outline-light btn-sm text-nowrap" title="@T["Afficher ou masquer les photos des articles"]" @onclick="BasculerImages">
                 <i class="bi @(_afficherImages ? "bi-image-fill" : "bi-image")"></i>
             </button>
-            <button class="btn btn-outline-light btn-sm font-monospace text-nowrap" @onclick='() => Nav.NavigateTo("/modules")' title="Quitter la caisse">
-                <i class="bi bi-arrow-left-circle"></i><span class="pos-libelle ms-1">Quitter</span>
+            <button class="btn btn-outline-light btn-sm font-monospace text-nowrap" @onclick='() => Nav.NavigateTo("/modules")' title="@T["Quitter la caisse"]">
+                <i class="bi bi-arrow-left-circle"></i><span class="pos-libelle ms-1">@T["Quitter"]</span>
             </button>
         </div>
     </header>
@@ -74,9 +74,9 @@
         <div class="flex-grow-1 d-flex justify-content-center align-items-center p-4">
             <div class="alert alert-warning shadow-sm text-center" style="max-width: 520px;">
                 <i class="bi bi-shop fs-1 d-block mb-2"></i>
-                <div class="fw-bold mb-1">Aucun point de vente actif</div>
-                <div class="small mb-3">Créez un magasin de type « Point de Vente » pour pouvoir encaisser.</div>
-                <button class="btn btn-success" @onclick='() => Nav.NavigateTo("/commerce/magasins")'>Aller aux magasins</button>
+                <div class="fw-bold mb-1">@T["Aucun point de vente actif"]</div>
+                <div class="small mb-3">@T["Créez un magasin de type « Point de Vente » pour pouvoir encaisser."]</div>
+                <button class="btn btn-success" @onclick='() => Nav.NavigateTo("/commerce/magasins")'>@T["Aller aux magasins"]</button>
             </div>
         </div>
     }
@@ -86,18 +86,18 @@
         <div class="flex-grow-1 d-flex justify-content-center align-items-center p-4">
             <div class="card border-0 shadow-sm rounded-3" style="width: 440px;">
                 <div class="card-body p-4">
-                    <h5 class="fw-bold mb-1"><i class="bi bi-unlock text-success me-2"></i>Ouvrir la caisse</h5>
-                    <p class="text-muted small mb-3">Point de vente : <strong>@_magasinNom</strong></p>
+                    <h5 class="fw-bold mb-1"><i class="bi bi-unlock text-success me-2"></i>@T["Ouvrir la caisse"]</h5>
+                    <p class="text-muted small mb-3">@T["Point de vente :"] <strong>@_magasinNom</strong></p>
 
-                    <label class="form-label fw-bold small">Caisse</label>
+                    <label class="form-label fw-bold small">@T["Caisse"]</label>
                     <select class="form-select mb-3" @bind="_caisseChoisieId">
                         @foreach (var c in _caisses)
                         {
-                            <option value="@c.Id" disabled="@c.SessionOuverte">@c.Libelle (@c.Code)@(c.SessionOuverte ? " — déjà ouverte" : "")</option>
+                            <option value="@c.Id" disabled="@c.SessionOuverte">@c.Libelle (@c.Code)@(c.SessionOuverte ? " — " + T["déjà ouverte"] : "")</option>
                         }
                     </select>
 
-                    <label class="form-label fw-bold small">Fond de caisse (@Devise.Symbole)</label>
+                    <label class="form-label fw-bold small">@T["Fond de caisse ({0})", Devise.Symbole]</label>
                     <input type="number" class="form-control font-monospace mb-4" @bind="_fondDeCaisse" min="0" />
 
                     <button class="btn btn-success w-100 fw-bold py-2" @onclick="OuvrirSession" disabled="@(_enCoursAction || _caisseChoisieId == Guid.Empty)">
@@ -119,9 +119,9 @@
                     <div class="input-group input-group-lg">
                         <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-qr-code-scan fs-4"></i></span>
                         <input id="pos-scanner-input" type="text" class="form-control bg-light border-start-0 fs-5"
-                               placeholder="Scanner ou chercher un article…"
+                               placeholder="@T["Scanner ou chercher un article…"]"
                                @bind="_rechercheArticle" @bind:event="oninput" @onkeyup="GererSaisieClavier" />
-                        <button class="btn btn-success px-3" type="button" title="Scanner avec la caméra" @onclick="() => _scanner.OuvrirAsync()">
+                        <button class="btn btn-success px-3" type="button" title="@T["Scanner avec la caméra"]" @onclick="() => _scanner.OuvrirAsync()">
                             <i class="bi bi-camera fs-4"></i>
                         </button>
                     </div>
@@ -130,7 +130,7 @@
                     {
                         <div class="d-flex gap-1 mt-2 pb-1 overflow-auto pos-categories">
                             <button type="button" class="btn btn-sm text-nowrap @(_categorieCaisse == null ? "btn-success" : "btn-outline-secondary")"
-                                    @onclick="() => ChoisirCategorie(null)">Tout (@_articles.Count)</button>
+                                    @onclick="() => ChoisirCategorie(null)">@T["Tout ({0})", _articles.Count]</button>
                             @foreach (var c in CategoriesCaisse)
                             {
                                 <button type="button" class="btn btn-sm text-nowrap @(_categorieCaisse == c.Cle ? "btn-success" : "btn-outline-secondary")"
@@ -149,11 +149,11 @@
                     {
                         <div class="text-center py-5 text-muted">
                             <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
-                            Aucun article trouvé@(_categorieCaisse != null ? " dans cette catégorie" : "").
+                            @(_categorieCaisse != null ? T["Aucun article trouvé dans cette catégorie."] : T["Aucun article trouvé."])
                             @if (_categorieCaisse != null || !string.IsNullOrWhiteSpace(_rechercheArticle))
                             {
                                 <div class="mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="ToutAfficher">Afficher tous les articles</button>
+                                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="ToutAfficher">@T["Afficher tous les articles"]</button>
                                 </div>
                             }
                         </div>
@@ -205,7 +205,7 @@
                                             }
                                             else
                                             {
-                                                <span class="badge bg-primary bg-opacity-10 text-primary font-monospace">Service</span>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary font-monospace">@T["Service"]</span>
                                             }
                                         </div>
                                     </button>
@@ -225,10 +225,10 @@
                     {
                         @* Un livreur choisi comme client : livraison ou achat personnel ? *@
                         <div class="alert alert-info py-2 px-2 mb-0 small">
-                            <div class="mb-2"><i class="bi bi-bicycle me-1"></i><strong>@lc.Nom</strong> est un livreur. Est-ce une livraison ?</div>
+                            <div class="mb-2"><i class="bi bi-bicycle me-1"></i><strong>@lc.Nom</strong> @T["est un livreur. Est-ce une livraison ?"]</div>
                             <div class="d-flex flex-wrap gap-2">
-                                <button class="btn btn-sm btn-info" @onclick="UtiliserCommeLivreur"><i class="bi bi-bicycle me-1"></i>Oui, il livre</button>
-                                <button class="btn btn-sm btn-outline-secondary" @onclick="GarderCommeClient"><i class="bi bi-person me-1"></i>Non, il achète pour lui</button>
+                                <button class="btn btn-sm btn-info" @onclick="UtiliserCommeLivreur"><i class="bi bi-bicycle me-1"></i>@T["Oui, il livre"]</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="GarderCommeClient"><i class="bi bi-person me-1"></i>@T["Non, il achète pour lui"]</button>
                             </div>
                         </div>
                     }
@@ -236,7 +236,7 @@
                     {
                         <div class="input-group input-group-sm">
                             <span class="input-group-text"><i class="bi bi-person"></i></span>
-                            <input type="text" class="form-control" placeholder="Client (nom ou téléphone)"
+                            <input type="text" class="form-control" placeholder="@T["Client (nom ou téléphone)"]"
                                    @bind="_rechercheClient" @bind:event="oninput" @onkeyup="RechercherClients" />
                         </div>
                         @if (_afficherResultatsClient)
@@ -244,14 +244,14 @@
                             <div class="list-group position-absolute w-100 shadow" style="z-index: 20; max-height: 220px; overflow:auto;">
                                 @if (!_resultatsClients.Any())
                                 {
-                                    <div class="list-group-item small text-muted">Aucun client trouvé.</div>
+                                    <div class="list-group-item small text-muted">@T["Aucun client trouvé."]</div>
                                 }
                                 @foreach (var c in _resultatsClients)
                                 {
                                     <button type="button" class="list-group-item list-group-item-action small" @onclick="() => ChoisirClient(c)">
                                         <strong>@c.Nom</strong> <span class="text-muted">@c.Telephone</span>
-                                        @if (c.EstLivreur) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>Livreur</span> }
-                                        <span class="float-end badge bg-success bg-opacity-10 text-success">@c.PointsFidelite pts</span>
+                                        @if (c.EstLivreur) { <span class="badge bg-info-subtle text-info-emphasis border ms-1"><i class="bi bi-bicycle me-1"></i>@T["Livreur"]</span> }
+                                        <span class="float-end badge bg-success bg-opacity-10 text-success">@T["{0} pts", c.PointsFidelite]</span>
                                     </button>
                                 }
                             </div>
@@ -262,7 +262,7 @@
                         <div class="d-flex justify-content-between align-items-center bg-success bg-opacity-10 rounded-2 px-2 py-1">
                             <div class="small">
                                 <i class="bi bi-person-check text-success me-1"></i><strong>@_client.Nom</strong>
-                                <span class="text-muted ms-1">@_client.PointsFidelite pts</span>
+                                <span class="text-muted ms-1">@T["{0} pts", _client.PointsFidelite]</span>
                                 @if (_client.SoldeCredit > 0)
                                 {
                                     <span class="text-danger ms-1">· dû @_client.SoldeCredit.ToString("N0")</span>
@@ -277,40 +277,64 @@
                     {
                         <div class="pos-livraison mt-2">
                             <button class="btn btn-link btn-sm p-0 text-start text-decoration-none small text-body flex-grow-1" @onclick="OuvrirPaiement" disabled="@(!_panier.Any())"
-                                    title="Choisir le livreur, l'adresse et les frais">
-                                <i class="bi bi-bicycle me-1"></i><strong>Livraison</strong>
-                                @if (Livreur is { } lv) { <span> · @lv.Nom</span> } else { <span class="text-muted"> · choisir le livreur <i class="bi bi-chevron-right small"></i></span> }
+                                    title="@T["Choisir le livreur, l'adresse et les frais"]">
+                                <i class="bi bi-bicycle me-1"></i><strong>@T["Livraison"]</strong>
+                                @if (Livreur is { } lv) { <span> · @lv.Nom</span> } else { <span class="text-muted"> @T["· choisir le livreur"] <i class="bi bi-chevron-right small"></i></span> }
                                 @if (!string.IsNullOrWhiteSpace(_lieuLivraison)) { <span class="text-muted"> · @_lieuLivraison</span> }
                             </button>
-                            <button class="btn btn-sm btn-link text-muted p-0" title="Annuler la livraison" @onclick="() => BasculerLivraison(false)"><i class="bi bi-x-lg"></i></button>
+                            <button class="btn btn-sm btn-link text-muted p-0" title="@T["Annuler la livraison"]" @onclick="() => BasculerLivraison(false)"><i class="bi bi-x-lg"></i></button>
                         </div>
                     }
                     else if (_livreurChoisiCommeClient is null)
                     {
                         <button class="btn btn-sm pos-btn-livraison w-100 mt-2" disabled="@_horsLigne" @onclick="LivrerDepuisTicket"
-                                title="@(_horsLigne ? "Indisponible hors connexion" : "La vente sera livrée par un livreur")">
+                                title="@(_horsLigne ? T["Indisponible hors connexion"] : T["La vente sera livrée par un livreur"])">
                             <i class="bi bi-bicycle me-1"></i>Livraison par un livreur
                         </button>
                     }
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-cart-check text-success me-2"></i>Ticket en cours</h6>
+                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-cart-check text-success me-2"></i>@T["Ticket en cours"]</h6>
                     <button class="btn btn-outline-danger btn-sm" @onclick="DemanderViderPanier" disabled="@(!_panier.Any())">
                         <i class="bi bi-trash me-1"></i> Vider
                     </button>
                 </div>
+
+                @* PRISE DE COMMANDE : pas de limite de stock (ce qui reste à produire), date de retrait ou de livraison *@
+                @if (_commande is null && !_horsLigne)
+                {
+                    <div class="pos-mode-commande mb-2 @(_modeCommande ? "actif" : "")">
+                        <div class="form-check form-switch small mb-0">
+                            <input class="form-check-input" type="checkbox" id="mode-commande" checked="@_modeCommande"
+                                   @onchange="e => BasculerModeCommande(e.Value is true)" />
+                            <label class="form-check-label" for="mode-commande">
+                                <i class="bi @(Modules.Actuels.AbonnementPayant ? "bi-calendar-plus" : "bi-lock") me-1"></i>Prendre une commande
+                                @if (!_modeCommande) { <span class="text-muted">@T["(même sans stock)"]</span> }
+                            </label>
+                        </div>
+                        @if (_modeCommande)
+                        {
+                            <div class="d-flex align-items-center gap-2 mt-2 small">
+                                <label class="text-nowrap" for="date-prevue">@T["Pour le"]</label>
+                                <input id="date-prevue" type="date" class="form-control form-control-sm" style="max-width: 160px;"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="_datePrevue" />
+                            </div>
+                            <div class="small text-muted mt-1">@T["Le stock n'est pas limité : la commande compte dans « À produire » (page Commandes)."]</div>
+                        }
+                    </div>
+                }
 
                 @* COMMANDE EN COURS DE VENTE : ses articles lui sont déjà réservés *@
                 @if (_commande is not null)
                 {
                     <div class="alert alert-light border py-2 small mb-2 d-flex justify-content-between align-items-center gap-2">
                         <span>
-                            <i class="bi bi-bag-check me-1"></i>Vente de la commande <strong>@_commande.Numero</strong>
+                            <i class="bi bi-bag-check me-1"></i>@T["Vente de la commande"] <strong>@_commande.Numero</strong>
                             @if (_commande.ClientNom is { } nomClient) { <span> · @nomClient</span> }
-                            <span class="d-block text-muted">Encaissez pour terminer : la réservation sera levée.</span>
+                            <span class="d-block text-muted">@T["Encaissez pour terminer : la réservation sera levée."]</span>
                         </span>
-                        <button class="btn btn-sm btn-link p-0 text-nowrap" title="Le ticket devient une vente normale ; la commande reste en attente" @onclick="LacherCommande">Détacher</button>
+                        <button class="btn btn-sm btn-link p-0 text-nowrap" title="@T["Le ticket devient une vente normale ; la commande reste en attente"]" @onclick="LacherCommande">@T["Détacher"]</button>
                     </div>
                 }
 
@@ -323,10 +347,10 @@
                                 Ticket <strong>@_dernierRecu.Ticket.NumeroTicket</strong> validé
                                 @if (_dernierRecu.Ticket.RenduMonnaie > 0)
                                 {
-                                    <span class="d-block fs-6 mt-1">Rendu : <strong class="font-monospace">@_dernierRecu.Ticket.RenduMonnaie.ToString("N0") @Devise.Symbole</strong></span>
+                                    <span class="d-block fs-6 mt-1">@T["Rendu :"] <strong class="font-monospace">@_dernierRecu.Ticket.RenduMonnaie.ToString("N0") @Devise.Symbole</strong></span>
                                 }
                             </span>
-                            <button class="btn-close btn-sm" @onclick="() => _dernierRecu = null" aria-label="Masquer"></button>
+                            <button class="btn-close btn-sm" @onclick="() => _dernierRecu = null" aria-label="@T["Masquer"]"></button>
                         </div>
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             <button class="btn btn-sm btn-primary fw-bold" @onclick="NouvelleVente">
@@ -336,7 +360,7 @@
                                 <i class="bi bi-printer me-1"></i>Réimprimer [F4]
                             </button>
                             <button class="btn btn-sm btn-outline-success fw-bold" @onclick="EnvoyerRecu" disabled="@_envoiRecu"
-                                    title="Envoie le reçu PDF avec le détail du ticket (WhatsApp, e-mail…)">
+                                    title="@T["Envoie le reçu PDF avec le détail du ticket (WhatsApp, e-mail…)"]">
                                 @if (_envoiRecu) { <span class="spinner-border spinner-border-sm me-1"></span> }
                                 else { <i class="bi bi-whatsapp me-1"></i> }
                                 Envoyer le reçu
@@ -354,12 +378,12 @@
                 <div class="flex-grow-1 overflow-auto border-bottom mb-2">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead class="bg-light small text-uppercase">
-                            <tr><th>Article</th><th class="text-center" style="width: 120px;">Qté</th><th class="text-end">Total</th><th></th></tr>
+                            <tr><th>@T["Article"]</th><th class="text-center" style="width: 120px;">@T["Qté"]</th><th class="text-end">@T["Total"]</th><th></th></tr>
                         </thead>
                         <tbody>
                             @if (!_panier.Any())
                             {
-                                <tr><td colspan="4" class="text-center py-5 text-muted"><i class="bi bi-cart-x fs-1 d-block mb-2 opacity-50"></i>Panier vide. Scannez un article.</td></tr>
+                                <tr><td colspan="4" class="text-center py-5 text-muted"><i class="bi bi-cart-x fs-1 d-block mb-2 opacity-50"></i>@T["Panier vide. Scannez un article."]</td></tr>
                             }
                             else
                             {
@@ -370,7 +394,7 @@
                                             <div class="fw-bold small text-truncate" style="max-width: 150px;">@ligne.Designation</div>
                                             <span class="text-muted small font-monospace text-nowrap">@ligne.PrixUnitaire.ToString("N0") @Devise.Court@(ligne.Unite)</span>
                                             <button class="btn btn-sm py-0 px-1 ms-1 @(ligne.ARemise ? "btn-warning" : "btn-outline-secondary border-0")"
-                                                    title="Remise sur cet article" @onclick="() => OuvrirRemise(ligne)">
+                                                    title="@T["Remise sur cet article"]" @onclick="() => OuvrirRemise(ligne)">
                                                 @if (ligne.ARemise) { <span class="small fw-bold">@ligne.LibelleRemise(Devise.Court)</span> }
                                                 else { <i class="bi bi-percent"></i> }
                                             </button>
@@ -408,17 +432,17 @@
                 @if (_panier.Any())
                 {
                     @* Actions du ticket : tuiles de même taille, tons doux *@
-                    <div class="pos-actions mb-2 @(_commande is null ? "" : "seule")">
+                    <div class="pos-actions mb-2 @(_commande is null && !_modeCommande ? "" : "seule")">
                         <button type="button" class="pos-action a-remise @(TotalRemisePanier > 0 ? "actif" : "")" @onclick="() => OuvrirRemise(null)">
-                            <i class="bi bi-percent"></i><span>Remise</span>
+                            <i class="bi bi-percent"></i><span>@T["Remise"]</span>
                         </button>
-                        @if (_commande is null)
+                        @if (_commande is null && !_modeCommande)
                         {
                             <button type="button" class="pos-action a-commande" disabled="@(_horsLigne || _enregistrementCommande)" @onclick="EnregistrerCommande"
-                                    title="@(Modules.Actuels.AbonnementPayant ? "Réserver ces articles pour le client : il paiera plus tard, à la caisse" : "Abonnement payant")">
+                                    title="@(Modules.Actuels.AbonnementPayant ? T["Réserver ces articles pour le client : il paiera plus tard, à la caisse"] : T["Abonnement payant"])">
                                 @if (_enregistrementCommande) { <span class="spinner-border spinner-border-sm"></span> }
                                 else { <i class="bi @(Modules.Actuels.AbonnementPayant ? "bi-bag-plus" : "bi-lock")"></i> }
-                                <span>Réserver</span>
+                                <span>@T["Réserver"]</span>
                             </button>
                         }
                     </div>
@@ -426,26 +450,36 @@
                     {
                         <div class="small text-muted mb-2">
                             Remise : <strong class="font-monospace text-body">-@TotalRemisePanier.ToString("N0") @Devise.Court</strong>
-                            @if (_gerantRemise is not null) { <span> · validée par @_gerantRemise</span> }
+                            @if (_gerantRemise is not null) { <span> · @T["validée par {0}", _gerantRemise]</span> }
                         </div>
                     }
                 }
 
                 <div class="bg-light p-3 rounded-3 mb-2 d-none d-md-block">
                     <div class="d-flex justify-content-between align-items-center gap-2">
-                        <span class="fw-bold fs-5 text-nowrap">NET À PAYER :</span>
+                        <span class="fw-bold fs-5 text-nowrap">@T["NET À PAYER :"]</span>
                         <span class="fw-bold text-success fs-3 font-monospace text-nowrap">@TotalPanier.ToString("N0") @Devise.Symbole</span>
                     </div>
                 </div>
 
                 <div class="form-check form-switch small mb-2">
                     <input class="form-check-input" type="checkbox" id="impression-auto" checked="@_impressionAuto" @onchange="BasculerImpressionAuto" />
-                    <label class="form-check-label" for="impression-auto">Imprimer le ticket automatiquement</label>
+                    <label class="form-check-label" for="impression-auto">@T["Imprimer le ticket automatiquement"]</label>
                 </div>
 
-                <button class="btn btn-success btn-lg w-100 py-3 fw-bold text-uppercase shadow-sm d-none d-md-block" disabled="@(!_panier.Any())" @onclick="OuvrirPaiement">
-                    <i class="bi bi-cash-coin me-2"></i>Encaisser [F2]
-                </button>
+                @if (_modeCommande)
+                {
+                    <button class="btn btn-primary btn-lg w-100 py-3 fw-bold text-uppercase shadow-sm d-none d-md-block" disabled="@(!_panier.Any() || _enregistrementCommande)" @onclick="EnregistrerCommande">
+                        @if (_enregistrementCommande) { <span class="spinner-border spinner-border-sm me-2"></span> } else { <i class="bi bi-calendar-check me-2"></i> }
+                        Enregistrer la commande
+                    </button>
+                }
+                else
+                {
+                    <button class="btn btn-success btn-lg w-100 py-3 fw-bold text-uppercase shadow-sm d-none d-md-block" disabled="@(!_panier.Any())" @onclick="OuvrirPaiement">
+                        <i class="bi bi-cash-coin me-2"></i>Encaisser [F2]
+                    </button>
+                }
             </div>
         </div>
 
@@ -460,13 +494,22 @@
                     }
                 </span>
                 <span class="ms-3 lh-sm">
-                    <span class="d-block small opacity-75">Net à payer</span>
+                    <span class="d-block small opacity-75">@T["Net à payer"]</span>
                     <strong class="font-monospace fs-5">@TotalPanier.ToString("N0") @Devise.Court</strong>
                 </span>
             </a>
-            <button class="btn btn-success fw-bold px-4" disabled="@(!_panier.Any())" @onclick="OuvrirPaiement">
-                <i class="bi bi-cash-coin me-1"></i>Encaisser
-            </button>
+            @if (_modeCommande)
+            {
+                <button class="btn btn-primary fw-bold px-3" disabled="@(!_panier.Any() || _enregistrementCommande)" @onclick="EnregistrerCommande">
+                    <i class="bi bi-calendar-check me-1"></i>Commander
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-success fw-bold px-4" disabled="@(!_panier.Any())" @onclick="OuvrirPaiement">
+                    <i class="bi bi-cash-coin me-1"></i>Encaisser
+                </button>
+            }
         </div>
     }
 </div>
@@ -478,21 +521,21 @@
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-percent me-2"></i>@(_remiseLigne is null ? "Remise sur le ticket" : "Remise sur l'article")</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-percent me-2"></i>@(_remiseLigne is null ? T["Remise sur le ticket"] : T["Remise sur l'article"])</h5>
                     <button type="button" class="btn-close" @onclick="FermerRemise"></button>
                 </div>
                 <div class="modal-body">
                     <div class="small text-muted mb-2">
-                        @if (_remiseLigne is null) { <span>Sur les @_panier.Count article(s) du ticket — @BrutRemise.ToString("N0") @Devise.Court</span> }
+                        @if (_remiseLigne is null) { <span>@T["Sur les {0} article(s) du ticket — {1:N0} {2}", _panier.Count, BrutRemise, Devise.Court]</span> }
                         else { <span>@_remiseLigne.Designation — @_remiseLigne.MontantBrut.ToString("N0") @Devise.Court</span> }
                     </div>
 
                     <div class="btn-group w-100 mb-2" role="group">
-                        <button class="btn btn-sm @(!_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(false)">En %</button>
-                        <button class="btn btn-sm @(_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(true)">En @Devise.Symbole</button>
+                        <button class="btn btn-sm @(!_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(false)">@T["En %"]</button>
+                        <button class="btn btn-sm @(_remiseEnMontant ? "btn-dark" : "btn-outline-secondary")" @onclick="() => ChoisirModeRemise(true)">@T["En {0}", Devise.Symbole]</button>
                     </div>
 
-                    <label class="form-label fw-bold small">@(_remiseEnMontant ? $"Montant à enlever ({Devise.Symbole})" : "Remise (%)")</label>
+                    <label class="form-label fw-bold small">@(_remiseEnMontant ? T["Montant à enlever ({0})", Devise.Symbole] : T["Remise (%)"])</label>
                     <input type="number" class="form-control form-control-lg font-monospace text-center" min="0"
                            max="@(_remiseEnMontant ? BrutRemise : _remiseMax)" step="@(_remiseEnMontant ? "50" : "0.5")"
                            @bind="_remiseSaisie" @bind:event="oninput" />
@@ -509,32 +552,32 @@
                     {
                         <div class="small mt-2">
                             Nouveau montant : <strong class="font-monospace">@(Math.Max(0, BrutRemise - (_remiseEnMontant ? (_remiseSaisie ?? 0) : Math.Round(BrutRemise * (_remiseSaisie ?? 0) / 100m, 0))).ToString("N0")) @Devise.Court</strong>
-                            @if (_remiseEnMontant) { <span class="text-muted"> (soit @RemiseSaisieEnPourcent.ToString("0.##") %)</span> }
+                            @if (_remiseEnMontant) { <span class="text-muted"> @T["(soit {0:0.##} %)", RemiseSaisieEnPourcent]</span> }
                         </div>
                     }
                     <div class="small text-muted mt-2">
-                        Sans validation jusqu'à @_seuilRemise.ToString("0.##") % · maximum @_remiseMax.ToString("0.##") %
+                        @T["Sans validation jusqu'à {0:0.##} % · maximum {1:0.##} %", _seuilRemise, _remiseMax]
                     </div>
 
                     @if (RemiseDemandeGerant)
                     {
                         <div class="alert alert-warning small py-2 mt-3 mb-2">
-                            <i class="bi bi-shield-lock me-1"></i>Au-delà de @_seuilRemise.ToString("0.##") %, le gérant doit valider la remise.
+                            <i class="bi bi-shield-lock me-1"></i>@T["Au-delà de {0:0.##} %, le gérant doit valider la remise.", _seuilRemise]
                         </div>
-                        <input type="email" class="form-control form-control-sm mb-2" placeholder="E-mail du gérant" maxlength="254" autocomplete="off" @bind="_remiseEmail" @bind:event="oninput" />
-                        <input type="password" class="form-control form-control-sm" placeholder="Mot de passe du gérant" maxlength="128" autocomplete="new-password" @bind="_remiseMotDePasse" @bind:event="oninput" />
+                        <input type="email" class="form-control form-control-sm mb-2" placeholder="@T["E-mail du gérant"]" maxlength="254" autocomplete="off" @bind="_remiseEmail" @bind:event="oninput" />
+                        <input type="password" class="form-control form-control-sm" placeholder="@T["Mot de passe du gérant"]" maxlength="128" autocomplete="new-password" @bind="_remiseMotDePasse" @bind:event="oninput" />
                     }
                     else if (_gerantRemise is not null && RemiseSaisieEnPourcent > _seuilRemise)
                     {
-                        <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>Remise validée par @_gerantRemise pour ce ticket.</div>
+                        <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@T["Remise validée par {0} pour ce ticket.", _gerantRemise]</div>
                     }
                 </div>
                 <div class="modal-footer">
                     @if (_panier.Any(l => l.ARemise))
                     {
-                        <button class="btn btn-link text-danger me-auto px-0" @onclick="RetirerRemises">Retirer les remises</button>
+                        <button class="btn btn-link text-danger me-auto px-0" @onclick="RetirerRemises">@T["Retirer les remises"]</button>
                     }
-                    <button class="btn btn-light" @onclick="FermerRemise">Fermer</button>
+                    <button class="btn btn-light" @onclick="FermerRemise">@T["Fermer"]</button>
                     <button class="btn btn-warning fw-bold" disabled="@_enCoursRemise" @onclick="AppliquerRemise">
                         @if (_enCoursRemise) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Appliquer
@@ -554,21 +597,21 @@
             <div class="modal-content border-0 shadow pay-modale">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <div class="text-muted small">Net à payer</div>
+                        <div class="text-muted small">@T["Net à payer"]</div>
                         <div class="fs-3 fw-bold font-monospace pay-total">@TotalPanier.ToString("N0") <span class="fs-6 fw-normal text-muted">@Devise.Symbole</span></div>
                     </div>
                     <button type="button" class="btn-close align-self-start" @onclick="FermerPaiement"></button>
                 </div>
                 <div class="modal-body pt-3">
                     @* Sur place / livraison *@
-                    <div class="pay-choix mb-3" role="radiogroup" aria-label="Type de vente">
+                    <div class="pay-choix mb-3" role="radiogroup" aria-label="@T["Type de vente"]">
                         <button type="button" role="radio" aria-checked="@(!_livraison)" class="@(_livraison ? "" : "actif")" @onclick="() => BasculerLivraison(false)">
                             <i class="bi @(_livraison ? "bi-circle" : "bi-check-circle-fill") pay-coche"></i>
-                            <span><i class="bi bi-shop me-1"></i>Sur place<small>Le client emporte</small></span>
+                            <span><i class="bi bi-shop me-1"></i>@T["Sur place"]<small>@T["Le client emporte"]</small></span>
                         </button>
-                        <button type="button" role="radio" aria-checked="@_livraison" class="@(_livraison ? "actif" : "")" disabled="@_horsLigne" title="@(_horsLigne ? "Indisponible hors connexion" : null)" @onclick="() => BasculerLivraison(true)">
+                        <button type="button" role="radio" aria-checked="@_livraison" class="@(_livraison ? "actif" : "")" disabled="@_horsLigne" title="@(_horsLigne ? T["Indisponible hors connexion"] : null)" @onclick="() => BasculerLivraison(true)">
                             <i class="bi @(_livraison ? "bi-check-circle-fill" : "bi-circle") pay-coche"></i>
-                            <span><i class="bi bi-bicycle me-1"></i>Livraison<small>Un livreur apporte</small></span>
+                            <span><i class="bi bi-bicycle me-1"></i>@T["Livraison"]<small>@T["Un livreur apporte"]</small></span>
                         </button>
                     </div>
 
@@ -577,28 +620,44 @@
                         <div class="mb-3">
                             @if (_livreurs is null)
                             {
-                                <div class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Chargement des livreurs…</div>
+                                <div class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>@T["Chargement des livreurs…"]</div>
                             }
                             else if (_livreurs.Count == 0)
                             {
-                                <div class="small text-muted">Aucun livreur. Créez sa fiche dans <a href="commerce/clients">Clients</a> (« C'est un livreur »).</div>
+                                <div class="small text-muted">@T["Aucun livreur. Créez sa fiche dans"] <a href="commerce/clients">@T["Clients"]</a> @T["(« C'est un livreur »)."]</div>
                             }
                             else
                             {
                                 <select class="form-select mb-2" value="@_livreurId" @onchange="e => ChoisirLivreur(Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty)">
-                                    <option value="@Guid.Empty">Choisir le livreur…</option>
+                                    <option value="@Guid.Empty">@T["Choisir le livreur…"]</option>
                                     @foreach (var l in _livreurs)
                                     {
                                         <option value="@l.Id">@l.Nom</option>
                                     }
                                 </select>
-                                <div class="d-flex gap-2">
-                                    <input class="form-control" maxlength="150" placeholder="Quartier" @bind="_lieuLivraison" />
-                                    <div class="input-group" style="max-width: 130px;">
-                                        <input type="number" min="0" class="form-control text-end" placeholder="Frais" title="Frais de livraison (imprimés sur le ticket, non ajoutés au total)" @bind="_fraisLivraison" />
-                                        <span class="input-group-text">F</span>
+                                @* Libellés visibles en permanence : avec un simple placeholder, les frais finissaient tapés dans l'adresse *@
+                                <div class="row g-2">
+                                    <div class="col-7">
+                                        <label class="form-label small fw-bold mb-1" for="lieuLivraison">@T["Adresse (quartier)"]</label>
+                                        <input id="lieuLivraison" class="form-control" maxlength="150" placeholder="@T["Ex. : Angré"]" @bind="_lieuLivraison" />
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold mb-1" for="fraisLivraison">@T["Frais de livraison"]</label>
+                                        <div class="input-group">
+                                            <input id="fraisLivraison" type="number" min="0" class="form-control text-end" placeholder="0"
+                                                   title="@T["Frais gardés par le livreur : ajoutés au total à payer sur le ticket"]" @bind="_fraisLivraison" @bind:event="oninput" />
+                                            <span class="input-group-text">F</span>
+                                        </div>
                                     </div>
                                 </div>
+                                @if ((_fraisLivraison ?? 0) > 0)
+                                {
+                                    <div class="small mt-1">@T["Le client paiera au livreur"] <strong>@((TotalPanier + (_fraisLivraison ?? 0)).ToString("N0")) @Devise.Court</strong> @T["(frais compris)"]</div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(_lieuLivraison) && _lieuLivraison.Trim().All(c => char.IsDigit(c) || c == ' '))
+                                {
+                                    <div class="small text-warning-emphasis mt-1"><i class="bi bi-exclamation-triangle me-1"></i>@T["« {0} » est dans l'adresse : si ce sont les frais, mettez-les dans « Frais de livraison ».", _lieuLivraison.Trim()]</div>
+                                }
                                 @if (Livreur is { } lv && APlafond(lv))
                                 {
                                     <div class="small text-muted mt-1">@lv.Nom peut encore prendre @DisponibleLivreur(lv).ToString("N0") @Devise.Court</div>
@@ -608,22 +667,22 @@
                     }
 
                     @* Modes de paiement : même style pour tous *@
-                    <div class="small text-muted mb-1">Paiement</div>
+                    <div class="small text-muted mb-1">@T["Paiement"]</div>
                     <div class="pay-modes mb-3">
-                        <button class="m-especes @(AModePaiement(ModePaiementPos.Especes) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Especes)"><i class="bi bi-cash"></i>Espèces</button>
-                        <button class="m-mobile @(AModePaiement(ModePaiementPos.MobileMoney) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.MobileMoney)"><i class="bi bi-phone"></i>Mobile Money</button>
-                        <button class="m-carte @(AModePaiement(ModePaiementPos.Carte) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Carte)"><i class="bi bi-credit-card"></i>Carte</button>
+                        <button class="m-especes @(AModePaiement(ModePaiementPos.Especes) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Especes)"><i class="bi bi-cash"></i>@T["Espèces"]</button>
+                        <button class="m-mobile @(AModePaiement(ModePaiementPos.MobileMoney) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.MobileMoney)"><i class="bi bi-phone"></i>@T["Mobile Money"]</button>
+                        <button class="m-carte @(AModePaiement(ModePaiementPos.Carte) ? "actif" : "")" @onclick="() => AjouterPaiement(ModePaiementPos.Carte)"><i class="bi bi-credit-card"></i>@T["Carte"]</button>
                         @if (Livreur is not null)
                         {
-                            <button class="m-livreur @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="PayerAuLivreur"><i class="bi bi-bicycle"></i>Au livreur</button>
+                            <button class="m-livreur @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="PayerAuLivreur"><i class="bi bi-bicycle"></i>@T["Au livreur"]</button>
                         }
                         else if (_client is not null)
                         {
-                            <button class="m-credit @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text"></i>Crédit</button>
+                            <button class="m-credit @(AModePaiement(ModePaiementPos.Credit) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Credit)"><i class="bi bi-journal-text"></i>@T["Crédit"]</button>
                         }
                         @if (_client is not null)
                         {
-                            <button class="m-points @(AModePaiement(ModePaiementPos.Points) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Points)"><i class="bi bi-star"></i>Points</button>
+                            <button class="m-points @(AModePaiement(ModePaiementPos.Points) ? "actif" : "")" disabled="@_horsLigne" @onclick="() => AjouterPaiement(ModePaiementPos.Points)"><i class="bi bi-star"></i>@T["Points"]</button>
                         }
                     </div>
 
@@ -634,9 +693,9 @@
                             <input type="number" class="form-control font-monospace text-end" min="0" @bind="p.Montant" @bind:event="oninput" />
                             @if (p.Mode == ModePaiementPos.MobileMoney || p.Mode == ModePaiementPos.Carte)
                             {
-                                <input type="text" class="form-control" placeholder="Réf." @bind="p.Reference" />
+                                <input type="text" class="form-control" placeholder="@T["Réf."]" @bind="p.Reference" />
                             }
-                            <button class="btn btn-outline-secondary" title="Retirer" @onclick="() => _paiements.Remove(p)"><i class="bi bi-x"></i></button>
+                            <button class="btn btn-outline-secondary" title="@T["Retirer"]" @onclick="() => _paiements.Remove(p)"><i class="bi bi-x"></i></button>
                         </div>
                     }
 
@@ -645,23 +704,23 @@
                         <div class="d-flex justify-content-between align-items-baseline border-top pt-2 mt-2">
                             @if (Rendu > 0)
                             {
-                                <span class="text-muted">Monnaie à rendre</span>
+                                <span class="text-muted">@T["Monnaie à rendre"]</span>
                                 <strong class="font-monospace fs-5 @(RenduPossible ? "" : "text-danger")">@Rendu.ToString("N0") @Devise.Court</strong>
                             }
                             else if (Reste > 0)
                             {
-                                <span class="text-muted">Reste à payer</span>
+                                <span class="text-muted">@T["Reste à payer"]</span>
                                 <strong class="font-monospace fs-5">@Reste.ToString("N0") @Devise.Court</strong>
                             }
                             else
                             {
-                                <span class="text-muted">Montant reçu</span>
+                                <span class="text-muted">@T["Montant reçu"]</span>
                                 <strong class="font-monospace fs-5"><i class="bi bi-check2 text-success me-1"></i>@TotalPaye.ToString("N0") @Devise.Court</strong>
                             }
                         </div>
                         @if (Rendu > 0 && !RenduPossible)
                         {
-                            <div class="small text-danger">La monnaie ne peut être rendue que sur les espèces.</div>
+                            <div class="small text-danger">@T["La monnaie ne peut être rendue que sur les espèces."]</div>
                         }
                     }
 
@@ -671,7 +730,7 @@
                         <div class="mt-3">
                             @if (Modules.Actuels.AbonnementPayant)
                             {
-                                <input id="note-ticket" class="form-control form-control-sm" maxlength="200" @bind="_noteVente" placeholder="Note imprimée sur le ticket" />
+                                <input id="note-ticket" class="form-control form-control-sm" maxlength="200" @bind="_noteVente" placeholder="@T["Note imprimée sur le ticket"]" />
                             }
                             else
                             {
@@ -681,11 +740,11 @@
                     }
                     else
                     {
-                        <button class="btn btn-link btn-sm text-muted text-decoration-none px-0 mt-2" @onclick="() => _noteOuverte = true"><i class="bi bi-plus me-1"></i>Ajouter une note au ticket</button>
+                        <button class="btn btn-link btn-sm text-muted text-decoration-none px-0 mt-2" @onclick="() => _noteOuverte = true"><i class="bi bi-plus me-1"></i>@T["Ajouter une note au ticket"]</button>
                     }
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="FermerPaiement">Retour</button>
+                    <button class="btn btn-light" @onclick="FermerPaiement">@T["Retour"]</button>
                     <button class="btn btn-success fw-bold px-4" @onclick="ValiderVente" disabled="@(!PaiementValide || _enCoursEncaissement)">
                         @if (_enCoursEncaissement) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Valider la vente
@@ -703,22 +762,22 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-lock me-2"></i>Clôture de caisse</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-lock me-2"></i>@T["Clôture de caisse"]</h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="() => _afficherCloture = false"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <p class="text-muted small">Comptez votre caisse et saisissez les montants réels. Le système calcule l'écart après la clôture.</p>
-                    <label class="form-label fw-bold small">Espèces comptées (@Devise.Symbole)</label>
+                    <p class="text-muted small">@T["Comptez votre caisse et saisissez les montants réels. Le système calcule l'écart après la clôture."]</p>
+                    <label class="form-label fw-bold small">@T["Espèces comptées ({0})", Devise.Symbole]</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declEspeces" />
-                    <label class="form-label fw-bold small">Total des paiements par carte (@Devise.Symbole)</label>
+                    <label class="form-label fw-bold small">@T["Total des paiements par carte ({0})", Devise.Symbole]</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declCarte" />
-                    <label class="form-label fw-bold small">Total Mobile Money (@Devise.Symbole)</label>
+                    <label class="form-label fw-bold small">@T["Total Mobile Money ({0})", Devise.Symbole]</label>
                     <input type="number" class="form-control font-monospace mb-3" min="0" @bind="_declMobile" />
-                    <label class="form-label fw-bold small">Commentaire</label>
+                    <label class="form-label fw-bold small">@T["Commentaire"]</label>
                     <input type="text" class="form-control" @bind="_commentaireCloture" />
                 </div>
                 <div class="modal-footer bg-light">
-                    <button class="btn btn-light" @onclick="() => _afficherCloture = false">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => _afficherCloture = false">@T["Annuler"]</button>
                     <button class="btn btn-dark fw-bold px-4" @onclick="CloturerSession" disabled="@_enCoursAction">
                         @if (_enCoursAction) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Clôturer définitivement
@@ -861,6 +920,8 @@
     .pos-action:disabled { opacity: .5; }
     .pos-action.a-remise { --c: #d9930d; --f: rgba(217,147,13,.07); }
     .pos-action.a-commande { --c: #3d7fd9; --f: rgba(61,127,217,.07); }
+    .pos-mode-commande { border: 1px dashed #cfdcef; border-radius: .6rem; padding: .45rem .7rem; }
+    .pos-mode-commande.actif { background: rgba(61,127,217,.06); border-style: solid; border-color: #b9cff0; }
     .pos-action.actif { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); font-weight: 600; }
     .pos-livraison { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--bs-border-color); background: rgba(31,155,176,.06); border-radius: .5rem; padding: .35rem .6rem; }
     .pos-livraison .bi-bicycle, .pos-btn-livraison .bi-bicycle { color: #1f9bb0; }

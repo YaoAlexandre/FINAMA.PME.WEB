@@ -9,12 +9,12 @@
 @inject NotificationService Notif
 @inject ModulesService Modules
 
-<PageTitle>Mon Entreprise — Finama</PageTitle>
+<PageTitle>@T["Mon Entreprise — Finama"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h1 class="page-title mb-1"><i class="bi bi-building text-primary me-2"></i>Mon Entreprise</h1>
-        <p class="text-muted small mb-0">Paramètres légaux et référentiels de facturation de votre établissement</p>
+        <h1 class="page-title mb-1"><i class="bi bi-building text-primary me-2"></i>@T["Mon entreprise"]</h1>
+        <p class="text-muted small mb-0">@T["Paramètres légaux et référentiels de facturation de votre établissement"]</p>
     </div>
     <AuthorizeView Policy="AdminTenant">
         <Authorized>
@@ -29,12 +29,12 @@
 {
     <div class="d-flex justify-content-center align-items-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
-        <span class="ms-2 text-muted">Chargement du profil de l'établissement...</span>
+        <span class="ms-2 text-muted">@T["Chargement du profil de l'établissement..."]</span>
     </div>
 }
 else if (_entreprise is null)
 {
-    <div class="alert alert-warning">Impossible de charger les informations de l'entreprise. <button class="btn btn-sm btn-link" @onclick="ChargerDonnees">Réessayer</button></div>
+    <div class="alert alert-warning">@T["Impossible de charger les informations de l'entreprise."] <button class="btn btn-sm btn-link" @onclick="ChargerDonnees">@T["Réessayer"]</button></div>
 }
 else
 {
@@ -42,7 +42,7 @@ else
         <div class="col-12 col-lg-7">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white py-3 border-bottom border-light">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-card-text text-secondary me-2"></i>Informations Générales</h5>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-card-text text-secondary me-2"></i>@T["Informations Générales"]</h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-4 d-flex align-items-center p-3 bg-light rounded">
@@ -51,17 +51,17 @@ else
                         </div>
                         <div class="ms-3">
                             <h4 class="fw-bold text-dark mb-0">@_entreprise.Nom</h4>
-                            <span class="badge bg-secondary-subtle text-secondary border font-monospace mt-1">Slug: @_entreprise.SlugUnique</span>
+                            <span class="badge bg-secondary-subtle text-secondary border font-monospace mt-1">@T["Slug: {0}", _entreprise.SlugUnique]</span>
                         </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block">Adresse de contact</span>
+                            <span class="text-muted small d-block">@T["Adresse de contact"]</span>
                             <strong class="text-dark">@_entreprise.Email</strong>
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block">Pays de rattachement fiscal</span>
+                            <span class="text-muted small d-block">@T["Pays de rattachement fiscal"]</span>
                             <strong class="text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i> @_entreprise.PaysNom</strong>
                         </div>
                     </div>
@@ -72,29 +72,29 @@ else
         <div class="col-12 col-lg-5">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white py-3 border-bottom border-light">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-sliders text-secondary me-2"></i>Variables Comptables</h5>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-sliders text-secondary me-2"></i>@T["Variables Comptables"]</h5>
                 </div>
                 <div class="card-body d-flex flex-column justify-content-between">
                     <div class="p-3 bg-primary-subtle text-primary rounded border border-primary-subtle mb-3 d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs">Devise de Tenue de Caisse</span>
-                            <span class="text-muted small">Standardisation ISO</span>
+                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs">@T["Devise de Tenue de Caisse"]</span>
+                            <span class="text-muted small">@T["Standardisation ISO"]</span>
                         </div>
                         <div class="fs-3 font-monospace fw-bold">@_entreprise.DeviseBase</div>
                     </div>
 
                     <div class="p-3 bg-warning-subtle text-warning-dark rounded border border-warning-subtle mb-3 d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs" style="color: #664d03;">Taux de TVA par Défaut</span>
-                            <span class="text-muted small">Régime fiscal national</span>
+                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs" style="color: #664d03;">@T["Taux de TVA par Défaut"]</span>
+                            <span class="text-muted small">@T["Régime fiscal national"]</span>
                         </div>
                         <div class="fs-3 font-monospace fw-bold" style="color: #664d03;">@_entreprise.TauxTVA %</div>
                     </div>
 
                     <div class="p-3 bg-dark text-white rounded d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs text-white-50">Plan Comptable Référent</span>
-                            <span class="text-white-50 small">Norme régionale</span>
+                            <span class="small d-block fw-bold text-uppercase font-monospace text-xs text-white-50">@T["Plan Comptable Référent"]</span>
+                            <span class="text-white-50 small">@T["Norme régionale"]</span>
                         </div>
                         <div class="fs-5 fw-bold font-monospace text-warning">@_entreprise.PlanComptableCode</div>
                     </div>
@@ -108,7 +108,7 @@ else
         <div class="col-12">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-file-earmark-text text-secondary me-2"></i>Coordonnées de Facturation</h5>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-file-earmark-text text-secondary me-2"></i>@T["Coordonnées de Facturation"]</h5>
                     <AuthorizeView Policy="AdminTenant">
                         <Authorized>
                             <button class="btn btn-sm btn-outline-primary" @onclick="OuvrirModal">
@@ -120,15 +120,15 @@ else
                 <div class="card-body">
                     <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>Adresse complète</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>@T["Adresse complète"]</span>
                             <strong class="text-dark">@Valeur(_entreprise.Adresse, "Non renseignée")</strong>
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-telephone text-info me-1"></i>Téléphone</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-telephone text-info me-1"></i>@T["Téléphone"]</span>
                             <strong class="text-dark">@Valeur(_entreprise.Telephone)</strong>
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-card-text text-success me-1"></i>N° Identifiant Fiscal</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-card-text text-success me-1"></i>@T["N° Identifiant Fiscal"]</span>
                             <strong class="text-dark font-monospace">@Valeur(_entreprise.NumeroFiscal)</strong>
                         </div>
                     </div>
@@ -142,29 +142,29 @@ else
         <div class="col-12">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-bank text-secondary me-2"></i>Coordonnées de paiement</h5>
-                    <span class="small text-muted">Imprimées sur vos factures et devis</span>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-bank text-secondary me-2"></i>@T["Coordonnées de paiement"]</h5>
+                    <span class="small text-muted">@T["Imprimées sur vos factures et devis"]</span>
                 </div>
                 <div class="card-body">
                     <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-bank text-warning me-1"></i>Banque</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-bank text-warning me-1"></i>@T["Banque"]</span>
                             <strong class="text-dark">@Valeur(_entreprise.BanqueNom)</strong>
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-person text-secondary me-1"></i>Titulaire du compte</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-person text-secondary me-1"></i>@T["Titulaire du compte"]</span>
                             <strong class="text-dark">@Valeur(_entreprise.BanqueTitulaire)</strong>
                         </div>
                         <div class="col-12 col-md-8">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-credit-card text-primary me-1"></i>RIB / Numéro de compte</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-credit-card text-primary me-1"></i>@T["RIB / Numéro de compte"]</span>
                             <strong class="text-dark font-monospace text-break">@Valeur(_entreprise.BanqueBIC)</strong>
                         </div>
                         <div class="col-12 col-md-4">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-globe text-info me-1"></i>Code SWIFT / BIC</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-globe text-info me-1"></i>@T["Code SWIFT / BIC"]</span>
                             <strong class="text-dark font-monospace">@Valeur(_entreprise.BanqueSwift)</strong>
                         </div>
                         <div class="col-12">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-phone text-success me-1"></i>Mobile Money</span>
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-phone text-success me-1"></i>@T["Mobile Money"]</span>
                             <strong class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.MobileMoney)</strong>
                         </div>
                     </div>
@@ -178,7 +178,7 @@ else
         <div class="col-12">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3 border-bottom border-light">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-layout-text-window text-secondary me-2"></i>Personnalisation des factures et devis</h5>
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-layout-text-window text-secondary me-2"></i>@T["Personnalisation des factures et devis"]</h5>
                 </div>
                 <div class="card-body">
                     @if (!Modules.Actuels.AbonnementPayant)
@@ -187,10 +187,10 @@ else
                     }
                     <div class="row g-4 mb-2">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1">Couleur des documents</span>
+                            <span class="text-muted small d-block mb-1">@T["Couleur des documents"]</span>
                             @if (string.IsNullOrWhiteSpace(_entreprise.DocumentCouleur))
                             {
-                                <span class="text-dark">Par défaut (bleu pour les factures, vert pour les devis)</span>
+                                <span class="text-dark">@T["Par défaut (bleu pour les factures, vert pour les devis)"]</span>
                             }
                             else
                             {
@@ -201,17 +201,17 @@ else
                             }
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1">Prochain numéro de devis</span>
-                            <span class="text-dark font-monospace fw-bold">@(Modules.Actuels.AbonnementPayant ? _entreprise.DevisExemple : $"DEV-{DateTime.Today.Year}-{_entreprise.DevisProchainNumero:D4}")</span>
+                            <span class="text-muted small d-block mb-1">@T["Prochain numéro de devis"]</span>
+                            <span class="text-dark font-monospace fw-bold">@(Modules.Actuels.AbonnementPayant ? _entreprise.DevisExemple : Langue.T("DEV-{0}-{1:D4}", DateTime.Today.Year, _entreprise.DevisProchainNumero))</span>
                         </div>
                     </div>
                     <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1">En-tête (sous vos coordonnées)</span>
+                            <span class="text-muted small d-block mb-1">@T["En-tête (sous vos coordonnées)"]</span>
                             <span class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.DocumentEntete, "Aucun")</span>
                         </div>
                         <div class="col-12 col-md-6">
-                            <span class="text-muted small d-block mb-1">Pied de page</span>
+                            <span class="text-muted small d-block mb-1">@T["Pied de page"]</span>
                             <span class="text-dark" style="white-space: pre-line;">@Valeur(_entreprise.DocumentPied, "Aucun")</span>
                         </div>
                     </div>
@@ -242,7 +242,7 @@ else
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0">
-                    <h5 class="fw-bold modal-title"><i class="bi bi-pencil-square me-2"></i>Coordonnées de Facturation</h5>
+                    <h5 class="fw-bold modal-title"><i class="bi bi-pencil-square me-2"></i>@T["Coordonnées de Facturation"]</h5>
                     <button type="button" class="btn-close" @onclick="FermerModal" disabled="@_enregistrement"></button>
                 </div>
 
@@ -250,68 +250,68 @@ else
                 <EditForm Model="_edition" OnValidSubmit="Sauvegarder" class="d-flex flex-column" style="min-height: 0; overflow: hidden;">
                     <DataAnnotationsValidator />
                     <div class="modal-body p-4">
-                        <h6 class="text-primary fw-bold mb-3"><i class="bi bi-building me-2"></i>Informations générales</h6>
+                        <h6 class="text-primary fw-bold mb-3"><i class="bi bi-building me-2"></i>@T["Informations Générales"]</h6>
                         <div class="row g-3 mb-4">
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Nom de l'entreprise (raison sociale) *</label>
+                                <label class="form-label small fw-bold">@T["Nom de l'entreprise (raison sociale) *"]</label>
                                 <input class="form-control fw-bold" maxlength="150" @bind="_edition.Nom" @bind:event="oninput" required />
-                                <div class="form-text">Apparaît sur vos factures, devis, tickets et documents PDF.</div>
+                                <div class="form-text">@T["Apparaît sur vos factures, devis, tickets et documents PDF."]</div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Adresse complète *</label>
+                                <label class="form-label small fw-bold">@T["Adresse complète *"]</label>
                                 <input class="form-control" @bind="_edition.Adresse" required />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Téléphone</label>
+                                <label class="form-label small fw-bold">@T["Téléphone"]</label>
                                 <input class="form-control" @bind="_edition.Telephone" placeholder="+228…" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">N° Identifiant Fiscal</label>
+                                <label class="form-label small fw-bold">@T["N° Identifiant Fiscal"]</label>
                                 <input class="form-control font-monospace" @bind="_edition.NumeroFiscal" />
                             </div>
                         </div>
 
-                        <h6 class="text-primary fw-bold mb-3"><i class="bi bi-calculator me-2"></i>Paramètres Comptables</h6>
+                        <h6 class="text-primary fw-bold mb-3"><i class="bi bi-calculator me-2"></i>@T["Paramètres Comptables"]</h6>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Taux de TVA par défaut (%)</label>
+                                <label class="form-label small fw-bold">@T["Taux de TVA par défaut (%)"]</label>
                                 <input type="number" step="0.1" min="0" max="100" class="form-control" @bind="_edition.TauxTVA" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Devise de tenue de caisse</label>
+                                <label class="form-label small fw-bold">@T["Devise de Tenue de Caisse"]</label>
                                 <input class="form-control font-monospace" value="@_edition.DeviseBase" disabled />
-                                <div class="form-text">Fixée à la création : la changer fausserait les montants déjà enregistrés.</div>
+                                <div class="form-text">@T["Fixée à la création : la changer fausserait les montants déjà enregistrés."]</div>
                             </div>
                         </div>
 
-                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-bank me-2"></i>Coordonnées de paiement</h6>
-                        <p class="small text-muted mb-3">Imprimées sur vos factures et devis. Laissez vide ce que vous n'utilisez pas.</p>
+                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-bank me-2"></i>@T["Coordonnées de paiement"]</h6>
+                        <p class="small text-muted mb-3">@T["Imprimées sur vos factures et devis. Laissez vide ce que vous n'utilisez pas."]</p>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Banque</label>
-                                <input class="form-control" maxlength="150" @bind="_edition.BanqueNom" placeholder="Nom de votre banque" />
+                                <label class="form-label small fw-bold">@T["Banque"]</label>
+                                <input class="form-control" maxlength="150" @bind="_edition.BanqueNom" placeholder="@T["Nom de votre banque"]" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Titulaire du compte</label>
-                                <input class="form-control" maxlength="150" @bind="_edition.BanqueTitulaire" placeholder="Nom inscrit sur le compte" />
+                                <label class="form-label small fw-bold">@T["Titulaire du compte"]</label>
+                                <input class="form-control" maxlength="150" @bind="_edition.BanqueTitulaire" placeholder="@T["Nom inscrit sur le compte"]" />
                             </div>
                             <div class="col-md-8">
-                                <label class="form-label small fw-bold">RIB / Numéro de compte</label>
+                                <label class="form-label small fw-bold">@T["RIB / Numéro de compte"]</label>
                                 <input class="form-control font-monospace" maxlength="60" @bind="_edition.BanqueBIC" placeholder="Ex. : CI008 01001 012345678901 23" />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold">Code SWIFT / BIC</label>
-                                <input class="form-control font-monospace text-uppercase" maxlength="20" @bind="_edition.BanqueSwift" placeholder="Ex. : ABCDCIAB" />
+                                <label class="form-label small fw-bold">@T["Code SWIFT / BIC"]</label>
+                                <input class="form-control font-monospace text-uppercase" maxlength="20" @bind="_edition.BanqueSwift" placeholder="@T["Ex. : ABCDCIAB"]" />
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-bold">Numéros Mobile Money</label>
+                                <label class="form-label small fw-bold">@T["Numéros Mobile Money"]</label>
                                 <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.MobileMoney"
-                                          placeholder="@ExempleMobileMoney"></textarea>
-                                <div class="form-text">Un numéro par ligne (6 au maximum).</div>
+                                          placeholder="@Langue.T(ExempleMobileMoney)"></textarea>
+                                <div class="form-text">@T["Un numéro par ligne (6 au maximum)."]</div>
                             </div>
                         </div>
 
-                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-layout-text-window me-2"></i>Personnalisation des factures et devis</h6>
+                        <h6 class="text-primary fw-bold mb-1 mt-4"><i class="bi bi-layout-text-window me-2"></i>@T["Personnalisation des factures et devis"]</h6>
                         @if (!Modules.Actuels.AbonnementPayant)
                         {
                             <VerrouAbonnement Classe="my-2" Texte="Votre couleur, votre numérotation des devis, vos textes en haut et en bas des documents." />
@@ -319,63 +319,63 @@ else
                         <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
                             <div class="row g-3 mb-3">
                                 <div class="col-md-5">
-                                    <label class="form-label small fw-bold">Couleur des documents</label>
+                                    <label class="form-label small fw-bold">@T["Couleur des documents"]</label>
                                     <div class="d-flex align-items-center gap-2">
                                         <input type="color" class="form-control form-control-color flex-shrink-0" style="width: 3rem;" value="@(_edition.DocumentCouleur ?? "#185FA5")"
-                                               @onchange="e => _edition.DocumentCouleur = e.Value?.ToString()?.ToUpperInvariant()" title="Choisir la couleur" />
-                                        <span class="font-monospace small">@(_edition.DocumentCouleur ?? "Par défaut")</span>
+                                               @onchange="e => _edition.DocumentCouleur = e.Value?.ToString()?.ToUpperInvariant()" title="@T["Choisir la couleur"]" />
+                                        <span class="font-monospace small">@(_edition.DocumentCouleur ?? Langue.T("Par défaut"))</span>
                                         @if (_edition.DocumentCouleur != null)
                                         {
-                                            <button type="button" class="btn btn-sm btn-link p-0" @onclick="() => _edition.DocumentCouleur = null">Par défaut</button>
+                                            <button type="button" class="btn btn-sm btn-link p-0" @onclick="() => _edition.DocumentCouleur = null">@T["Par défaut"]</button>
                                         }
                                     </div>
-                                    <div class="form-text">Titres, bandeaux et totaux. Choisissez une couleur assez foncée (texte blanc dessus).</div>
+                                    <div class="form-text">@T["Titres, bandeaux et totaux. Choisissez une couleur assez foncée (texte blanc dessus)."]</div>
                                 </div>
                                 <div class="col-md-7">
-                                    <label class="form-label small fw-bold">Numérotation des devis</label>
+                                    <label class="form-label small fw-bold">@T["Numérotation des devis"]</label>
                                     <div class="row g-2">
                                         <div class="col-5">
-                                            <input class="form-control form-control-sm text-uppercase font-monospace" maxlength="12" placeholder="DEV"
-                                                   @bind="_edition.DevisPrefixe" @bind:event="oninput" title="Préfixe" />
-                                            <div class="form-text">Préfixe</div>
+                                            <input class="form-control form-control-sm text-uppercase font-monospace" maxlength="12" placeholder="@T["DEV"]"
+                                                   @bind="_edition.DevisPrefixe" @bind:event="oninput" title="@T["Préfixe"]" />
+                                            <div class="form-text">@T["Préfixe"]</div>
                                         </div>
                                         <div class="col-3">
-                                            <select class="form-select form-select-sm" @bind="_edition.DevisChiffres" title="Nombre de chiffres">
-                                                @for (var n = 3; n <= 6; n++) { <option value="@n">@n chiffres</option> }
+                                            <select class="form-select form-select-sm" @bind="_edition.DevisChiffres" title="@T["Nombre de chiffres"]">
+                                                @for (var n = 3; n <= 6; n++) { <option value="@n">@T["{0} chiffres", n]</option> }
                                             </select>
                                         </div>
                                         <div class="col-4">
-                                            <input type="number" min="1" class="form-control form-control-sm text-end" @bind="_edition.DevisProchainNumero" title="Prochain numéro" />
-                                            <div class="form-text">Prochain n°</div>
+                                            <input type="number" min="1" class="form-control form-control-sm text-end" @bind="_edition.DevisProchainNumero" title="@T["Prochain numéro"]" />
+                                            <div class="form-text">@T["Prochain n°"]</div>
                                         </div>
                                         <div class="col-12">
                                             <div class="form-check form-switch">
                                                 <input class="form-check-input" type="checkbox" id="devis-annee" @bind="_edition.DevisAvecAnnee" />
-                                                <label class="form-check-label small" for="devis-annee">Inclure l'année (le compteur repart à 1 chaque année)</label>
+                                                <label class="form-check-label small" for="devis-annee">@T["Inclure l'année (le compteur repart à 1 chaque année)"]</label>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="small mt-1">Prochain devis : <strong class="font-monospace">@ApercuNumeroDevis</strong></div>
+                                    <div class="small mt-1">@T["Prochain devis :"] <strong class="font-monospace">@ApercuNumeroDevis</strong></div>
                                 </div>
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold">En-tête</label>
+                                    <label class="form-label small fw-bold">@T["En-tête"]</label>
                                     <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.DocumentEntete"
-                                              placeholder="@ExempleEntete"></textarea>
-                                    <div class="form-text">Sous vos coordonnées, en haut du document.</div>
+                                              placeholder="@Langue.T(ExempleEntete)"></textarea>
+                                    <div class="form-text">@T["Sous vos coordonnées, en haut du document."]</div>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Pied de page</label>
+                                    <label class="form-label small fw-bold">@T["Pied de page"]</label>
                                     <textarea class="form-control" rows="3" maxlength="300" @bind="_edition.DocumentPied"
-                                              placeholder="Ex. : Paiement à 30 jours. Merci de votre confiance !"></textarea>
-                                    <div class="form-text">En bas de chaque page. 6 lignes au maximum.</div>
+                                              placeholder="@T["Ex. : Paiement à 30 jours. Merci de votre confiance !"]"></textarea>
+                                    <div class="form-text">@T["En bas de chaque page. 6 lignes au maximum."]</div>
                                 </div>
                             </div>
                         </fieldset>
                     </div>
                     <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-light" @onclick="FermerModal" disabled="@_enregistrement">Annuler</button>
+                        <button type="button" class="btn btn-light" @onclick="FermerModal" disabled="@_enregistrement">@T["Annuler"]</button>
                         <button type="submit" class="btn btn-primary px-4" disabled="@_enregistrement">
                             @if (_enregistrement) { <span class="spinner-border spinner-border-sm me-1"></span> }
                             Enregistrer les modifications
@@ -483,7 +483,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(valeur))
         {
-            <span class="text-muted fst-italic">@vide</span>
+            <span class="text-muted fst-italic">@Langue.T(vide)</span>
         }
         else
         {

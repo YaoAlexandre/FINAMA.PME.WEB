@@ -9,8 +9,8 @@
     <!-- En-tête standardisé Finama -->
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="page-title"><i class="bi bi-box-seam me-2 text-primary"></i>Articles & Services</h2>
-            <p class="page-subtitle text-muted">Gérez votre catalogue de produits et prestations de services</p>
+            <h2 class="page-title"><i class="bi bi-box-seam me-2 text-primary"></i>@T["Articles & Services"]</h2>
+            <p class="page-subtitle text-muted">@T["Gérez votre catalogue de produits et prestations de services"]</p>
         </div>
         <button class="btn btn-primary shadow-sm px-4" @onclick="() => _afficherFormulaire = true">
             <i class="bi bi-plus-circle-fill me-2"></i>Nouvel Article
@@ -20,7 +20,7 @@
     @if (_messageAlerte != null)
     {
         <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>@_messageAlerte
+            <i class="bi bi-check-circle-fill me-2"></i>@Langue.T(_messageAlerte)
             <button type="button" class="btn-close" @onclick="() => _messageAlerte = null"></button>
         </div>
     }
@@ -32,11 +32,11 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">Code</th>
-                            <th>Désignation</th>
-                            <th class="text-end">Prix Unitaire HT</th>
-                            <th class="text-center">Taux TVA</th>
-                            <th class="text-end pe-4">Actions</th>
+                            <th class="ps-4">@T["Code"]</th>
+                            <th>@T["Désignation"]</th>
+                            <th class="text-end">@T["Prix Unitaire HT"]</th>
+                            <th class="text-center">@T["Taux TVA"]</th>
+                            <th class="text-end pe-4">@T["Actions"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,36 +90,36 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-light border-0">
-                    <h5 class="fw-bold modal-title"><i class="bi bi-plus-square me-2"></i>Ajouter une référence</h5>
+                    <h5 class="fw-bold modal-title"><i class="bi bi-plus-square me-2"></i>@T["Ajouter une référence"]</h5>
                     <button type="button" class="btn-close" @onclick="() => _afficherFormulaire = false"></button>
                 </div>
                 <form @onsubmit="EnregistrerArticle">
                     <div class="modal-body p-4">
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold">Code Article</label>
-                                <input class="form-control font-monospace" placeholder="EX: ART-001" @bind="_nouveauCode" required />
+                                <label class="form-label small fw-bold">@T["Code Article"]</label>
+                                <input class="form-control font-monospace" placeholder="@T["EX: ART-001"]" @bind="_nouveauCode" required />
                             </div>
                             <div class="col-md-8">
-                                <label class="form-label small fw-bold">Désignation / Libellé</label>
+                                <label class="form-label small fw-bold">@T["Désignation / Libellé"]</label>
                                 <input class="form-control" @bind="_nouvelleDesignation" required />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Prix Unitaire HT</label>
+                                <label class="form-label small fw-bold">@T["Prix Unitaire HT"]</label>
                                 <input type="number" class="form-control text-end" @bind="_nouveauPrix" required />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold">Taux TVA (%)</label>
+                                <label class="form-label small fw-bold">@T["Taux TVA (%)"]</label>
                                 <select class="form-select" @bind="_nouveauTauxTVA">
-                                    <option value="18">18 % (Standard UEMOA)</option>
-                                    <option value="0">0 % (Exonéré)</option>
+                                    <option value="18">@T["18 % (Standard UEMOA)"]</option>
+                                    <option value="0">@T["0 % (Exonéré)"]</option>
                                 </select>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-light" @onclick="() => _afficherFormulaire = false">Annuler</button>
-                        <button type="submit" class="btn btn-primary px-4">Enregistrer</button>
+                        <button type="button" class="btn btn-light" @onclick="() => _afficherFormulaire = false">@T["Annuler"]</button>
+                        <button type="submit" class="btn btn-primary px-4">@T["Enregistrer"]</button>
                     </div>
                 </form>
             </div>
@@ -159,7 +159,7 @@
             PrixUnitaireHT = _nouveauPrix,
             TauxTVA = _nouveauTauxTVA
         });
-        _messageAlerte = $"L'article '{_nouvelleDesignation}' a bien été injecté au catalogue.";
+        _messageAlerte = Langue.T("L'article '{0}' a bien été injecté au catalogue.", _nouvelleDesignation);
         _afficherFormulaire = false;
         _nouveauCode = ""; _nouvelleDesignation = ""; _nouveauPrix = 0;
         Notif.Notify(NotificationSeverity.Success, "Succès", "Article ajouté.");

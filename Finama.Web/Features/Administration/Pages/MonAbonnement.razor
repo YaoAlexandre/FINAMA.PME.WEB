@@ -1,0 +1,130 @@
+@page "/mon-abonnement"
+@layout MainLayout
+@inject ModulesService Modules
+
+@* L'entreprise voit sa formule, son échéance, le délai de grâce et l'essai des fonctions payantes. *@
+
+<PageTitle>@T["Mon abonnement — Finama"]</PageTitle>
+
+<div class="page-header mb-4">
+    <h1 class="page-title mb-1"><i class="bi bi-patch-check text-success me-2"></i>@T["Mon abonnement"]</h1>
+    <p class="text-muted small mb-0">@T["Votre formule Finama, sa date de fin et comment la renouveler"]</p>
+</div>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_m.Abonnement is not { } a)
+{
+    <div class="alert alert-light border small">@T["Aucun abonnement à afficher pour ce compte."]</div>
+}
+else
+{
+    var essai = a.Plan == "Trial";
+    var jours = a.ExpireAt is { } fin ? (int)Math.Ceiling((fin - DateTime.UtcNow).TotalDays) : (int?)null;
+    var (etat, classeEtat) = a.EnGrace ? (T["Échéance dépassée"].Value, "bg-danger-subtle text-danger-emphasis")
+                           : jours is < 0 ? (T["Expiré"].Value, "bg-danger-subtle text-danger-emphasis")
+                           : jours is <= 7 ? (T["Se termine bientôt"].Value, "bg-warning-subtle text-warning-emphasis")
+                           : (T["Actif"].Value, "bg-success-subtle text-success-emphasis");
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <div class="small text-muted">@T["Formule"]</div>
+                            <div class="fs-3 fw-bold">@LibellePlan(a.Plan)</div>
+                        </div>
+                        <span class="badge rounded-pill @classeEtat px-3 py-2">@etat</span>
+                    </div>
+
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">@(essai ? T["Fin de l'essai gratuit"] : T["Fin de l'abonnement"])</span>
+                            <strong>@(a.ExpireAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? T["Sans échéance"])</strong>
+                        </li>
+                        @if (jours is > 0)
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span class="text-muted">@T["Jours restants"]</span>
+                                <strong>@jours</strong>
+                            </li>
+                        }
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">@T["Délai de grâce après la fin"]</span>
+                            <strong>@(a.JoursGrace == 0 ? T["Aucun"] : T["{0} jours", a.JoursGrace])</strong>
+                        </li>
+                        @if (a.FinAcces is { } blocage)
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span class="text-muted">@T["Accès ouvert jusqu'au"]</span>
+                                <strong class="@(a.EnGrace ? "text-danger" : "")">@blocage.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                            </li>
+                        }
+                        @if (essai)
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span class="text-muted">@T["Fonctions payantes"]</span>
+                                @if (a.EssaiProJusquau is { } pro)
+                                {
+                                    <strong class="text-success">@T["Ouvertes jusqu'au {0:dd/MM/yyyy}", pro.ToLocalTime()]</strong>
+                                }
+                                else
+                                {
+                                    <strong>@T["Verrouillées pendant l'essai"]</strong>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-4 d-flex flex-column">
+                    <h6 class="fw-bold mb-2">@(essai ? T["Passer à l'abonnement"] : T["Renouveler"])</h6>
+                    <p class="small text-muted">
+                        @if (a.EnGrace)
+                        {
+                            @T["Votre échéance est passée. Vous gardez l'accès pendant le délai de grâce : renouvelez avant la date de blocage pour ne pas être interrompu."]
+                        }
+                        else if (essai)
+                        {
+                            @T["Écrivez-nous sur WhatsApp : nous activons votre formule dès réception du paiement, sans perdre vos données."]
+                        }
+                        else
+                        {
+                            @T["Pour prolonger, écrivez-nous sur WhatsApp. La durée payée s'ajoute à votre date de fin actuelle."]
+                        }
+                    </p>
+                    <a class="btn btn-success mt-auto" target="_blank" rel="noopener" href="@LienAbonnement">
+                        <i class="bi bi-whatsapp me-1"></i>@T["Écrire à Finama"]
+                    </a>
+                    <a class="small text-center mt-2" href="https://site.finamaweb.com/#tarifs" target="_blank" rel="noopener">@T["Voir les tarifs"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private ModulesEntreprise _m = ModulesEntreprise.Tous;
+    private bool _chargement = true;
+
+    private static readonly string LienAbonnement = "https://wa.me/22879694208?text=" + Uri.EscapeDataString("Bonjour Finama, je souhaite renouveler mon abonnement.");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _m = await Modules.ChargerAsync(forcer: true);
+        _chargement = false;
+    }
+
+    private string LibellePlan(string plan) => plan switch
+    {
+        "Trial" => T["Essai gratuit"],
+        _ => plan
+    };
+}

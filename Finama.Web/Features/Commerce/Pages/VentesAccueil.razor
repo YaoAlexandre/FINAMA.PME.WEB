@@ -3,12 +3,12 @@
 @inject NavigationManager Nav
 @inject DeviseEntreprise Devise
 
-<PageTitle>Ventes & Devis — Finama</PageTitle>
+<PageTitle>@T["Ventes & Devis — Finama"]</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-check text-info me-2"></i>Ventes & Devis</h3>
-        <p class="text-muted small mb-0">Vos devis, ce qui attend une réponse et ce qui est prêt à facturer</p>
+        <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-check text-info me-2"></i>@T["Ventes & Devis"]</h3>
+        <p class="text-muted small mb-0">@T["Vos devis, ce qui attend une réponse et ce qui est prêt à facturer"]</p>
     </div>
     <button class="btn btn-info text-white fw-bold" @onclick='() => Nav.NavigateTo("/ventes/devis/nouveau")'>
         <i class="bi bi-plus-circle me-1"></i>Nouveau devis
@@ -19,7 +19,7 @@
 {
     @if (_erreur is not null)
     {
-        <div class="alert alert-warning">@_erreur</div>
+        <div class="alert alert-warning">@Langue.T(_erreur)</div>
     }
     else
     {
@@ -31,30 +31,30 @@ else
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
             <a class="kpi-vente" href="/ventes/devis?statut=1">
-                <span class="kpi-l">En attente de réponse</span>
+                <span class="kpi-l">@T["En attente de réponse"]</span>
                 <span class="kpi-v text-primary">@_tb.NbEnvoyes</span>
-                <span class="kpi-s">@Fcfa(_tb.MontantEnAttente) TTC</span>
+                <span class="kpi-s">@T["{0} TTC", Fcfa(_tb.MontantEnAttente)]</span>
             </a>
         </div>
         <div class="col-6 col-lg-3">
             <a class="kpi-vente" href="/ventes/devis?statut=2">
-                <span class="kpi-l">Acceptés à facturer</span>
+                <span class="kpi-l">@T["Acceptés à facturer"]</span>
                 <span class="kpi-v text-success">@_tb.NbAcceptesNonFactures</span>
-                <span class="kpi-s">@Fcfa(_tb.MontantAcceptesNonFactures) TTC</span>
+                <span class="kpi-s">@T["{0} TTC", Fcfa(_tb.MontantAcceptesNonFactures)]</span>
             </a>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-vente">
-                <span class="kpi-l">Taux de transformation</span>
+                <span class="kpi-l">@T["Taux de transformation"]</span>
                 <span class="kpi-v">@_tb.TauxTransformation.ToString("P0")</span>
-                <span class="kpi-s">devis acceptés sur 12 mois</span>
+                <span class="kpi-s">@T["devis acceptés sur 12 mois"]</span>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="kpi-vente">
-                <span class="kpi-l">Facturé ce mois (HT)</span>
+                <span class="kpi-l">@T["Facturé ce mois (HT)"]</span>
                 <span class="kpi-v text-info">@Fcfa(_tb.CaDevisFacturesMois)</span>
-                <span class="kpi-s">@_tb.NbBrouillons brouillon(s) en préparation</span>
+                <span class="kpi-s">@T["{0} brouillon(s) en préparation", _tb.NbBrouillons]</span>
             </div>
         </div>
     </div>
@@ -62,11 +62,11 @@ else
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white fw-bold"><i class="bi bi-hourglass-split text-warning me-2"></i>À relancer : expirent sous 7 jours</div>
+                <div class="card-header bg-white fw-bold"><i class="bi bi-hourglass-split text-warning me-2"></i>@T["À relancer : expirent sous 7 jours"]</div>
                 <div class="list-group list-group-flush">
                     @if (!_tb.AExpirer.Any())
                     {
-                        <div class="list-group-item text-muted small py-4 text-center">Aucun devis n'expire dans les 7 prochains jours.</div>
+                        <div class="list-group-item text-muted small py-4 text-center">@T["Aucun devis n'expire dans les 7 prochains jours."]</div>
                     }
                     @foreach (var d in _tb.AExpirer)
                     {
@@ -84,15 +84,15 @@ else
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white fw-bold d-flex justify-content-between">
-                    <span><i class="bi bi-clock-history text-info me-2"></i>Derniers devis</span>
-                    <a href="/ventes/devis" class="small">Tout voir →</a>
+                    <span><i class="bi bi-clock-history text-info me-2"></i>@T["Derniers devis"]</span>
+                    <a href="/ventes/devis" class="small">@T["Tout voir →"]</a>
                 </div>
                 <div class="list-group list-group-flush">
                     @if (!_tb.Derniers.Any())
                     {
                         <div class="list-group-item text-center py-4">
-                            <div class="text-muted small mb-2">Aucun devis pour l'instant.</div>
-                            <a href="/ventes/devis/nouveau" class="btn btn-sm btn-info text-white">Créer mon premier devis</a>
+                            <div class="text-muted small mb-2">@T["Aucun devis pour l'instant."]</div>
+                            <a href="/ventes/devis/nouveau" class="btn btn-sm btn-info text-white">@T["Créer mon premier devis"]</a>
                         </div>
                     }
                     @foreach (var d in _tb.Derniers)
@@ -128,7 +128,7 @@ else
     {
         await Devise.ChargerAsync();
         _tb = await Ventes.TableauBordAsync();
-        if (_tb is null) _erreur = Ventes.DerniereErreur ?? "Tableau de bord indisponible.";
+        if (_tb is null) _erreur = Ventes.DerniereErreur ?? Langue.T("Tableau de bord indisponible.");
     }
 
     private string Fcfa(decimal m) => Devise.MontantCourt(m);

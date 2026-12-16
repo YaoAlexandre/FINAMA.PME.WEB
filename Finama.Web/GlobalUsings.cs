@@ -1,5 +1,6 @@
 // Espaces de noms de l'application, disponibles partout (C# et Razor).
 global using Finama.Web.Core;
+global using Finama.Web.Ressources;
 global using Finama.Web.Core.Http;
 global using Finama.Web.Core.Securite;
 global using Finama.Web.Core.Stockage;

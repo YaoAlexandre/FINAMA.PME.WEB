@@ -30,13 +30,17 @@ public partial class Caisse
 
         _recuAImprimer = recu with { Reimpression = reimpression };
 
-        // QR du ticket : numéro, date et montant, lisibles par n'importe quel téléphone (preuve d'achat, retour, facture sur demande)
+        // QR du ticket : le lien choisi dans les paramètres (site, boutique en ligne), sinon numéro, date et montant
+        // lisibles par n'importe quel téléphone (preuve d'achat, retour, facture sur demande)
         try
         {
             _jsCodes ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/finama-codes.js");
             var t = recu.Ticket;
+            // e-MECeF (Bénin) : le QR code est celui donné par la DGI
             _qrTicket = await _jsCodes.InvokeAsync<string>("qrSvg",
-                $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\nTicket {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\nTotal {t.TotalTTC:N0} {Devise.Symbole}");
+                t.Emecef is { EstNormalisee: true, QrCode: { Length: > 0 } qrDgi } ? qrDgi
+                : !string.IsNullOrWhiteSpace(recu.Reglages.QrLien) ? recu.Reglages.QrLien
+                : $"{(string.IsNullOrWhiteSpace(recu.Entreprise) ? recu.Magasin : recu.Entreprise)}\n{Langue.T("Ticket")} {t.NumeroTicket}\n{t.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}\n{Langue.T("Total")} {t.TotalTTC:N0} {Devise.Symbole}");
         }
         catch { _qrTicket = null; /* ticket imprimé sans QR */ }
 
@@ -73,15 +77,15 @@ public partial class Caisse
     {
         var texte = new System.Text.StringBuilder()
             .AppendLine(string.IsNullOrWhiteSpace(r.Entreprise) ? r.Magasin : r.Entreprise)
-            .AppendLine($"Ticket {r.Ticket.NumeroTicket} du {r.Ticket.DateVente.ToLocalTime():dd/MM/yyyy HH:mm}");
+            .AppendLine(Langue.T("Ticket {0} du {1:dd/MM/yyyy HH:mm}", r.Ticket.NumeroTicket, r.Ticket.DateVente.ToLocalTime()));
         foreach (var l in r.Lignes)
-            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0}{(l.RemiseFixe > 0 ? $" (remise -{l.RemiseFixe:N0} {Devise.Court})" : l.RemisePourcent > 0 ? $" (remise {l.RemisePourcent:0.##} %)" : "")} = {l.Total:N0}");
+            texte.AppendLine($"- {l.Designation} : {l.Quantite:0.###} x {l.PrixUnitaire:N0}{(l.RemiseFixe > 0 ? Langue.T(" (remise -{0:N0} {1})", l.RemiseFixe, Devise.Court) : l.RemisePourcent > 0 ? Langue.T(" (remise {0:0.##} %)", l.RemisePourcent) : "")} = {l.Total:N0}");
         if (r.Ticket.TotalRemise > 0)
-            texte.AppendLine($"Remise : -{r.Ticket.TotalRemise:N0} {Devise.Symbole}");
-        texte.AppendLine($"TOTAL : {r.Ticket.TotalTTC:N0} {Devise.Symbole}");
+            texte.AppendLine(Langue.T("Remise : -{0:N0} {1}", r.Ticket.TotalRemise, Devise.Symbole));
+        texte.AppendLine(Langue.T("TOTAL : {0:N0} {1}", r.Ticket.TotalTTC, Devise.Symbole));
         if (!string.IsNullOrEmpty(lien))
-            texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");
-        texte.Append("Merci de votre visite !");
+            texte.AppendLine().AppendLine(Langue.T("Téléchargez votre reçu (PDF) : {0}", lien));
+        texte.Append(Langue.T("Merci de votre visite !"));
         return texte.ToString();
     }
 

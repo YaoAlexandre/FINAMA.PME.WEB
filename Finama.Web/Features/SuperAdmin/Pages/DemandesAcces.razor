@@ -4,13 +4,13 @@
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
-<PageTitle>Demandes d'accès | Administration Finama</PageTitle>
+<PageTitle>@T["Demandes d'accès | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-3 px-2 px-md-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h3 class="mb-1 fw-bold text-dark">Demandes d'accès</h3>
-            <p class="text-muted small mb-0">Approuver une demande crée l'entreprise, son plan comptable et envoie les identifiants au demandeur.</p>
+            <h3 class="mb-1 fw-bold text-dark">@T["Demandes d'accès"]</h3>
+            <p class="text-muted small mb-0">@T["Approuver une demande crée l'entreprise, son plan comptable et envoie les identifiants au demandeur."]</p>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary btn-sm px-3" href="/superadmin/tenants">
@@ -26,7 +26,7 @@
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-            <p class="text-muted mb-0">Chargement des demandes...</p>
+            <p class="text-muted mb-0">@T["Chargement des demandes..."]</p>
         </div>
     }
     else
@@ -39,7 +39,7 @@
             </li>
             <li class="nav-item">
                 <button class="nav-link @(onglet == Onglet.Traitees ? "active" : "")" @onclick="() => { onglet = Onglet.Traitees; _page = 1; }">
-                    Traitées <span class="opacity-75 ms-1">@(demandes.Count - NbEnAttente)</span>
+                    @T["Traitées"] <span class="opacity-75 ms-1">@(demandes.Count - NbEnAttente)</span>
                 </button>
             </li>
             <li class="nav-item">
@@ -60,15 +60,15 @@
             {
                 <div class="card border-0 shadow-sm p-5 text-center">
                     <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-                    <p class="text-muted mb-0">Chargement...</p>
+                    <p class="text-muted mb-0">@T["Chargement..."]</p>
                 </div>
             }
             else if (prospects.Count == 0)
             {
                 <div class="card border-0 shadow-sm p-5 text-center">
                     <i class="bi bi-emoji-smile fs-1 text-muted mb-2"></i>
-                    <h5 class="fw-normal">Personne à relancer</h5>
-                    <p class="text-muted small mb-0">Tous les inscrits se sont déjà connectés au moins une fois.</p>
+                    <h5 class="fw-normal">@T["Personne à relancer"]</h5>
+                    <p class="text-muted small mb-0">@T["Tous les inscrits se sont déjà connectés au moins une fois."]</p>
                 </div>
             }
             else
@@ -92,12 +92,12 @@
                                     <div class="small text-muted mt-1">
                                         Inscrit le @p.DateInscription.ToLocalTime().ToString("dd/MM/yyyy")
                                         (il y a @JoursDepuis(p.DateInscription))
-                                        · @(p.NbRelances == 0 ? "jamais relancé" : $"{p.NbRelances} relance(s), dernière le {p.DerniereRelance!.Value.ToLocalTime():dd/MM à HH:mm}")
+                                        · @(p.NbRelances == 0 ? Langue.T("jamais relancé") : Langue.T("{0} relance(s), dernière le {1:dd/MM à HH:mm}", p.NbRelances, p.DerniereRelance!.Value.ToLocalTime()))
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-start">
                                     <button class="btn btn-sm btn-warning px-3" disabled="@(recente || _relanceEnCours == p.TenantId)"
-                                            title="@(recente ? "Déjà relancé il y a moins de 24 h" : "")"
+                                            title="@(recente ? Langue.T("Déjà relancé il y a moins de 24 h") : "")"
                                             @onclick="() => DemanderRelance(p)">
                                         @if (_relanceEnCours == p.TenantId)
                                         {
@@ -120,9 +120,9 @@
         {
             <div class="card border-0 shadow-sm p-5 text-center">
                 <i class="bi bi-inbox fs-1 text-muted mb-2"></i>
-                <h5 class="fw-normal">@(onglet == Onglet.EnAttente ? "Aucune demande à traiter" : "Aucune demande traitée")</h5>
+                <h5 class="fw-normal">@(onglet == Onglet.EnAttente ? Langue.T("Aucune demande à traiter") : Langue.T("Aucune demande traitée"))</h5>
                 <p class="text-muted small mb-0">
-                    @(onglet == Onglet.EnAttente ? "Les nouvelles demandes apparaîtront ici." : "Les demandes approuvées ou refusées apparaîtront ici.")
+                    @(onglet == Onglet.EnAttente ? Langue.T("Les nouvelles demandes apparaîtront ici.") : Langue.T("Les demandes approuvées ou refusées apparaîtront ici."))
                 </p>
             </div>
         }
@@ -133,12 +133,12 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light border-bottom">
                             <tr class="text-secondary small">
-                                <th>Entreprise</th>
-                                <th>Contact</th>
-                                <th>Coordonnées</th>
-                                <th>Message</th>
-                                <th>Reçue le</th>
-                                <th class="text-end">@(onglet == Onglet.EnAttente ? "Actions" : "Décision")</th>
+                                <th>@T["Entreprise"]</th>
+                                <th>@T["Contact"]</th>
+                                <th>@T["Coordonnées"]</th>
+                                <th>@T["Message"]</th>
+                                <th>@T["Reçue le"]</th>
+                                <th class="text-end">@(onglet == Onglet.EnAttente ? Langue.T("Actions") : Langue.T("Décision"))</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -210,13 +210,13 @@
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <h5 class="modal-title fw-bold">Refuser la demande</h5>
+                        <h5 class="modal-title fw-bold">@T["Refuser la demande"]</h5>
                         <span class="small text-muted">@demandeARefuser.NomEntreprise · @demandeARefuser.Email</span>
                     </div>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => demandeARefuser = null" disabled="@refusBusy"></button>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => demandeARefuser = null" disabled="@refusBusy"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label small fw-bold">Motif du refus <span class="fw-normal text-muted">(facultatif)</span></label>
+                    <label class="form-label small fw-bold">@T["Motif du refus"] <span class="fw-normal text-muted">@T["(facultatif)"]</span></label>
                     <div class="d-flex flex-wrap gap-1 mb-2">
                         @foreach (var m in MotifsFrequents)
                         {
@@ -224,19 +224,19 @@
                         }
                     </div>
                     <textarea class="form-control" rows="3" maxlength="500" @bind="motifRefus" @bind:event="oninput"
-                              placeholder="Ex. : Nous n'avons pas pu joindre votre entreprise pour vérifier la demande."></textarea>
+                              placeholder="@T["Ex. : Nous n'avons pas pu joindre votre entreprise pour vérifier la demande."]"></textarea>
                     <div class="form-check mt-3">
                         <input class="form-check-input" type="checkbox" id="envoyerRefus" @bind="envoyerMailRefus" />
-                        <label class="form-check-label" for="envoyerRefus">Prévenir le prospect par e-mail</label>
+                        <label class="form-check-label" for="envoyerRefus">@T["Prévenir le prospect par e-mail"]</label>
                     </div>
                     <div class="form-text">
                         @(envoyerMailRefus
-                            ? (string.IsNullOrWhiteSpace(motifRefus) ? "Un e-mail poli lui annonce le refus, sans motif." : "Le motif sera écrit dans l'e-mail.")
-                            : "Aucun e-mail : le motif reste visible seulement ici.")
+                            ? (string.IsNullOrWhiteSpace(motifRefus) ? Langue.T("Un e-mail poli lui annonce le refus, sans motif.") : Langue.T("Le motif sera écrit dans l'e-mail."))
+                            : Langue.T("Aucun e-mail : le motif reste visible seulement ici."))
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => demandeARefuser = null" disabled="@refusBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => demandeARefuser = null" disabled="@refusBusy">@T["Annuler"]</button>
                     <button class="btn btn-danger" @onclick="ConfirmerRefus" disabled="@refusBusy">
                         @if (refusBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Refuser la demande
@@ -273,12 +273,12 @@
     private static string JoursDepuis(DateTime dateUtc)
     {
         var jours = (int)(DateTime.UtcNow - dateUtc).TotalDays;
-        return jours <= 0 ? "moins d'un jour" : jours == 1 ? "1 jour" : $"{jours} jours";
+        return jours <= 0 ? Langue.T("moins d'un jour") : jours == 1 ? Langue.T("1 jour") : Langue.T("{0} jours", jours);
     }
 
     private Task DemanderRelance(ProspectARelancerDto p) => _confirm.ExecuterAsync(
-        $"Un e-mail de relance sera envoyé à {p.Email} avec un nouveau mot de passe temporaire (l'ancien ne fonctionnera plus).",
-        $"Relancer « {p.Entreprise} » ?", "Envoyer la relance", ConfirmationType.Question,
+        Langue.T("Un e-mail de relance sera envoyé à {0} avec un nouveau mot de passe temporaire (l'ancien ne fonctionnera plus).", p.Email),
+        Langue.T("Relancer « {0} » ?", p.Entreprise), "Envoyer la relance", ConfirmationType.Question,
         () => Relancer(p));
 
     private async Task Relancer(ProspectARelancerDto p)
@@ -292,7 +292,7 @@
         }
         catch (Exception ex)
         {
-            Notifier($"Erreur de communication : {ex.Message}", "danger");
+            Notifier(Langue.T("Erreur de communication : {0}", ex.Message), "danger");
         }
         finally { _relanceEnCours = null; }
     }
@@ -346,7 +346,7 @@
           </div>
         : @<div>
               <span class="badge border px-2 py-1 @(d.Statut == 1 ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle")">
-                  <i class="bi @(d.Statut == 1 ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>@(d.Statut == 1 ? "Approuvée" : "Refusée")
+                  <i class="bi @(d.Statut == 1 ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>@(d.Statut == 1 ? Langue.T("Approuvée") : Langue.T("Refusée"))
                   @if (d.DateTraitement is { } dt) { <span class="fw-normal ms-1">le @dt.ToLocalTime().ToString("dd/MM/yy")</span> }
               </span>
               @if (d.Statut == 2 && !string.IsNullOrWhiteSpace(d.MotifRefus))
@@ -356,7 +356,7 @@
           </div>;
 
     private Task DemanderApprobation(DemandeAccesResponseDto d) => _confirm.ExecuterAsync(
-        $"« {d.NomEntreprise} » sera créée avec son plan comptable et un essai gratuit. Les identifiants temporaires seront envoyés à {d.Email}.",
+        Langue.T("« {0} » sera créée avec son plan comptable et un essai gratuit. Les identifiants temporaires seront envoyés à {1}.", d.NomEntreprise, d.Email),
         "Approuver cette demande ?", "Approuver et créer", ConfirmationType.Question,
         () => Traiter(() => TenantService.ApprouverDemandeAsync(d.Id)));
 
@@ -404,7 +404,7 @@
         }
         catch (Exception ex)
         {
-            Notifier($"Erreur de communication : {ex.Message}", "danger");
+            Notifier(Langue.T("Erreur de communication : {0}", ex.Message), "danger");
         }
     }
 

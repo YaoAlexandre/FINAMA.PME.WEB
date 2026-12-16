@@ -2,11 +2,11 @@
 @inject ApiClient Api
 @inject NotificationService Notif
 
-<PageTitle>Fiche d'identification — Finama</PageTitle>
+<PageTitle>@T["Fiche d'identification — Finama"]</PageTitle>
 
 <div class="page-header mb-3">
-    <h1 class="page-title mb-1"><i class="bi bi-person-vcard me-2 text-primary"></i>Fiche d'identification</h1>
-    <p class="text-muted small mb-0">Renseignements légaux repris en tête des états financiers et de la liasse fiscale.</p>
+    <h1 class="page-title mb-1"><i class="bi bi-person-vcard me-2 text-primary"></i>@T["Fiche d'identification"]</h1>
+    <p class="text-muted small mb-0">@T["Renseignements légaux repris en tête des états financiers et de la liasse fiscale."]</p>
 </div>
 
 @if (_fiche is null)
@@ -24,82 +24,82 @@ else
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-2">
-                <h6 class="fw-bold mb-0">Coordonnées</h6>
-                <a href="/entreprise" class="small">Modifier dans « Mon entreprise »</a>
+                <h6 class="fw-bold mb-0">@T["Coordonnées"]</h6>
+                <a href="/entreprise" class="small">@T["Modifier dans « Mon entreprise »"]</a>
             </div>
             <div class="row g-2 small">
-                <div class="col-sm-6"><span class="text-muted">Raison sociale</span><div class="fw-semibold">@_fiche.RaisonSociale</div></div>
-                <div class="col-sm-6"><span class="text-muted">N° d'identification fiscale</span><div class="fw-semibold">@(_fiche.NumeroFiscal ?? "—")</div></div>
-                <div class="col-sm-6"><span class="text-muted">Adresse du siège</span><div class="fw-semibold">@(_fiche.Adresse ?? "—")</div></div>
-                <div class="col-sm-6"><span class="text-muted">Pays · devise</span><div class="fw-semibold">@(_fiche.Pays ?? "—") · @_fiche.Devise</div></div>
+                <div class="col-sm-6"><span class="text-muted">@T["Raison sociale"]</span><div class="fw-semibold">@_fiche.RaisonSociale</div></div>
+                <div class="col-sm-6"><span class="text-muted">@T["N° d'identification fiscale"]</span><div class="fw-semibold">@(_fiche.NumeroFiscal ?? "—")</div></div>
+                <div class="col-sm-6"><span class="text-muted">@T["Adresse du siège"]</span><div class="fw-semibold">@(_fiche.Adresse ?? "—")</div></div>
+                <div class="col-sm-6"><span class="text-muted">@T["Pays · devise"]</span><div class="fw-semibold">@(_fiche.Pays ?? "—") · @_fiche.Devise</div></div>
             </div>
         </div>
     </div>
 
     <div class="card border-0 shadow-sm">
         <div class="card-body">
-            <h6 class="fw-bold mb-3">Identification légale</h6>
+            <h6 class="fw-bold mb-3">@T["Identification légale"]</h6>
             <div class="row g-3">
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">Forme juridique</label>
-                    <input class="form-control" list="formes" @bind="_m.FormeJuridique" placeholder="SARL, SA, SAS, EI..." />
+                    <label class="form-label small fw-bold">@T["Forme juridique"]</label>
+                    <input class="form-control" list="formes" @bind="_m.FormeJuridique" placeholder="@T["SARL, SA, SAS, EI..."]" />
                     <datalist id="formes">
                         @foreach (var f in Formes) { <option value="@f"></option> }
                     </datalist>
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">RCCM</label>
-                    <input class="form-control" @bind="_m.Rccm" placeholder="TG-LOM-01-2024-B12-00001" />
+                    <label class="form-label small fw-bold">@T["RCCM"]</label>
+                    <input class="form-control" @bind="_m.Rccm" placeholder="@T["TG-LOM-01-2024-B12-00001"]" />
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">N° CNSS employeur</label>
+                    <label class="form-label small fw-bold">@T["N° CNSS employeur"]</label>
                     <input class="form-control" @bind="_m.NumeroCnss" />
                 </div>
                 <div class="col-sm-6 col-lg-8">
-                    <label class="form-label small fw-bold">Activité principale</label>
-                    <input class="form-control" @bind="_m.ActivitePrincipale" placeholder="Commerce de détail de textiles et de produits alimentaires" />
+                    <label class="form-label small fw-bold">@T["Activité principale"]</label>
+                    <input class="form-control" @bind="_m.ActivitePrincipale" placeholder="@T["Commerce de détail de textiles et de produits alimentaires"]" />
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">Date de début d'activité</label>
+                    <label class="form-label small fw-bold">@T["Date de début d'activité"]</label>
                     <input type="date" class="form-control" @bind="_m.DateDebutActivite" />
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">Capital social (@_fiche.Devise)</label>
+                    <label class="form-label small fw-bold">@T["Capital social ({0})", _fiche.Devise]</label>
                     <input type="number" min="0" class="form-control" @bind="_m.CapitalSocial" />
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">Effectif</label>
+                    <label class="form-label small fw-bold">@T["Effectif"]</label>
                     <input type="number" min="0" class="form-control" @bind="_m.Effectif" />
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label small fw-bold">Régime fiscal</label>
+                    <label class="form-label small fw-bold">@T["Régime fiscal"]</label>
                     <input class="form-control" list="regimes" @bind="_m.RegimeFiscal" />
                     <datalist id="regimes">
                         @foreach (var r in Regimes) { <option value="@r"></option> }
                     </datalist>
                 </div>
                 <div class="col-sm-6 col-lg-6">
-                    <label class="form-label small fw-bold">Centre des impôts</label>
+                    <label class="form-label small fw-bold">@T["Centre des impôts"]</label>
                     <input class="form-control" @bind="_m.CentreImpots" />
                 </div>
                 <div class="col-sm-6 col-lg-6">
-                    <label class="form-label small fw-bold">Système comptable</label>
+                    <label class="form-label small fw-bold">@T["Système comptable"]</label>
                     <select class="form-select" @bind="_m.Systeme">
-                        <option value="0">Système normal</option>
-                        <option value="1">Système minimal de trésorerie (SMT) — très petite entreprise</option>
+                        <option value="0">@T["Système normal"]</option>
+                        <option value="1">@T["Système minimal de trésorerie (SMT) — très petite entreprise"]</option>
                     </select>
                 </div>
                 <div class="col-12">
-                    <label class="form-label small fw-bold">Dirigeants <span class="fw-normal text-muted">(un par ligne : Nom — Qualité)</span></label>
-                    <textarea class="form-control" rows="3" @bind="_m.Dirigeants" placeholder="Kossi AMOUZOU — Gérant"></textarea>
+                    <label class="form-label small fw-bold">@T["Dirigeants"] <span class="fw-normal text-muted">@T["(un par ligne : Nom — Qualité)"]</span></label>
+                    <textarea class="form-control" rows="3" @bind="_m.Dirigeants" placeholder="@T["Kossi AMOUZOU — Gérant"]"></textarea>
                 </div>
                 <div class="col-sm-6">
-                    <label class="form-label small fw-bold">Expert-comptable</label>
-                    <input class="form-control" @bind="_m.ExpertComptable" placeholder="Nom du cabinet, téléphone" />
+                    <label class="form-label small fw-bold">@T["Expert-comptable"]</label>
+                    <input class="form-control" @bind="_m.ExpertComptable" placeholder="@T["Nom du cabinet, téléphone"]" />
                 </div>
                 <div class="col-sm-6">
-                    <label class="form-label small fw-bold">Commissaire aux comptes</label>
-                    <input class="form-control" @bind="_m.CommissaireAuxComptes" placeholder="Si l'entreprise en a un" />
+                    <label class="form-label small fw-bold">@T["Commissaire aux comptes"]</label>
+                    <input class="form-control" @bind="_m.CommissaireAuxComptes" placeholder="@T["Si l'entreprise en a un"]" />
                 </div>
             </div>
             <div class="d-flex justify-content-end mt-4">

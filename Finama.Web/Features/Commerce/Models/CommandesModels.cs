@@ -35,6 +35,8 @@ public class CommandeDto
     public DateTime? DateCloture { get; set; }
     public string? MotifAnnulation { get; set; }
     public List<CommandeLigneDto> Lignes { get; set; } = new();
+    /// <summary>Date de retrait ou de livraison prévue (null = tout de suite).</summary>
+    public DateTime? DatePrevue { get; set; }
 }
 
 public class CreerCommandeRequest
@@ -46,10 +48,24 @@ public class CreerCommandeRequest
     public Guid? LivreurId { get; set; }
     public string? LieuLivraison { get; set; }
     public decimal FraisLivraison { get; set; }
+    public DateTime? DatePrevue { get; set; }
 }
 
 public class CommandeLigneRequest
 {
     public Guid ProduitId { get; set; }
     public decimal Quantite { get; set; }
+}
+
+/// <summary>Par article : quantité commandée (aujourd'hui ou en retard / plus tard), stock actuel et ce qu'il reste à produire.</summary>
+public class BesoinCommandeDto
+{
+    public Guid ProduitId { get; set; }
+    public string Libelle { get; set; } = "";
+    public decimal PourAujourdhui { get; set; }
+    public decimal PlusTard { get; set; }
+    public decimal EnStock { get; set; }
+    public decimal AProduire { get; set; }
+    public DateTime? ProchaineDate { get; set; }
+    public int NbCommandes { get; set; }
 }

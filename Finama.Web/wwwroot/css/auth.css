@@ -98,3 +98,30 @@
     align-items: center;
     gap: 8px;
 }
+
+/* Choix de la langue sur les pages de connexion : les deux langues visibles, la langue active en sombre */
+.choix-langue-auth {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #D1D5DB;
+    border-radius: 999px;
+    background: #fff;
+    margin-bottom: 10px;
+}
+.choix-langue-auth .bi { color: #4B5563; font-size: .95rem; margin: 0 4px 0 6px; }
+.choix-langue-auth button {
+    border: 0;
+    background: transparent;
+    color: #374151;
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.choix-langue-auth button:hover { background: #F3F4F6; color: #111827; }
+.choix-langue-auth button.actif { background: #111827; color: #fff; cursor: default; }
+.choix-langue-auth button:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }

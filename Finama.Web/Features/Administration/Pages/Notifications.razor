@@ -6,11 +6,11 @@
 @inject NotificationService Notif
 @inject AuthenticationStateProvider AuthState
 
-<PageTitle>Notifications — Finama</PageTitle>
+<PageTitle>@T["Notifications — Finama"]</PageTitle>
 
 <div style="max-width: 720px;">
-    <h3 class="fw-bold mb-1"><i class="bi bi-bell text-success me-2"></i>Notifications</h3>
-    <p class="text-muted small mb-4">Recevez les alertes importantes sur ce téléphone ou cet ordinateur, même quand Finama est fermé.</p>
+    <h3 class="fw-bold mb-1"><i class="bi bi-bell text-success me-2"></i>@T["Notifications"]</h3>
+    <p class="text-muted small mb-4">@T["Recevez les alertes importantes sur ce téléphone ou cet ordinateur, même quand Finama est fermé."]</p>
 
     @if (_etat is null)
     {
@@ -22,30 +22,30 @@
             <div class="card-body p-4">
                 @if (!_serveurActif)
                 {
-                    <div class="alert alert-secondary mb-0"><i class="bi bi-info-circle me-1"></i>Les notifications ne sont pas encore activées sur le serveur Finama.</div>
+                    <div class="alert alert-secondary mb-0"><i class="bi bi-info-circle me-1"></i>@T["Les notifications ne sont pas encore activées sur le serveur Finama."]</div>
                 }
                 else if (_etat.Ios && !_etat.Installee)
                 {
                     <div class="d-flex gap-3">
                         <i class="bi bi-phone fs-2 text-success"></i>
                         <div>
-                            <div class="fw-bold mb-1">Sur iPhone, installez d'abord Finama</div>
+                            <div class="fw-bold mb-1">@T["Sur iPhone, installez d'abord Finama"]</div>
                             <div class="small text-muted">Apple n'autorise les notifications que pour les applications installées :
-                                touchez <i class="bi bi-box-arrow-up"></i> <strong>Partager</strong>, puis <strong>« Sur l'écran d'accueil »</strong>,
+                                touchez <i class="bi bi-box-arrow-up"></i> <strong>@T["Partager"]</strong>@T[", puis"] <strong>@T["« Sur l'écran d'accueil »"]</strong>,
                                 ouvrez Finama depuis l'icône et revenez sur cette page.</div>
                         </div>
                     </div>
                 }
                 else if (!_etat.Supporte)
                 {
-                    <div class="alert alert-warning mb-0">Ce navigateur ne gère pas les notifications. Utilisez Chrome, Edge, Firefox ou Safari récent.</div>
+                    <div class="alert alert-warning mb-0">@T["Ce navigateur ne gère pas les notifications. Utilisez Chrome, Edge, Firefox ou Safari récent."]</div>
                 }
                 else if (_etat.Permission == "denied")
                 {
                     <div class="d-flex gap-3">
                         <i class="bi bi-bell-slash fs-2 text-danger"></i>
                         <div>
-                            <div class="fw-bold mb-1">Notifications bloquées sur cet appareil</div>
+                            <div class="fw-bold mb-1">@T["Notifications bloquées sur cet appareil"]</div>
                             <div class="small text-muted">Elles ont été refusées. Réautorisez-les dans les réglages du navigateur
                                 (icône de cadenas à gauche de l'adresse → Notifications → Autoriser), puis rechargez la page.</div>
                         </div>
@@ -56,13 +56,13 @@
                     <div class="d-flex align-items-center gap-3 flex-wrap">
                         <span class="fs-2 @(_abonne ? "text-success" : "text-muted")"><i class="bi @(_abonne ? "bi-bell-fill" : "bi-bell")"></i></span>
                         <div class="flex-grow-1">
-                            <div class="fw-bold">@(_abonne ? "Activées sur cet appareil" : "Désactivées sur cet appareil")</div>
-                            <div class="small text-muted">@_appareils appareil(s) abonné(s) sur votre compte.</div>
+                            <div class="fw-bold">@(_abonne ? Langue.T("Activées sur cet appareil") : Langue.T("Désactivées sur cet appareil"))</div>
+                            <div class="small text-muted">@T["{0} appareil(s) abonné(s) sur votre compte.", _appareils]</div>
                         </div>
                         @if (_abonne)
                         {
-                            <button class="btn btn-outline-success" @onclick="Tester" disabled="@_enCours"><i class="bi bi-send me-1"></i>Tester</button>
-                            <button class="btn btn-outline-secondary" @onclick="Desactiver" disabled="@_enCours">Désactiver</button>
+                            <button class="btn btn-outline-success" @onclick="Tester" disabled="@_enCours"><i class="bi bi-send me-1"></i>@T["Tester"]</button>
+                            <button class="btn btn-outline-secondary" @onclick="Desactiver" disabled="@_enCours">@T["Désactiver"]</button>
                         }
                         else
                         {
@@ -76,15 +76,15 @@
             </div>
         </div>
 
-        <h6 class="fw-bold text-uppercase small text-muted">Ce que vous recevrez</h6>
+        <h6 class="fw-bold text-uppercase small text-muted">@T["Ce que vous recevrez"]</h6>
         <ul class="list-group list-group-flush shadow-sm rounded-4 overflow-hidden">
             @foreach (var a in _estSuperAdmin ? AlertesPlateforme : Alertes.Where(a => a.Visible(Permissions)))
             {
                 <li class="list-group-item d-flex gap-3 py-3">
                     <i class="bi @a.Icone fs-4 @a.Couleur"></i>
                     <div>
-                        <div class="fw-bold">@a.Titre</div>
-                        <div class="small text-muted">@a.Description</div>
+                        <div class="fw-bold">@T[a.Titre]</div>
+                        <div class="small text-muted">@T[a.Description]</div>
                     </div>
                 </li>
             }
@@ -92,11 +92,11 @@
         <p class="small text-muted mt-3">
             @if (_estSuperAdmin)
             {
-                <text>Alertes de la plateforme, entre 7 h et 21 h (les erreurs serveur, à toute heure). Chaque alerte n'est envoyée qu'une fois.</text>
+                <text>@T["Alertes de la plateforme, entre 7 h et 21 h (les erreurs serveur, à toute heure). Chaque alerte n'est envoyée qu'une fois."]</text>
             }
             else
             {
-                <text>Les alertes sont envoyées entre 7 h et 20 h, au plus une fois par jour pour chaque type (une fois par devis accepté).</text>
+                <text>@T["Les alertes sont envoyées entre 7 h et 20 h, au plus une fois par jour pour chaque type (une fois par devis accepté)."]</text>
             }
         </p>
     }
@@ -127,7 +127,7 @@
         new("Nouvelle demande d'accès", "Un prospect a rempli le formulaire du site : rappelez-le dans l'heure.", "bi-person-plus", "text-success", []),
         new("Nouvelle entreprise inscrite", "Pour lui souhaiter la bienvenue et proposer une démo.", "bi-building-add", "text-primary", []),
         new("Abonnement bientôt expiré", "7 jours avant l'échéance, pour relancer avant le blocage.", "bi-hourglass-split", "text-warning", []),
-        new("Abonnement expiré", "Les utilisateurs du client ne peuvent plus se connecter.", "bi-x-octagon", "text-danger", []),
+        new(Langue.TMaj("abonnement expiré"), "Les utilisateurs du client ne peuvent plus se connecter.", "bi-x-octagon", "text-danger", []),
         new("Erreurs serveur", "Au moins 5 erreurs en 15 minutes : à vérifier dans les journaux de l'API.", "bi-bug", "text-danger", []),
     ];
 
@@ -172,9 +172,9 @@
             {
                 Notif.Avertir(r.Raison switch
                 {
-                    "denied" => "Vous avez refusé les notifications. Réautorisez-les dans les réglages du navigateur.",
-                    "service-worker" => "L'application n'est pas encore prête sur cet appareil. Rechargez la page puis réessayez.",
-                    _ => "Activation annulée."
+                    "denied" => Langue.T("Vous avez refusé les notifications. Réautorisez-les dans les réglages du navigateur."),
+                    "service-worker" => Langue.T("L'application n'est pas encore prête sur cet appareil. Rechargez la page puis réessayez."),
+                    _ => Langue.T("Activation annulée.")
                 }, "Notifications");
                 return;
             }

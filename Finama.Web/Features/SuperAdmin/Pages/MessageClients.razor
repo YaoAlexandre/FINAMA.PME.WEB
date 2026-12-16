@@ -3,11 +3,11 @@
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
-<PageTitle>Message aux clients | Administration Finama</PageTitle>
+<PageTitle>@T["Message aux clients | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-3 px-2 px-md-4" style="max-width: 900px;">
     <div class="mb-4">
-        <h3 class="mb-1 fw-bold text-dark">Message aux clients</h3>
+        <h3 class="mb-1 fw-bold text-dark">@T["Message aux clients"]</h3>
         <p class="text-muted small mb-0">
             Un e-mail envoyé à l'administrateur de chaque entreprise : nouveauté, maintenance prévue, promotion...
             Chaque message commence par « Bonjour [prénom], » et se termine par « L'équipe Finama ».
@@ -15,28 +15,28 @@
     </div>
 
     <div class="card border-0 shadow-sm p-3 p-md-4">
-        <label class="form-label small fw-bold">Destinataires</label>
+        <label class="form-label small fw-bold">@T["Destinataires"]</label>
         <div class="d-flex flex-wrap gap-2 mb-2">
             @foreach (var (code, libelle) in Cibles)
             {
                 <button type="button" class="btn btn-sm rounded-pill @(cible == code ? "btn-dark" : "btn-outline-secondary")"
-                        @onclick="() => ChoisirCible(code)" disabled="@envoiEnCours">@libelle</button>
+                        @onclick="() => ChoisirCible(code)" disabled="@envoiEnCours">@T[libelle]</button>
             }
         </div>
         <div class="small mb-3 @(compte?.Destinataires == 0 ? "text-danger" : "text-muted")">
-            @if (compte is null) { <span>Calcul...</span> }
-            else { <span><b>@compte.Destinataires</b> destinataire(s) dans <b>@compte.Entreprises</b> entreprise(s) active(s)</span> }
+            @if (compte is null) { <span>@T["Calcul..."]</span> }
+            else { <span><b>@compte.Destinataires</b> @T["destinataire(s) dans"] <b>@compte.Entreprises</b> @T["entreprise(s) active(s)"]</span> }
         </div>
 
-        <label class="form-label small fw-bold" for="sujet">Sujet</label>
+        <label class="form-label small fw-bold" for="sujet">@T["Sujet"]</label>
         <input id="sujet" class="form-control mb-3" maxlength="150" @bind="sujet" @bind:event="oninput"
-               placeholder="Ex. : Nouveau sur Finama : l'impression des étiquettes" disabled="@envoiEnCours" />
+               placeholder="@T["Ex. : Nouveau sur Finama : l'impression des étiquettes"]" disabled="@envoiEnCours" />
 
-        <label class="form-label small fw-bold" for="message">Message</label>
+        <label class="form-label small fw-bold" for="message">@T["Message"]</label>
         <textarea id="message" class="form-control" rows="9" maxlength="5000" @bind="message" @bind:event="oninput"
-                  placeholder="Écrivez votre message. Laissez une ligne vide pour changer de paragraphe." disabled="@envoiEnCours"></textarea>
+                  placeholder="@T["Écrivez votre message. Laissez une ligne vide pour changer de paragraphe."]" disabled="@envoiEnCours"></textarea>
         <div class="form-text d-flex justify-content-between">
-            <span>Texte simple, sans mise en forme.</span>
+            <span>@T["Texte simple, sans mise en forme."]</span>
             <span>@(message?.Length ?? 0) / 5 000</span>
         </div>
 
@@ -61,7 +61,7 @@
     @if (dernierResultat is not null)
     {
         <div class="alert @(dernierResultat.Echecs == 0 ? "alert-success" : "alert-warning") mt-3">
-            <b>@dernierResultat.Envoyes e-mail(s) envoyé(s)</b>
+            <b>@T["{0} e-mail(s) envoyé(s)", dernierResultat.Envoyes]</b>
             @if (dernierResultat.Echecs > 0)
             {
                 <span>, @dernierResultat.Echecs en échec : @string.Join(", ", dernierResultat.EchecsEmails)</span>
@@ -80,7 +80,7 @@
         ("tous", "Tous les clients"),
         ("essai", "En essai"),
         ("payants", "Abonnés payants"),
-        ("expires", "Abonnement expiré"),
+        ("expires", Langue.TMaj("abonnement expiré")),
     ];
 
     private string cible = "tous";
@@ -98,7 +98,7 @@
         get
         {
             var secondes = Math.Max(1, (int)Math.Ceiling((compte?.Destinataires ?? 0) * 0.7));
-            return secondes < 60 ? $"{secondes} s" : $"{(int)Math.Ceiling(secondes / 60.0)} min";
+            return secondes < 60 ? $"{secondes} s" : Langue.T("{0} min", (int)Math.Ceiling(secondes / 60.0));
         }
     }
 
@@ -120,7 +120,7 @@
     private Task EnvoyerTest() => Envoyer(test: true);
 
     private Task DemanderEnvoi() => _confirm.ExecuterAsync(
-        $"« {sujet?.Trim()} » partira maintenant vers {compte?.Destinataires} destinataire(s). Un envoi ne peut pas être annulé.",
+        Langue.T("« {0} » partira maintenant vers {1} destinataire(s). Un envoi ne peut pas être annulé.", sujet?.Trim(), compte?.Destinataires),
         "Envoyer le message ?", "Envoyer", ConfirmationType.Question,
         () => Envoyer(test: false));
 
@@ -135,7 +135,7 @@
                 new MessageClientsRequest(sujet!.Trim(), message!.Trim(), cible, test));
             if (resultat is null)
             {
-                Notif.Erreur(erreur ?? "L'envoi a échoué.");
+                Notif.Erreur(erreur ?? Langue.T("L'envoi a échoué."));
                 return;
             }
 
@@ -149,14 +149,14 @@
                 dernierResultat = resultat;
                 if (resultat.Echecs == 0)
                 {
-                    Notif.Succes($"{resultat.Envoyes} e-mail(s) envoyé(s).", "Message envoyé");
+                    Notif.Succes(Langue.T("{0} e-mail(s) envoyé(s).", resultat.Envoyes), "Message envoyé");
                     sujet = message = null;
                 }
             }
         }
         catch (Exception ex)
         {
-            Notif.Erreur($"Erreur de communication : {ex.Message}. Consultez le journal avant de renvoyer, une partie a pu partir.");
+            Notif.Erreur(Langue.T("Erreur de communication : {0}. Consultez le journal avant de renvoyer, une partie a pu partir.", ex.Message));
         }
         finally { envoiEnCours = false; }
     }

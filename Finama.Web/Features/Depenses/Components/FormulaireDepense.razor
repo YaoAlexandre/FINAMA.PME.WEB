@@ -1,0 +1,141 @@
+@inject DepensesService Api
+@inject NotificationService Notif
+@inject DeviseEntreprise Devise
+
+@* Demande de dépense : création ou modification (toute modification repart chez la direction). *@
+
+<div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.45);">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-wallet2 text-primary me-2"></i>@(Id is null ? Langue.T("Nouvelle demande de dépense") : Langue.T("Modifier la demande {0}", Numero))
+                </h5>
+                <button class="btn-close" @onclick="Fermer" disabled="@_enCours"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">@T["Objet de la dépense *"]</label>
+                        <input class="form-control" maxlength="200" placeholder="@T["Ex. : achat de 200 bocaux en verre"]" @bind="_f.Objet" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">@T["Catégorie"]</label>
+                        <input class="form-control" list="categories-depense" maxlength="60" placeholder="@T["Choisir ou saisir"]" @bind="_f.Categorie" />
+                        <datalist id="categories-depense">
+                            @foreach (var c in Categories)
+                            {
+                                <option value="@c"></option>
+                            }
+                        </datalist>
+                        @if (BudgetChoisi is { BudgetMensuel: { } plafond } b)
+                        {
+                            var total = b.Engage + (Id is null ? _f.MontantEstime : 0);
+                            <div class="small mt-1 @(total > plafond ? "text-danger" : total >= plafond * 0.8m ? "text-warning-emphasis" : "text-muted")">
+                                <i class="bi bi-pie-chart me-1"></i>Budget du mois : @Devise.MontantCourt(b.Engage) engagés sur @Devise.MontantCourt(plafond)
+                                @if (Id is null && _f.MontantEstime > 0 && total > plafond)
+                                {
+                                    <span> @T["· avec cette demande : dépassé de {0}", Devise.MontantCourt(total - plafond)]</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">@T["Fournisseur / bénéficiaire"]</label>
+                        <input class="form-control" maxlength="150" placeholder="@T["Ex. : Verrerie du Plateau"]" @bind="_f.Beneficiaire" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">@T["Montant estimé ({0}) *", Devise.Symbole]</label>
+                        <input type="number" min="0" step="1" class="form-control font-monospace" @bind="_f.MontantEstime" @bind:event="oninput" />
+                        @if (Seuil > 0 && _f.MontantEstime > 0)
+                        {
+                            <div class="small mt-1 @(_f.MontantEstime <= Seuil ? "text-success" : "text-muted")">
+                                @if (_f.MontantEstime <= Seuil)
+                                {
+                                    <span><i class="bi bi-lightning-charge me-1"></i>@T["Validée automatiquement (jusqu'à {0})", Devise.MontantCourt(Seuil)]</span>
+                                }
+                                else
+                                {
+                                    <span><i class="bi bi-person-check me-1"></i>@T["Au-dessus de {0} : la direction doit valider", Devise.MontantCourt(Seuil)]</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">@T["Nécessaire pour le"]</label>
+                        <input type="date" class="form-control" @bind="_f.DateBesoin" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">@T["Détails / justification"]</label>
+                        <textarea class="form-control" rows="3" maxlength="1000" placeholder="@T["Pourquoi cette dépense, quantités, conditions…"]" @bind="_f.Description"></textarea>
+                    </div>
+                </div>
+                @if (Id is not null)
+                {
+                    <div class="alert alert-warning-subtle bg-warning-subtle border-0 small mt-3 mb-0">
+                        <i class="bi bi-arrow-repeat me-1"></i>Après modification, la demande repart à la direction pour validation.
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted mt-3"><i class="bi bi-paperclip me-1"></i>@T["Vous pourrez joindre le devis (photo ou PDF) juste après l'envoi."]</div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">@T["Annuler"]</button>
+                <button class="btn btn-primary fw-bold" @onclick="Enregistrer" disabled="@(_enCours || string.IsNullOrWhiteSpace(_f.Objet) || _f.MontantEstime <= 0)">
+                    @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    @(Id is null ? Langue.T("Envoyer la demande") : Langue.T("Enregistrer et renvoyer"))
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Bon à modifier ; null pour une nouvelle demande.</summary>
+    [Parameter] public Guid? Id { get; set; }
+    [Parameter] public string? Numero { get; set; }
+    [Parameter] public SaveDepenseRequest? Initial { get; set; }
+    [Parameter] public IEnumerable<string> Categories { get; set; } = [];
+    /// <summary>Seuil de validation automatique de l'entreprise (0 = la direction valide tout).</summary>
+    [Parameter] public decimal Seuil { get; set; }
+    /// <summary>Budgets du mois (catégories avec plafond) : rappel sous la catégorie choisie.</summary>
+    [Parameter] public IEnumerable<BudgetCategorieDto> Budgets { get; set; } = [];
+
+    private BudgetCategorieDto? BudgetChoisi => string.IsNullOrWhiteSpace(_f.Categorie) ? null
+        : Budgets.FirstOrDefault(b => string.Equals(b.Categorie, _f.Categorie.Trim(), StringComparison.OrdinalIgnoreCase));
+    [Parameter] public EventCallback<DepenseDetailDto> OnEnregistre { get; set; }
+    [Parameter] public EventCallback OnFerme { get; set; }
+
+    private SaveDepenseRequest _f = new();
+    private bool _enCours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Devise.ChargerAsync();
+        if (Initial is { } i)
+            _f = new SaveDepenseRequest
+            {
+                Objet = i.Objet, Categorie = i.Categorie, Beneficiaire = i.Beneficiaire,
+                Description = i.Description, MontantEstime = i.MontantEstime, DateBesoin = i.DateBesoin
+            };
+    }
+
+    private Task Fermer() => OnFerme.InvokeAsync();
+
+    private async Task Enregistrer()
+    {
+        _enCours = true;
+        try
+        {
+            var r = Id is { } id ? await Api.ModifierAsync(id, _f) : await Api.CreerAsync(_f);
+            if (!r.Succes || r.Donnees is null) { Notif.Erreur(r.Message, "Dépense"); return; }
+            Notif.Succes(r.Donnees.Resume.Statut == StatutDepense.AValider
+                ? (Id is null ? Langue.T("Demande {0} envoyée à la direction.", r.Donnees.Resume.Numero) : Langue.T("Demande modifiée et renvoyée à la direction."))
+                : Langue.T("Demande {0} validée automatiquement : elle est à payer.", r.Donnees.Resume.Numero));
+            await OnEnregistre.InvokeAsync(r.Donnees);
+        }
+        finally { _enCours = false; }
+    }
+}

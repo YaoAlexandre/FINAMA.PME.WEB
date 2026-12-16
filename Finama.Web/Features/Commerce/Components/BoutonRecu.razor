@@ -14,25 +14,25 @@
 <div class="d-inline-flex flex-wrap align-items-center gap-1 no-print" @onclick:stopPropagation="true">
     @if (!_ouvert)
     {
-        <button type="button" class="btn btn-sm btn-outline-success" @onclick="OuvrirAsync" title="Réimprimer ou envoyer le reçu du ticket @NumeroTicket">
+        <button type="button" class="btn btn-sm btn-outline-success" @onclick="OuvrirAsync" title="@T["Réimprimer ou envoyer le reçu du ticket {0}", NumeroTicket]">
             <i class="bi bi-receipt me-1"></i>Reçu
         </button>
     }
     else if (_chargement)
     {
-        <span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Préparation du reçu…</span>
+        <span class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>@T["Préparation du reçu…"]</span>
     }
     else if (_pdf is null)
     {
-        <span class="small text-danger"><i class="bi bi-exclamation-circle me-1"></i>@_erreur</span>
-        <button type="button" class="btn btn-sm btn-link p-0" @onclick="OuvrirAsync">Réessayer</button>
+        <span class="small text-danger"><i class="bi bi-exclamation-circle me-1"></i>@Langue.T(_erreur)</span>
+        <button type="button" class="btn btn-sm btn-link p-0" @onclick="OuvrirAsync">@T["Réessayer"]</button>
     }
     else
     {
-        <button type="button" class="btn btn-sm btn-success" @onclick="ImprimerAsync"><i class="bi bi-printer me-1"></i>Imprimer</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="TelechargerAsync"><i class="bi bi-download me-1"></i>PDF</button>
-        <button type="button" class="btn btn-sm btn-outline-success" @onclick="EnvoyerAsync"><i class="bi bi-whatsapp me-1"></i>WhatsApp</button>
-        <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-1" @onclick="() => _ouvert = false" title="Fermer"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn btn-sm btn-success" @onclick="ImprimerAsync"><i class="bi bi-printer me-1"></i>@T["Imprimer"]</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="TelechargerAsync"><i class="bi bi-download me-1"></i>@T["PDF"]</button>
+        <button type="button" class="btn btn-sm btn-outline-success" @onclick="EnvoyerAsync"><i class="bi bi-whatsapp me-1"></i>@T["WhatsApp"]</button>
+        <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-1" @onclick="() => _ouvert = false" title="@T["Fermer"]"><i class="bi bi-x-lg"></i></button>
     }
 </div>
 
@@ -73,7 +73,7 @@
         }
         catch (Exception)
         {
-            _erreur = "Le reçu n'a pas pu être préparé.";
+            _erreur = Langue.T("Le reçu n'a pas pu être préparé.");
         }
         finally
         {
@@ -118,10 +118,10 @@
     {
         var texte = new System.Text.StringBuilder();
         if (!string.IsNullOrWhiteSpace(_entreprise)) texte.AppendLine(_entreprise);
-        texte.AppendLine($"Reçu du ticket {NumeroTicket}" + (DateVente != default ? $" du {DateVente.ToLocalTime():dd/MM/yyyy HH:mm}" : ""));
-        if (Total > 0) texte.AppendLine($"TOTAL : {Total:N0} {Devise.Symbole}");
-        if (!string.IsNullOrEmpty(lien)) texte.AppendLine().AppendLine($"Téléchargez votre reçu (PDF) : {lien}");
-        texte.Append("Merci de votre visite !");
+        texte.AppendLine(DateVente != default ? Langue.T("Reçu du ticket {0} du {1:dd/MM/yyyy HH:mm}", NumeroTicket, DateVente.ToLocalTime()) : Langue.T("Reçu du ticket {0}", NumeroTicket));
+        if (Total > 0) texte.AppendLine(Langue.T("TOTAL : {0:N0} {1}", Total, Devise.Symbole));
+        if (!string.IsNullOrEmpty(lien)) texte.AppendLine().AppendLine(Langue.T("Téléchargez votre reçu (PDF) : {0}", lien));
+        texte.Append(Langue.T("Merci de votre visite !"));
         return texte.ToString();
     }
 

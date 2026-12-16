@@ -4,13 +4,13 @@
 @inject ITenantAdminService TenantService
 @inject NotificationService Notif
 
-<PageTitle>Équipe Finama | Administration Finama</PageTitle>
+<PageTitle>@T["Équipe Finama | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-4 px-2 px-md-4" style="max-width: 1000px;">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold text-dark mb-1">Équipe Finama</h3>
-            <p class="text-muted small mb-0">Comptes de l'équipe : super-administrateurs et agents du support.</p>
+            <h3 class="fw-bold text-dark mb-1">@T["Équipe Finama"]</h3>
+            <p class="text-muted small mb-0">@T["Comptes de l'équipe : super-administrateurs et agents du support."]</p>
         </div>
         <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary btn-sm px-3" @onclick="Charger" disabled="@_chargement">
@@ -25,25 +25,25 @@
     <div class="row g-3 mb-4">
         <div class="col-md-6">
             <div class="rounded-4 p-3 h-100" style="background:#f3f0fb; border:1px solid #e4dcf5;">
-                <div class="fw-semibold mb-1" style="color:#5b4a8a;"><i class="bi bi-shield-lock me-1"></i>Super-administrateur</div>
-                <div class="small text-muted">Accès complet : abonnements payants, paiements, suspension et suppression, messages aux clients, équipe.</div>
+                <div class="fw-semibold mb-1" style="color:#5b4a8a;"><i class="bi bi-shield-lock me-1"></i>@T["Super-administrateur"]</div>
+                <div class="small text-muted">@T["Accès complet : abonnements payants, paiements, suspension et suppression, messages aux clients, équipe."]</div>
             </div>
         </div>
         <div class="col-md-6">
             <div class="rounded-4 p-3 h-100" style="background:#eef6fb; border:1px solid #d6e8f3;">
-                <div class="fw-semibold mb-1" style="color:#2f6a8a;"><i class="bi bi-headset me-1"></i>Support</div>
-                <div class="small text-muted">Aide les clients : mode support, prolongation d'essai, demandes d'accès, mots de passe, activité et journal. Ne voit pas les paiements et ne supprime rien.</div>
+                <div class="fw-semibold mb-1" style="color:#2f6a8a;"><i class="bi bi-headset me-1"></i>@T["Support"]</div>
+                <div class="small text-muted">@T["Aide les clients : mode support, prolongation d'essai, demandes d'accès, mots de passe, activité et journal. Ne voit pas les paiements et ne supprime rien."]</div>
             </div>
         </div>
     </div>
 
     @if (_chargement && _membres.Count == 0)
     {
-        <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Chargement…</div>
+        <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>@T["Chargement…"]</div>
     }
     else if (_membres.Count == 0)
     {
-        <div class="text-center text-muted py-5">Aucun membre.</div>
+        <div class="text-center text-muted py-5">@T["Aucun membre."]</div>
     }
     else
     {
@@ -59,17 +59,17 @@
                         <div class="min-w-0">
                             <div class="fw-semibold text-dark">
                                 @m.Prenom @m.Nom
-                                @if (m.EstMoi) { <span class="badge rounded-pill bg-light text-muted border ms-1">vous</span> }
+                                @if (m.EstMoi) { <span class="badge rounded-pill bg-light text-muted border ms-1">@T["vous"]</span> }
                             </div>
                             <div class="small text-muted text-truncate">@m.Email</div>
                             <div class="small mt-1">
                                 <span class="badge rounded-pill border me-1" style="@StyleRole(m.Role)">@RolesEquipe.Libelle(m.Role)</span>
                                 @if (!m.EstActif)
                                 {
-                                    <span class="badge rounded-pill border me-1" style="background:#fbeeee;color:#9a4a4a;border-color:#f1d6d6 !important;">Désactivé</span>
+                                    <span class="badge rounded-pill border me-1" style="background:#fbeeee;color:#9a4a4a;border-color:#f1d6d6 !important;">@T["Désactivé"]</span>
                                 }
                                 <span class="text-muted">
-                                    @(m.DerniereConnexion.HasValue ? $"Dernière connexion le {m.DerniereConnexion.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "Jamais connecté")
+                                    @(m.DerniereConnexion.HasValue ? Langue.T("Dernière connexion le {0:dd/MM/yyyy HH:mm}", m.DerniereConnexion.Value.ToLocalTime()) : Langue.T("Jamais connecté"))
                                 </span>
                             </div>
                         </div>
@@ -78,12 +78,12 @@
                     {
                         <div class="btn-group btn-group-sm align-self-start align-self-md-center">
                             <button class="btn btn-outline-secondary" title="@TitreRole(m)" @onclick="() => DemanderChangementRole(m)" disabled="@_occupe">
-                                <i class="bi bi-arrow-left-right me-1"></i>@(m.Role == "SuperAdmin" ? "Passer en support" : "Passer super-admin")
+                                <i class="bi bi-arrow-left-right me-1"></i>@(m.Role == "SuperAdmin" ? Langue.T("Passer en support") : Langue.T("Passer super-admin"))
                             </button>
-                            <button class="btn btn-outline-secondary" title="Envoyer un nouveau mot de passe temporaire" @onclick="() => DemanderReinitialisation(m)" disabled="@_occupe">
+                            <button class="btn btn-outline-secondary" title="@T["Envoyer un nouveau mot de passe temporaire"]" @onclick="() => DemanderReinitialisation(m)" disabled="@_occupe">
                                 <i class="bi bi-key"></i>
                             </button>
-                            <button class="btn @(m.EstActif ? "btn-outline-danger" : "btn-outline-success")" title="@(m.EstActif ? "Désactiver" : "Réactiver")"
+                            <button class="btn @(m.EstActif ? "btn-outline-danger" : "btn-outline-success")" title="@(m.EstActif ? Langue.T("Désactiver") : Langue.T("Réactiver"))"
                                     @onclick="() => DemanderBascule(m)" disabled="@_occupe">
                                 <i class="bi @(m.EstActif ? "bi-pause-circle" : "bi-play-circle")"></i>
                             </button>
@@ -101,24 +101,24 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
                 <div class="modal-header border-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Ajouter un membre</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => _ajout = null" disabled="@_occupe"></button>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>@T["Ajouter un membre"]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => _ajout = null" disabled="@_occupe"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-2">
                         <div class="col-6">
-                            <label class="form-label small fw-medium">Prénom</label>
+                            <label class="form-label small fw-medium">@T["Prénom"]</label>
                             <input class="form-control" @bind="_ajout.Prenom" maxlength="100" />
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-medium">Nom</label>
+                            <label class="form-label small fw-medium">@T["Nom"]</label>
                             <input class="form-control" @bind="_ajout.Nom" maxlength="100" />
                         </div>
                     </div>
-                    <label class="form-label small fw-medium">E-mail</label>
+                    <label class="form-label small fw-medium">@T["E-mail"]</label>
                     <input type="email" class="form-control mb-3" @bind="_ajout.Email" @bind:event="oninput" maxlength="200" />
 
-                    <label class="form-label small fw-medium">Rôle</label>
+                    <label class="form-label small fw-medium">@T["Rôle"]</label>
                     <div class="d-flex flex-column gap-2 mb-2">
                         @foreach (var (valeur, titre, aide) in ChoixRoles)
                         {
@@ -128,16 +128,16 @@
                                  @onclick="() => _ajout.Role = valeur">
                                 <i class="bi @(choisi ? "bi-check-circle-fill text-primary" : "bi-circle text-muted") mt-1"></i>
                                 <div>
-                                    <div class="fw-semibold small">@titre</div>
-                                    <div class="small text-muted">@aide</div>
+                                    <div class="fw-semibold small">@T[titre]</div>
+                                    <div class="small text-muted">@T[aide]</div>
                                 </div>
                             </div>
                         }
                     </div>
-                    <div class="form-text">Un mot de passe temporaire est envoyé par e-mail ; il devra être changé à la première connexion.</div>
+                    <div class="form-text">@T["Un mot de passe temporaire est envoyé par e-mail ; il devra être changé à la première connexion."]</div>
                 </div>
                 <div class="modal-footer border-0">
-                    <button class="btn btn-light" @onclick="() => _ajout = null" disabled="@_occupe">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => _ajout = null" disabled="@_occupe">@T["Annuler"]</button>
                     <button class="btn btn-primary" @onclick="Ajouter" disabled="@(_occupe || !AjoutValide)">
                         @if (_occupe) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Créer le compte
@@ -172,7 +172,7 @@
     {
         _chargement = true;
         try { _membres = await TenantService.ObtenirEquipeAsync(); }
-        catch (Exception ex) { Notif.Erreur($"Erreur de chargement : {ex.Message}"); }
+        catch (Exception ex) { Notif.Erreur(Langue.T("Erreur de chargement : {0}", ex.Message)); }
         finally { _chargement = false; }
     }
 
@@ -197,23 +197,23 @@
     {
         var versSuperAdmin = m.Role != "SuperAdmin";
         var message = versSuperAdmin
-            ? $"{m.Prenom} aura un accès complet : paiements, suppression, équipe."
-            : $"{m.Prenom} ne verra plus les paiements et ne pourra plus supprimer ni gérer l'équipe.";
+            ? Langue.T("{0} aura un accès complet : paiements, suppression, équipe.", m.Prenom)
+            : Langue.T("{0} ne verra plus les paiements et ne pourra plus supprimer ni gérer l'équipe.", m.Prenom);
         return _confirm.ExecuterAsync(message + " Le changement s'applique à sa prochaine connexion.",
-            versSuperAdmin ? "Passer en super-administrateur ?" : "Passer en support ?", "Confirmer", ConfirmationType.Question,
+            versSuperAdmin ? Langue.T("Passer en super-administrateur ?") : Langue.T("Passer en support ?"), "Confirmer", ConfirmationType.Question,
             () => Executer(() => TenantService.ChangerRoleMembreAsync(m.Id, versSuperAdmin ? RolesEquipe.SuperAdmin : RolesEquipe.Support)));
     }
 
     private Task DemanderReinitialisation(MembreEquipeDto m)
-        => _confirm.ExecuterAsync($"Un nouveau mot de passe temporaire sera envoyé à {m.Email}. L'ancien ne fonctionnera plus.",
+        => _confirm.ExecuterAsync(Langue.T("Un nouveau mot de passe temporaire sera envoyé à {0}. L'ancien ne fonctionnera plus.", m.Email),
             "Réinitialiser le mot de passe ?", "Réinitialiser", ConfirmationType.Question,
             () => Executer(() => TenantService.ReinitialiserMembreAsync(m.Id)));
 
     private Task DemanderBascule(MembreEquipeDto m)
         => m.EstActif
-            ? _confirm.ExecuterAsync($"{m.Prenom} ne pourra plus se connecter.", "Désactiver ce compte ?", "Désactiver", ConfirmationType.Danger,
+            ? _confirm.ExecuterAsync(Langue.T("{0} ne pourra plus se connecter.", m.Prenom), "Désactiver ce compte ?", "Désactiver", ConfirmationType.Danger,
                 () => Executer(() => TenantService.ChangerStatutMembreAsync(m.Id, false)))
-            : _confirm.ExecuterAsync($"{m.Prenom} pourra de nouveau se connecter.", "Réactiver ce compte ?", "Réactiver", ConfirmationType.Question,
+            : _confirm.ExecuterAsync(Langue.T("{0} pourra de nouveau se connecter.", m.Prenom), "Réactiver ce compte ?", "Réactiver", ConfirmationType.Question,
                 () => Executer(() => TenantService.ChangerStatutMembreAsync(m.Id, true)));
 
     private async Task Executer(Func<Task<ResultatApi>> action)
@@ -230,7 +230,7 @@
     }
 
     private static string TitreRole(MembreEquipeDto m)
-        => m.Role == "SuperAdmin" ? "Limiter aux droits du support" : "Donner l'accès complet";
+        => m.Role == "SuperAdmin" ? Langue.T("Limiter aux droits du support") : Langue.T("Donner l'accès complet");
 
     private static string StyleRole(string role) => role == "SuperAdmin"
         ? "background:#f3f0fb;color:#5b4a8a;border-color:#e4dcf5 !important;"

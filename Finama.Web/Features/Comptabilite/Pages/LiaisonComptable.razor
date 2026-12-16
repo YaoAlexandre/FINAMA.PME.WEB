@@ -3,11 +3,11 @@
 @inject ApiClient Api
 @inject NotificationService Notif
 
-<PageTitle>Liaison comptable — Finama</PageTitle>
+<PageTitle>@T["Liaison comptable — Finama"]</PageTitle>
 
 <div style="max-width: 900px;">
-    <h3 class="fw-bold mb-1"><i class="bi bi-link-45deg text-primary me-2"></i>Liaison comptable automatique</h3>
-    <p class="text-muted small mb-4">Quand elle est active, les factures, leurs règlements et les clôtures de caisse passent leur écriture comptable tout seuls.</p>
+    <h3 class="fw-bold mb-1"><i class="bi bi-link-45deg text-primary me-2"></i>@T["Liaison comptable automatique"]</h3>
+    <p class="text-muted small mb-4">@T["Quand elle est active, les factures, leurs règlements et les clôtures de caisse passent leur écriture comptable tout seuls."]</p>
 
     @if (_p is null)
     {
@@ -20,7 +20,7 @@
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <div class="form-check form-switch fs-5 m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="actif" @bind="_p.LiaisonActive" />
-                        <label class="form-check-label fw-bold" for="actif">@(_p.LiaisonActive ? "Liaison active" : "Liaison désactivée")</label>
+                        <label class="form-check-label fw-bold" for="actif">@(_p.LiaisonActive ? Langue.T("Liaison active") : Langue.T("Liaison désactivée"))</label>
                     </div>
                     @if (_p.ActiveDepuis is { } d && _p.LiaisonActive)
                     {
@@ -30,34 +30,34 @@
                 <div class="form-check mt-3">
                     <input class="form-check-input" type="checkbox" id="valider" @bind="_p.ValiderAutomatiquement" />
                     <label class="form-check-label" for="valider">Valider directement les écritures automatiques
-                        <span class="text-muted small d-block">Décoché : elles arrivent en brouillon, le comptable les vérifie puis les valide.</span></label>
+                        <span class="text-muted small d-block">@T["Décoché : elles arrivent en brouillon, le comptable les vérifie puis les valide."]</span></label>
                 </div>
 
                 <div class="alert alert-light border small mt-3 mb-0">
-                    <div class="fw-bold mb-1">Écritures passées automatiquement</div>
-                    <div>Facture de vente → <b>VT</b> : client au débit (TTC) / ventes (HT) et TVA collectée au crédit.</div>
-                    <div>Facture d'achat → <b>AC</b> : achats (HT) et TVA déductible au débit / fournisseur au crédit.</div>
-                    <div>Règlement → <b>BQ</b> ou <b>CA</b> : trésorerie / client, ou fournisseur / trésorerie.</div>
-                    <div>Clôture de caisse → <b>CA</b> : espèces, carte, Mobile Money, crédit, points / ventes (HT) et TVA.</div>
-                    <div class="text-muted mt-1">Une pièce n'est jamais comptabilisée deux fois. Les avoirs sont passés en sens inverse.</div>
+                    <div class="fw-bold mb-1">@T["Écritures passées automatiquement"]</div>
+                    <div>@T["Facture de vente →"] <b>VT</b> @T[": client au débit (TTC) / ventes (HT) et TVA collectée au crédit."]</div>
+                    <div>@T["Facture d'achat →"] <b>AC</b> @T[": achats (HT) et TVA déductible au débit / fournisseur au crédit."]</div>
+                    <div>@T["Règlement →"] <b>BQ</b> ou <b>CA</b> @T[": trésorerie / client, ou fournisseur / trésorerie."]</div>
+                    <div>@T["Clôture de caisse →"] <b>CA</b> @T[": espèces, carte, Mobile Money, crédit, points / ventes (HT) et TVA."]</div>
+                    <div class="text-muted mt-1">@T["Une pièce n'est jamais comptabilisée deux fois. Les avoirs sont passés en sens inverse."]</div>
                 </div>
             </div>
         </div>
 
         <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-body p-4">
-                <h6 class="fw-bold mb-1">Comptes utilisés</h6>
-                <p class="small text-muted">Numéro du plan comptable. S'il n'existe pas exactement, le premier compte qui commence par ce numéro est pris. Chaque compte est vérifié à l'enregistrement.</p>
+                <h6 class="fw-bold mb-1">@T["Comptes utilisés"]</h6>
+                <p class="small text-muted">@T["Numéro du plan comptable. S'il n'existe pas exactement, le premier compte qui commence par ce numéro est pris. Chaque compte est vérifié à l'enregistrement."]</p>
                 <div class="row g-3">
                     @foreach (var c in Champs)
                     {
                         var verif = _comptes.GetValueOrDefault(c.Cle) ?? "";
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold mb-1">@c.Libelle</label>
+                            <label class="form-label small fw-bold mb-1">@T[c.Libelle]</label>
                             <input class="form-control font-monospace" inputmode="numeric" maxlength="20" value="@c.Lire(_p)"
                                    @onchange="e => c.Ecrire(_p, e.Value?.ToString() ?? string.Empty)" />
                             <div class="small @(verif == "introuvable" ? "text-danger" : "text-muted")">
-                                @(verif == "introuvable" ? "Introuvable dans le plan comptable" : verif)
+                                @(verif == "introuvable" ? Langue.T("Introuvable dans le plan comptable") : verif)
                             </div>
                         </div>
                     }
@@ -73,23 +73,23 @@
 
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body p-4">
-                <h6 class="fw-bold mb-1">Pièces pas encore comptabilisées</h6>
-                <p class="small text-muted mb-3">Créées avant l'activation, ou dont l'écriture a échoué (compte manquant, exercice fermé…).</p>
+                <h6 class="fw-bold mb-1">@T["Pièces pas encore comptabilisées"]</h6>
+                <p class="small text-muted mb-3">@T["Créées avant l'activation, ou dont l'écriture a échoué (compte manquant, exercice fermé…)."]</p>
                 <div class="d-flex gap-4 flex-wrap mb-3">
-                    <div><div class="fs-3 fw-bold">@_attente.Factures</div><div class="small text-muted">factures</div></div>
-                    <div><div class="fs-3 fw-bold">@_attente.Reglements</div><div class="small text-muted">règlements</div></div>
-                    <div><div class="fs-3 fw-bold">@_attente.Caisses</div><div class="small text-muted">clôtures de caisse</div></div>
+                    <div><div class="fs-3 fw-bold">@_attente.Factures</div><div class="small text-muted">@Langue.TMin("Factures")</div></div>
+                    <div><div class="fs-3 fw-bold">@_attente.Reglements</div><div class="small text-muted">@Langue.TMin("Règlements")</div></div>
+                    <div><div class="fs-3 fw-bold">@_attente.Caisses</div><div class="small text-muted">@T["clôtures de caisse"]</div></div>
                 </div>
                 <div class="d-flex align-items-end gap-2 flex-wrap">
                     <div>
-                        <label class="form-label small fw-bold mb-1">À partir du (facultatif)</label>
+                        <label class="form-label small fw-bold mb-1">@T["À partir du (facultatif)"]</label>
                         <input type="date" class="form-control" @bind="_depuis" />
                     </div>
                     <button class="btn btn-outline-primary fw-bold" @onclick="Rattraper" disabled="@(_enCours || !_p.LiaisonActive || _attente.Total == 0)">
                         <i class="bi bi-arrow-repeat me-1"></i>Comptabiliser ces pièces
                     </button>
                 </div>
-                <div class="small text-warning mt-2"><i class="bi bi-exclamation-triangle me-1"></i>Si ces pièces ont déjà été saisies à la main en comptabilité, elles seraient comptées deux fois : utilisez la date pour ne prendre que les plus récentes.</div>
+                <div class="small text-warning mt-2"><i class="bi bi-exclamation-triangle me-1"></i>@T["Si ces pièces ont déjà été saisies à la main en comptabilité, elles seraient comptées deux fois : utilisez la date pour ne prendre que les plus récentes."]</div>
                 @if (_erreurs.Any())
                 {
                     <ul class="small text-danger mt-3 mb-0">@foreach (var e in _erreurs) { <li>@e</li> }</ul>
@@ -159,7 +159,7 @@
         _enCours = true;
         try
         {
-            var r = await Api.PutAsync("api/compta/liaison", _p, succes: "Enregistré.");
+            var r = await Api.PutAsync("api/compta/liaison", _p, succes: Langue.T("Enregistré."));
             if (r.Succes) Notif.Succes(r.Message, "Liaison comptable");
             else Notif.Erreur(r.Message, "Liaison comptable");
             await Charger();

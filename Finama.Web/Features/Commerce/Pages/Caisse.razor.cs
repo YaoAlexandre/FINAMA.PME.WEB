@@ -166,8 +166,8 @@ public partial class Caisse
         return new[]
             {
                 c.Adresse,
-                string.IsNullOrWhiteSpace(c.Telephone) ? null : $"Tél : {c.Telephone}",
-                string.IsNullOrWhiteSpace(c.Nif) ? null : $"NIF : {c.Nif}"
+                string.IsNullOrWhiteSpace(c.Telephone) ? null : Langue.T("Tél : {0}", c.Telephone),
+                string.IsNullOrWhiteSpace(c.Nif) ? null : Langue.T("NIF : {0}", c.Nif)
             }
             .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList();
     }
@@ -192,14 +192,14 @@ public partial class Caisse
 
         if (_session != null)
         {
-            _caisseLibelle = _caisses.FirstOrDefault(c => c.Id == _session.CaisseId)?.Libelle ?? "Caisse";
+            _caisseLibelle = _caisses.FirstOrDefault(c => c.Id == _session.CaisseId)?.Libelle ?? Langue.T("Caisse");
             await ChargerArticles();
             if (CommandeAOuvrir is { } commandeId) await OuvrirCommandeAsync(commandeId);
         }
         else
         {
             _caisseChoisieId = _caisses.FirstOrDefault(c => !c.SessionOuverte)?.Id ?? Guid.Empty;
-            if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Caisse");
+            if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Caisse");
         }
     }
 
@@ -209,7 +209,7 @@ public partial class Caisse
         try
         {
             var session = await CaisseApi.OuvrirSessionAsync(new OuvrirSessionPosRequest { CaisseId = _caisseChoisieId, FondDeCaisse = _fondDeCaisse });
-            if (session == null) { Notif.Erreur(ErreurCommerce.Derniere ?? "Une erreur est survenue.", "Ouverture impossible"); return; }
+            if (session == null) { Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Une erreur est survenue."), "Ouverture impossible"); return; }
             await ChargerSessionAsync();
         }
         finally { _enCoursAction = false; }
@@ -226,7 +226,7 @@ public partial class Caisse
         }
         else
         {
-            _articles = articles.Where(a => a.EstActif).ToList();
+            _articles = articles.Where(a => a.EstActif && !a.HorsCaisse).ToList();   // matières premières, emballages : pas en caisse
             await EnregistrerContexteLocalAsync();
         }
         FiltrerArticles();
@@ -248,7 +248,7 @@ public partial class Caisse
             }
             else
             {
-                Notif.Avertir(_articlesFiltres.Count == 0 ? $"Aucun article : {code}" : "Plusieurs articles correspondent.", "Précisez l'article");
+                Notif.Avertir(_articlesFiltres.Count == 0 ? Langue.T("Aucun article : {0}", code) : Langue.T("Plusieurs articles correspondent."), "Précisez l'article");
             }
         }
         else
@@ -269,7 +269,7 @@ public partial class Caisse
         var article = TrouverParCode(code);
         if (article is null)
         {
-            Notif.Avertir($"Aucun article pour le code {code}.", "Code inconnu");
+            Notif.Avertir(Langue.T("Aucun article pour le code {0}.", code), "Code inconnu");
             return;
         }
         AjouterAuPanier(article);
@@ -292,7 +292,7 @@ public partial class Caisse
 
     private List<CategorieCaisse> CategoriesCaisse => _articles
         .GroupBy(a => a.CategorieId ?? Guid.Empty)
-        .Select(g => new CategorieCaisse(g.Key, g.Key == Guid.Empty ? "Sans catégorie" : g.First().CategorieNom ?? "Catégorie", g.Count()))
+        .Select(g => new CategorieCaisse(g.Key, g.Key == Guid.Empty ? Langue.T("Sans catégorie") : g.First().CategorieNom ?? Langue.T("Catégorie"), g.Count()))
         .OrderBy(c => c.Cle == Guid.Empty).ThenBy(c => c.Nom)
         .ToList();
 
@@ -313,8 +313,10 @@ public partial class Caisse
     private async Task GererRaccourcis(KeyboardEventArgs e)
     {
         if (e.Key == "F8" && _session != null && !_afficherPaiement) { await OuvrirTickets(); return; }
-        if (e.Key == "F2" && _panier.Any() && !_afficherPaiement) OuvrirPaiement();
+        if (e.Key == "F2" && _panier.Any() && !_afficherPaiement && !_modeCommande) OuvrirPaiement();
         else if (e.Key == "F4" && _dernierRecu != null && !_afficherPaiement) await ImprimerDernierTicket();
+        // Plus de dernier ticket à l'écran (nouvelle vente, page rechargée) : F4 ouvre la liste pour en choisir un
+        else if (e.Key == "F4" && _session != null && !_afficherPaiement) await OuvrirTickets();
         else if (e.Key == "Escape")
         {
             if (_annulation != null) _annulation = null;

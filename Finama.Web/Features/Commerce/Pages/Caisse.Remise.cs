@@ -88,15 +88,15 @@ public partial class Caisse
         var saisie = Math.Round(_remiseSaisie ?? 0, _remiseEnMontant ? 0 : 2);
         if (saisie < 0 || (_remiseEnMontant && saisie > BrutRemise))
         {
-            Notif.Avertir($"La remise doit être comprise entre 0 et {BrutRemise:N0} {Devise.Court}.", "Remise");
+            Notif.Avertir(Langue.T("La remise doit être comprise entre 0 et {0:N0} {1}.", BrutRemise, Devise.Court), "Remise");
             return;
         }
         var pct = RemiseSaisieEnPourcent;
         if (pct > _remiseMax)
         {
             Notif.Avertir(_remiseEnMontant
-                ? $"{saisie:N0} {Devise.Court} représente {pct:0.##} % : le maximum autorisé est {_remiseMax:0.##} % ({Math.Floor(BrutRemise * _remiseMax / 100m):N0} {Devise.Court})."
-                : $"La remise doit être comprise entre 0 et {_remiseMax:0.##} %.", "Remise");
+                ? Langue.T("{0:N0} {1} représente {2:0.##} % : le maximum autorisé est {3:0.##} % ({4:N0} {1}).", saisie, Devise.Court, pct, _remiseMax, Math.Floor(BrutRemise * _remiseMax / 100m))
+                : Langue.T("La remise doit être comprise entre 0 et {0:0.##} %.", _remiseMax), "Remise");
             return;
         }
 
@@ -104,12 +104,12 @@ public partial class Caisse
         {
             if (_horsLigne)
             {
-                Notif.Avertir($"Hors connexion, la remise est limitée à {_seuilRemise:0.##} % (validation du gérant impossible).", "Hors connexion");
+                Notif.Avertir(Langue.T("Hors connexion, la remise est limitée à {0:0.##} % (validation du gérant impossible).", _seuilRemise), "Hors connexion");
                 return;
             }
             if (string.IsNullOrWhiteSpace(_remiseEmail) || string.IsNullOrWhiteSpace(_remiseMotDePasse))
             {
-                Notif.Avertir("Au-delà de " + _seuilRemise.ToString("0.##") + " %, le gérant doit valider : saisissez son e-mail et son mot de passe.", "Remise");
+                Notif.Avertir(Langue.T("Au-delà de {0:0.##} %, le gérant doit valider : saisissez son e-mail et son mot de passe.", _seuilRemise), "Remise");
                 return;
             }
 
@@ -166,7 +166,12 @@ public partial class Caisse
         _afficherRemise = false;
         _remiseMotDePasse = null;
         if (saisie > 0)
-            Notif.Succes($"Remise de {(_remiseEnMontant ? $"{saisie:N0} {Devise.Court}" : $"{saisie:0.##} %")} appliquée{(_remiseLigne is null ? " sur le ticket" : $" sur « {_remiseLigne.Designation} »")}.", "Remise");
+        {
+            var valeur = _remiseEnMontant ? $"{saisie:N0} {Devise.Court}" : $"{saisie:0.##} %";
+            Notif.Succes(_remiseLigne is null
+                ? Langue.T("Remise de {0} appliquée sur le ticket.", valeur)
+                : Langue.T("Remise de {0} appliquée sur « {1} ».", valeur, _remiseLigne.Designation), "Remise");
+        }
     }
 
     private void RetirerRemises()
