@@ -21,8 +21,8 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-transparent border-0 pt-3 pb-0 px-3">
-            <div class="row g-2 align-items-center">
-                <div class="col-6 col-md-3 col-lg-2">
+            <div class="row g-2 align-items-center w-100">
+                <div class="col-6 col-md-auto">
                     <select class="form-select form-select-sm" value="@(_filtre.Journal ?? "")" @onchange="ChangerJournal" aria-label="@T["Filtrer par journal"]">
                         <option value="">@T["Tous les journaux"]</option>
                         <option value="OD">@T["OD - Divers"]</option>
@@ -31,7 +31,7 @@
                         <option value="VT">@T["VT - Ventes"]</option>
                     </select>
                 </div>
-                <div class="col-6 col-md-3 col-lg-2">
+                <div class="col-6 col-md-auto">
                     <select class="form-select form-select-sm" value="@(_filtre.Statut ?? "")" @onchange="ChangerStatut" aria-label="@T["Filtrer par statut"]">
                         <option value="">@T["Tous les statuts"]</option>
                         <option value="Brouillon">@T["Brouillons"]</option>
