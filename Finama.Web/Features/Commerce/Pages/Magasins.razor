@@ -9,8 +9,8 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-shop text-success me-2"></i>Réseau des Magasins & Entrepôts</h3>
-        <p class="text-muted small mb-0">Pilotage multi-sites, affectation des stocks et gestion des points de vente</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-shop text-success me-2"></i>@T["Réseau des Magasins & Entrepôts"]</h3>
+        <p class="text-muted small mb-0">@T["Pilotage multi-sites, affectation des stocks et gestion des points de vente"]</p>
     </div>
     <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="ChargerMagasins">
@@ -18,7 +18,7 @@
         </button>
         <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirModalNouveau">
             <i class="bi bi-plus-circle fs-6"></i>
-            <span>Nouveau Magasin / Dépôt</span>
+            <span>@T["Nouveau Magasin / Dépôt"]</span>
         </button>
     </div>
 </div>
@@ -27,19 +27,19 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-            <div class="text-muted small fw-bold uppercase font-monospace">Total Structures</div>
+            <div class="text-muted small fw-bold uppercase font-monospace">@T["Total Structures"]</div>
             <div class="fs-3 fw-bold text-dark font-monospace">@_magasins.Count</div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-            <div class="text-muted small fw-bold uppercase font-monospace">Points de Vente Actifs</div>
+            <div class="text-muted small fw-bold uppercase font-monospace">@T["Points de Vente Actifs"]</div>
             <div class="fs-3 fw-bold text-success font-monospace">@_magasins.Count(m => m.Type == TypeMagasin.PointDeVente && m.EstActif)</div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-            <div class="text-muted small fw-bold uppercase font-monospace">Entrepôts Logistiques</div>
+            <div class="text-muted small fw-bold uppercase font-monospace">@T["Entrepôts Logistiques"]</div>
             <div class="fs-3 fw-bold text-primary font-monospace">@_magasins.Count(m => m.Type == TypeMagasin.Entrepot)</div>
         </div>
     </div>
@@ -52,12 +52,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light font-monospace small text-uppercase">
                     <tr>
-                        <th class="ps-4">Code / ID</th>
-                        <th>Désignation & Type</th>
-                        <th>Coordonnées (Adresse / Tél)</th>
-                        <th>Responsable</th>
-                        <th class="text-center">Rôle Principal</th>
-                        <th class="text-end pe-4">Actions de Gestion</th>
+                        <th class="ps-4">@T["Code / ID"]</th>
+                        <th>@T["Désignation & Type"]</th>
+                        <th>@T["Coordonnées (Adresse / Tél)"]</th>
+                        <th>@T["Responsable"]</th>
+                        <th class="text-center">@T["Rôle Principal"]</th>
+                        <th class="text-end pe-4">@T["Actions de Gestion"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -66,7 +66,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-5">
                                 <div class="spinner-border text-success mb-2" role="status"></div>
-                                <div class="text-muted small">Chargement du réseau commercial...</div>
+                                <div class="text-muted small">@T["Chargement du réseau commercial..."]</div>
                             </td>
                         </tr>
                     }
@@ -91,20 +91,20 @@
                                 <td>
                                     <div class="fw-bold text-dark fs-6">@m.Nom</div>
                                     <span class="badge @(m.Type == TypeMagasin.PointDeVente ? "bg-success bg-opacity-10 text-success" : "bg-primary bg-opacity-10 text-primary") font-monospace small">
-                                        @(m.Type == TypeMagasin.PointDeVente ? "Point de Vente (POS)" : "Entrepôt / Dépôt")
+                                        @(m.Type == TypeMagasin.PointDeVente ? Langue.T("Point de Vente (POS)") : Langue.T("Entrepôt / Dépôt"))
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="small text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>@(string.IsNullOrEmpty(m.Adresse) ? "Non renseignée" : m.Adresse)</div>
+                                    <div class="small text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>@(string.IsNullOrEmpty(m.Adresse) ? Langue.T("Non renseignée") : m.Adresse)</div>
                                     <div class="small text-muted font-monospace"><i class="bi bi-telephone me-1"></i>@(string.IsNullOrEmpty(m.Telephone) ? "N/A" : m.Telephone)</div>
                                 </td>
                                 <td>
-                                    <span class="small text-dark fw-semibold"><i class="bi bi-person me-1 text-muted"></i>@(string.IsNullOrEmpty(m.Responsable) ? "Non assigné" : m.Responsable)</span>
+                                    <span class="small text-dark fw-semibold"><i class="bi bi-person me-1 text-muted"></i>@(string.IsNullOrEmpty(m.Responsable) ? Langue.T("Non assigné") : m.Responsable)</span>
                                 </td>
                                 <td class="text-center">
                                     @if (m.EstPrincipal)
                                     {
-                                        <span class="badge bg-success font-monospace px-3 py-2">Magasin Principal</span>
+                                        <span class="badge bg-success font-monospace px-3 py-2">@T["Magasin Principal"]</span>
                                     }
                                     else
                                     {
@@ -116,9 +116,9 @@
                                 <td class="text-end pe-4">
                                     <button class="btn btn-sm @(estActifSession ? "btn-success" : "btn-outline-success") shadow-sm"
                                             @onclick="() => SelectionnerMagasinActif(m)"
-                                            title="Basculer le contexte de travail sur ce magasin">
+                                            title="@T["Basculer le contexte de travail sur ce magasin"]">
                                         <i class="bi @(estActifSession ? "bi-check-circle-fill" : "bi-box-arrow-in-right") me-1"></i>
-                                        @(estActifSession ? "Actif en session" : "Sélectionner")
+                                        @(estActifSession ? Langue.T("Actif en session") : Langue.T("Sélectionner"))
                                     </button>
                                 </td>
                             </tr>
@@ -137,39 +137,39 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-shop me-2"></i>Configuration d'un nouveau point de stockage / vente</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shop me-2"></i>@T["Configuration d'un nouveau point de stockage / vente"]</h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerModal"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Code Unique *</label>
-                            <input type="text" class="form-control font-monospace" @bind="_nouveauRequest.Code" placeholder="Ex: MAG-02" />
+                            <label class="form-label fw-bold small">@T["Code Unique *"]</label>
+                            <input type="text" class="form-control font-monospace" @bind="_nouveauRequest.Code" placeholder="@T["Ex: MAG-02"]" />
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label fw-bold small">Nom Commercial *</label>
-                            <input type="text" class="form-control" @bind="_nouveauRequest.Nom" placeholder="Ex: Boutique Agoè Minamadou" />
+                            <label class="form-label fw-bold small">@T["Nom Commercial *"]</label>
+                            <input type="text" class="form-control" @bind="_nouveauRequest.Nom" placeholder="@T["Ex: Boutique Agoè Minamadou"]" />
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small">Type de Structure</label>
+                            <label class="form-label fw-bold small">@T["Type de Structure"]</label>
                             <select class="form-select" @bind="_nouveauRequest.Type">
-                                <option value="@TypeMagasin.PointDeVente">Point de Vente (Caisse / POS)</option>
-                                <option value="@TypeMagasin.Entrepot">Entrepôt / Réserve Centrale</option>
-                                <option value="@TypeMagasin.Transit">Zone de Transit</option>
+                                <option value="@TypeMagasin.PointDeVente">@T["Point de Vente (Caisse / POS)"]</option>
+                                <option value="@TypeMagasin.Entrepot">@T["Entrepôt / Réserve Centrale"]</option>
+                                <option value="@TypeMagasin.Transit">@T["Zone de Transit"]</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small">Responsable / Gérant</label>
-                            <input type="text" class="form-control" @bind="_nouveauRequest.Responsable" placeholder="Nom du responsable..." />
+                            <label class="form-label fw-bold small">@T["Responsable / Gérant"]</label>
+                            <input type="text" class="form-control" @bind="_nouveauRequest.Responsable" placeholder="@T["Nom du responsable..."]" />
                         </div>
 
                         <div class="col-md-8">
-                            <label class="form-label fw-bold small">Adresse Géographique</label>
-                            <input type="text" class="form-control" @bind="_nouveauRequest.Adresse" placeholder="Quartier, Rue, Ville..." />
+                            <label class="form-label fw-bold small">@T["Adresse Géographique"]</label>
+                            <input type="text" class="form-control" @bind="_nouveauRequest.Adresse" placeholder="@T["Quartier, Rue, Ville..."]" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Téléphone</label>
+                            <label class="form-label fw-bold small">@T["Téléphone"]</label>
                             <input type="text" class="form-control font-monospace" @bind="_nouveauRequest.Telephone" placeholder="+228..." />
                         </div>
 
@@ -184,7 +184,7 @@
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light px-4" @onclick="FermerModal">Annuler</button>
+                    <button type="button" class="btn btn-light px-4" @onclick="FermerModal">@T["Annuler"]</button>
                     <button type="button" class="btn btn-success px-4 fw-bold" @onclick="EnregistrerMagasin" disabled="@_enCours">
                         @if (_enCours)
                         {
@@ -243,7 +243,7 @@
         _magasinActifId = m.Id;
         await Stockage.EcrireAsync(ClesStockage.MagasinId, m.Id.ToString());
         await Stockage.EcrireAsync(ClesStockage.MagasinNom, m.Nom);
-        Notif.Information($"Magasin actif : {m.Nom}", "Contexte Modifié");
+        Notif.Information(Langue.T("Magasin actif : {0}", m.Nom), "Contexte Modifié");
         StateHasChanged();
     }
 
@@ -251,7 +251,7 @@
     {
         _nouveauRequest = new CreerMagasinRequest
         {
-            Code = $"MAG-{Random.Shared.Next(100, 999)}",
+            Code = Langue.T("MAG-{0}", Random.Shared.Next(100, 999)),
             Nom = "",
             Type = TypeMagasin.PointDeVente,
             Adresse = "",
@@ -284,7 +284,7 @@
             }
             else
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Impossible d'enregistrer le magasin.", "Magasin non enregistré");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Impossible d'enregistrer le magasin."), "Magasin non enregistré");
             }
         }
         catch (Exception)
@@ -305,7 +305,7 @@
 
         if (!await MagasinsApi.DefinirMagasinPrincipalAsync(m.Id))
         {
-            Notif.Erreur(ErreurCommerce.Derniere ?? "Le magasin principal n'a pas été modifié.", "Changement refusé");
+            Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Le magasin principal n'a pas été modifié."), "Changement refusé");
             return;
         }
 

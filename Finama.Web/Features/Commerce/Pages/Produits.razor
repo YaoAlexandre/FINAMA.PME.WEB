@@ -11,20 +11,20 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-box-seam text-success me-2"></i>Articles & Services</h3>
-        <p class="text-muted small mb-0">Votre catalogue : produits, articles au poids, services@(_parametres.UtiliseLivres ? ", livres" : "")</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-box-seam text-success me-2"></i>@T["Articles & Services"]</h3>
+        <p class="text-muted small mb-0">@(_parametres.UtiliseLivres ? T["Votre catalogue : produits, articles au poids, services, livres"] : T["Votre catalogue : produits, articles au poids, services"])</p>
     </div>
     <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirModalNouveauProduit">
         <i class="bi bi-plus-circle fs-6"></i>
-        <span>Nouvel article</span>
+        <span>@T["Nouvel article"]</span>
     </button>
 </div>
 
 @if (string.IsNullOrWhiteSpace(_parametres.Activite))
 {
     <div class="alert alert-info d-flex justify-content-between align-items-center shadow-sm">
-        <div><i class="bi bi-magic me-2"></i><strong>Configurez votre activité</strong> en 1 minute : catégories types, champs adaptés à votre métier, options de stock.</div>
-        <button class="btn btn-sm btn-info text-white fw-bold" @onclick='() => Nav.NavigateTo("/commerce/parametres")'>Configurer</button>
+        <div><i class="bi bi-magic me-2"></i><strong>@T["Configurez votre activité"]</strong> @T["en 1 minute : catégories types, champs adaptés à votre métier, options de stock."]</div>
+        <button class="btn btn-sm btn-info text-white fw-bold" @onclick='() => Nav.NavigateTo("/commerce/parametres")'>@T["Configurer"]</button>
     </div>
 }
 
@@ -35,16 +35,16 @@
                        <div class="col-md-5">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" class="form-control bg-light border-start-0" placeholder="Nom, référence, code-barres, ISBN…"
+                    <input type="text" class="form-control bg-light border-start-0" placeholder="@T["Nom, référence, code-barres, ISBN…"]"
                            @bind="_recherche" @bind:event="oninput" @bind:after="SurFiltre" />
-                    <button class="btn btn-outline-success" type="button" title="Chercher en scannant" @onclick="() => _scannerRecherche.OuvrirAsync()">
+                    <button class="btn btn-outline-success" type="button" title="@T["Chercher en scannant"]" @onclick="() => _scannerRecherche.OuvrirAsync()">
                         <i class="bi bi-camera"></i>
                     </button>
                 </div>
             </div>
             <div class="col-md-3">
                 <select class="form-select bg-light" @bind="_categorieFiltre" @bind:after="SurFiltre">
-                    <option value="">Toutes les catégories</option>
+                    <option value="">@T["Toutes les catégories"]</option>
                     @foreach (var c in _categories)
                     {
                         <option value="@c.Id">@CheminCategorie(c)</option>
@@ -53,15 +53,15 @@
             </div>
             <div class="col-md-2">
                 <select class="form-select bg-light" @bind="_typeFiltre" @bind:after="SurFiltre">
-                    <option value="">Tous types</option>
-                    <option value="0">Articles</option>
-                    @if (_parametres.UtiliseVrac) { <option value="1">Au poids / mesure</option> }
-                    @if (_parametres.UtiliseLivres) { <option value="2">Livres</option> }
-                    <option value="3">Services</option>
+                    <option value="">@T["Tous types"]</option>
+                    <option value="0">@T["Articles"]</option>
+                    @if (_parametres.UtiliseVrac) { <option value="1">@T["Au poids / mesure"]</option> }
+                    @if (_parametres.UtiliseLivres) { <option value="2">@T["Livres"]</option> }
+                    <option value="3">@T["Services"]</option>
                 </select>
             </div>
             <div class="col-md-2 text-end d-flex align-items-center justify-content-end">
-                <span class="badge bg-success bg-opacity-10 text-success fw-bold px-3 py-2 font-monospace">@_produitsFiltres.Count article(s)</span>
+                <span class="badge bg-success bg-opacity-10 text-success fw-bold px-3 py-2 font-monospace">@T["{0} article(s)", _produitsFiltres.Count]</span>
             </div>
         </div>
     </div>
@@ -74,13 +74,13 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light small text-uppercase">
                     <tr>
-                        <th class="ps-4">Code</th>
-                        <th>Désignation & caractéristiques</th>
-                        <th>Catégorie</th>
-                        <th class="text-end">Prix achat</th>
-                        <th class="text-end">Prix vente TTC</th>
-                        <th class="text-center">Stock</th>
-                        <th class="text-end pe-4">Actions</th>
+                        <th class="ps-4">@T["Code"]</th>
+                        <th>@T["Désignation & caractéristiques"]</th>
+                        <th>@T["Catégorie"]</th>
+                        <th class="text-end">@T["Prix achat"]</th>
+                        <th class="text-end">@T["Prix vente TTC"]</th>
+                        <th class="text-center">@T["Stock"]</th>
+                        <th class="text-end pe-4">@T["Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -90,7 +90,7 @@
                     }
                     else if (!_produitsFiltres.Any())
                     {
-                        <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>Aucun article. Créez le premier avec « Nouvel article ».</td></tr>
+                        <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>@T["Aucun article. Créez le premier avec « Nouvel article »."]</td></tr>
                     }
                     else
                     {
@@ -105,9 +105,10 @@
                                             <img src="@photo" alt="" class="rounded-2 border flex-shrink-0" style="width:36px;height:36px;object-fit:cover" loading="lazy" />
                                         }
                                         @p.Designation
-                                        @if (!p.EstActif) { <span class="badge bg-secondary ms-1">Inactif</span> }
-                                        @if (p.EstService) { <span class="badge bg-primary bg-opacity-10 text-primary ms-1">Service</span> }
-                                        @if (p.EstVrac) { <span class="badge bg-warning bg-opacity-25 text-dark ms-1">Au poids</span> }
+                                        @if (!p.EstActif) { <span class="badge bg-secondary ms-1">@T["Inactif"]</span> }
+                                        @if (p.EstService) { <span class="badge bg-primary bg-opacity-10 text-primary ms-1">@T["Service"]</span> }
+                                        @if (p.HorsCaisse) { <span class="badge bg-secondary bg-opacity-10 text-secondary border ms-1" title="@T["Suivi en stock, absent de la caisse"]">@T["Non vendu en caisse"]</span> }
+                                        @if (p.EstVrac) { <span class="badge bg-warning bg-opacity-25 text-dark ms-1">@T["Au poids"]</span> }
                                         @if (p.IsLivre) { <span class="badge bg-info bg-opacity-10 text-info ms-1"><i class="bi bi-book"></i></span> }
                                     </div>
                                     @if (p.IsLivre && !string.IsNullOrEmpty(p.Auteur))
@@ -138,10 +139,10 @@
                                     }
                                 </td>
                                 <td class="text-end pe-4">
-                                    <button class="btn btn-sm btn-outline-success me-1" title="Modifier" @onclick="() => EditerProduit(p)"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-sm btn-outline-success me-1" title="@T["Modifier"]" @onclick="() => EditerProduit(p)"><i class="bi bi-pencil"></i></button>
                                     @if (p.EstActif)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger" title="Désactiver" @onclick="() => Desactiver(p)"><i class="bi bi-slash-circle"></i></button>
+                                        <button class="btn btn-sm btn-outline-danger" title="@T["Désactiver"]" @onclick="() => Desactiver(p)"><i class="bi bi-slash-circle"></i></button>
                                     }
                                 </td>
                             </tr>
@@ -164,18 +165,18 @@
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-box-seam me-2"></i>@(_produitEnCoursId == Guid.Empty ? "Nouvel article" : "Modifier l'article")</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-box-seam me-2"></i>@(_produitEnCoursId == Guid.Empty ? T["Nouvel article"] : T["Modifier l'article"])</h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerModal"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-8">
-                            <label class="form-label fw-bold small" for="designationProduit">Désignation *</label>
+                            <label class="form-label fw-bold small" for="designationProduit">@T["Désignation *"]</label>
                             <input id="designationProduit" type="text" class="form-control" maxlength="200"
-                                   @bind="_nouveauProduit.Libelle" placeholder="Ex. : Pagne Wax 6 yards" />
+                                   @bind="_nouveauProduit.Libelle" placeholder="@T["Ex. : Pagne Wax 6 yards"]" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Type</label>
+                            <label class="form-label fw-bold small">@T["Type"]</label>
                             <select class="form-select" @bind="_nouveauProduit.Type" @bind:after="SurChangementType">
                                 @foreach (var t in TypesDisponibles())
                                 {
@@ -185,9 +186,9 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small">Catégorie</label>
+                            <label class="form-label fw-bold small">@T["Catégorie"]</label>
                             <select class="form-select" @bind="_nouveauProduit.CategorieId">
-                                <option value="">— Sans catégorie —</option>
+                                <option value="">@T["— Sans catégorie —"]</option>
                                 @foreach (var c in _categories)
                                 {
                                     <option value="@c.Id">@CheminCategorie(c)</option>
@@ -198,29 +199,29 @@
                         @if (_nouveauProduit.Type == 1 || _nouveauProduit.Type == 3)
                         {
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">Unité de vente</label>
+                                <label class="form-label fw-bold small">@T["Unité de vente"]</label>
                                 <select class="form-select" @bind="_nouveauProduit.Unite">
                                     @if (_nouveauProduit.Type == 1)
                                     {
-                                        <option value="1">Kilogramme</option>
-                                        <option value="2">Gramme</option>
-                                        <option value="3">Litre</option>
-                                        <option value="4">Mètre</option>
+                                        <option value="1">@T["Kilogramme"]</option>
+                                        <option value="2">@T["Gramme"]</option>
+                                        <option value="3">@T["Litre"]</option>
+                                        <option value="4">@T["Mètre"]</option>
                                     }
                                     else
                                     {
-                                        <option value="5">Heure</option>
-                                        <option value="0">Forfait / pièce</option>
+                                        <option value="5">@(Langue.EstAnglais ? Langue.T("Hour") : Langue.T("Heure"))</option>
+                                        <option value="0">@T["Forfait / pièce"]</option>
                                     }
                                 </select>
                             </div>
                         }
 
                         <div class="col-md-@(_nouveauProduit.Type == 1 || _nouveauProduit.Type == 3 ? "3" : "6")">
-                            <label class="form-label fw-bold small">Code-barres</label>
+                            <label class="form-label fw-bold small">@T["Code-barres"]</label>
                             <div class="input-group">
-                                <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.CodeBarres" placeholder="Facultatif" />
-                                <button class="btn btn-outline-success" type="button" title="Scanner avec la caméra" @onclick="() => _scannerCode.OuvrirAsync()">
+                                <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.CodeBarres" placeholder="@T["Facultatif"]" />
+                                <button class="btn btn-outline-success" type="button" title="@T["Scanner avec la caméra"]" @onclick="() => _scannerCode.OuvrirAsync()">
                                     <i class="bi bi-camera"></i>
                                 </button>
                             </div>
@@ -229,17 +230,17 @@
                         @if (_nouveauProduit.Type == 2)
                         {
                             <div class="col-md-4">
-                                <label class="form-label fw-bold small">ISBN-13</label>
+                                <label class="form-label fw-bold small">@T["ISBN-13"]</label>
                                 <input type="text" class="form-control font-monospace" @bind="_nouveauProduit.Isbn" placeholder="978-..." />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold small">Auteur</label>
+                                <label class="form-label fw-bold small">@T["Auteur"]</label>
                                 <input type="text" class="form-control" @bind="_nouveauProduit.Auteur" />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold small">Éditeur</label>
+                                <label class="form-label fw-bold small">@T["Éditeur"]</label>
                                 <select class="form-select" @bind="_nouveauProduit.EditeurId">
-                                    <option value="">— Non renseigné —</option>
+                                    <option value="">@T["— Non renseigné —"]</option>
                                     @foreach (var e in _editeurs.Where(x => x.EstActif || x.Id == _nouveauProduit.EditeurId))
                                     {
                                         <option value="@e.Id">@e.Nom</option>
@@ -279,22 +280,22 @@
                         }
 
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Prix d'achat (@Devise.Symbole)</label>
+                            <label class="form-label fw-bold small">@T["Prix d'achat ({0})", Devise.Symbole]</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixAchat" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">Prix de vente TTC (@Devise.Symbole) *</label>
+                            <label class="form-label fw-bold small">@T["Prix de vente TTC ({0})", Devise.Symbole] @(_nouveauProduit.HorsCaisse ? "" : "*")</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.PrixVenteTtc" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">TVA (%)</label>
+                            <label class="form-label fw-bold small">@T["TVA (%)"]</label>
                             <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.TauxTva" />
                         </div>
 
                         @if (_nouveauProduit.Type != 3)
                         {
                             <div class="col-md-4">
-                                <label class="form-label fw-bold small">Seuil d'alerte stock</label>
+                                <label class="form-label fw-bold small">@T["Seuil d'alerte stock"]</label>
                                 <input type="number" class="form-control font-monospace" @bind="_nouveauProduit.StockAlerte" />
                             </div>
                             @if (_parametres.UtiliseLots || _nouveauProduit.SuiviLots)
@@ -302,23 +303,30 @@
                                 <div class="col-md-8 d-flex align-items-end">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="suiviLots" @bind="_nouveauProduit.SuiviLots" />
-                                        <label class="form-check-label small fw-bold" for="suiviLots">Suivi par lots et dates de péremption</label>
+                                        <label class="form-check-label small fw-bold" for="suiviLots">@T["Suivi par lots et dates de péremption"]</label>
                                     </div>
                                 </div>
                             }
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="horsCaisse" @bind="_nouveauProduit.HorsCaisse" />
+                                    <label class="form-check-label small fw-bold" for="horsCaisse">@T["Non vendu en caisse"]</label>
+                                    <div class="form-text">@T["Matière première, emballage, bouteilles vides… : suivi en stock, mais absent de la caisse. Le prix de vente devient facultatif."]</div>
+                                </div>
+                            </div>
                         }
                                                         <div class="col-12">
-                            <label class="form-label fw-bold small">Photo</label>
+                            <label class="form-label fw-bold small">@T["Photo"]</label>
                             <PhotoArticle ProduitId="_produitEnCoursId" OnChange="StateHasChanged" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-bold small">Description</label>
-                            <input type="text" class="form-control" @bind="_nouveauProduit.Description" placeholder="Facultatif" />
+                            <label class="form-label fw-bold small">@T["Description"]</label>
+                            <input type="text" class="form-control" @bind="_nouveauProduit.Description" placeholder="@T["Facultatif"]" />
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light px-4" @onclick="FermerModal">Annuler</button>
+                    <button type="button" class="btn btn-light px-4" @onclick="FermerModal">@T["Annuler"]</button>
                     <button type="button" class="btn btn-success px-4 fw-bold" @onclick="EnregistrerProduit" disabled="@_enCoursEnregistrement">
                         @if (_enCoursEnregistrement) { <span class="spinner-border spinner-border-sm me-1"></span> }
                         Enregistrer
@@ -398,7 +406,7 @@
         if (_defilerVers == Guid.Empty) return;
         var id = _defilerVers;
         _defilerVers = Guid.Empty;
-        try { await JS.InvokeVoidAsync("finamaDefilerVers", $"article-{id}"); } catch { }
+        try { await JS.InvokeVoidAsync("finamaDefilerVers", Langue.T("article-{0}", id)); } catch { }
     }
 
     private void FiltrerProduits()
@@ -487,10 +495,10 @@
     // ── Types ──
     private List<(int Valeur, string Libelle)> TypesDisponibles()
     {
-        var liste = new List<(int, string)> { (0, "Article (à l'unité)") };
-        if (_parametres.UtiliseVrac || _nouveauProduit.Type == 1) liste.Add((1, "Vendu au poids / à la mesure"));
-        if (_parametres.UtiliseLivres || _nouveauProduit.Type == 2) liste.Add((2, "Livre"));
-        liste.Add((3, "Service (sans stock)"));
+        var liste = new List<(int, string)> { (0, Langue.T("Article (à l'unité)")) };
+        if (_parametres.UtiliseVrac || _nouveauProduit.Type == 1) liste.Add((1, Langue.T("Vendu au poids / à la mesure")));
+        if (_parametres.UtiliseLivres || _nouveauProduit.Type == 2) liste.Add((2, Langue.T("Livre")));
+        liste.Add((3, Langue.T("Service (sans stock)")));
         return liste;
     }
 
@@ -513,7 +521,7 @@
             StockAlerte = 0,
             TauxTva = _parametres.TauxTvaDefaut,
             SuiviLots = _parametres.UtiliseLots,
-            Reference = $"REF-{DateTime.Now:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}"
+            Reference = Langue.T("REF-{0:yyyyMMdd}-{1}", DateTime.Now, Random.Shared.Next(1000, 9999))
         };
         _afficherModalAjout = true;
     }
@@ -526,7 +534,7 @@
             Id = p.Id, Reference = p.Reference, Libelle = p.Libelle, Description = p.Description,
             Type = p.Type, Unite = p.Unite, CategorieId = p.CategorieId,
             PrixAchat = p.PrixAchat, PrixVenteTTC = p.PrixVenteTTC, TauxTva = p.TauxTva,
-            SeuilReappro = p.SeuilReappro, SuiviLots = p.SuiviLots, CodeBarres = p.CodeBarres,
+            SeuilReappro = p.SeuilReappro, SuiviLots = p.SuiviLots, HorsCaisse = p.HorsCaisse, CodeBarres = p.CodeBarres,
             Isbn = p.Isbn, Auteur = p.Auteur, EditeurId = p.EditeurId,
             Attributs = new Dictionary<string, string>(p.Attributs)
         };
@@ -537,7 +545,8 @@
 
     private async Task EnregistrerProduit()
     {
-        if (string.IsNullOrWhiteSpace(_nouveauProduit.Libelle) || _nouveauProduit.PrixVenteTTC <= 0)
+        if (string.IsNullOrWhiteSpace(_nouveauProduit.Libelle) || _nouveauProduit.PrixVenteTTC < 0
+            || (_nouveauProduit.PrixVenteTTC == 0 && !_nouveauProduit.HorsCaisse))
         {
             Notif.Avertir("Renseignez la désignation et un prix de vente valide.", "Champs requis");
             return;
@@ -547,7 +556,7 @@
             .FirstOrDefault(c => c.Obligatoire && string.IsNullOrWhiteSpace(ValeurChamp(c.Nom)));
         if (manquant != null)
         {
-            Notif.Avertir($"Le champ « {manquant.Nom} » est obligatoire pour cette catégorie.", "Champ requis");
+            Notif.Avertir(Langue.T("Le champ « {0} » est obligatoire pour cette catégorie.", manquant.Nom), "Champ requis");
             return;
         }
 
@@ -560,11 +569,11 @@
 
             if (!succes)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Erreur inconnue."), "Enregistrement impossible");
                 return;
             }
 
-            Notif.Succes(_produitEnCoursId == Guid.Empty ? "Article ajouté." : "Article mis à jour.");
+            Notif.Succes(_produitEnCoursId == Guid.Empty ? Langue.T("Article ajouté.") : Langue.T("Article mis à jour."));
             _afficherModalAjout = false;
             var idsAvant = _produits.Select(p => p.Id).ToHashSet();
             var modifieId = _produitEnCoursId;
@@ -582,12 +591,12 @@
     private async Task Desactiver(ProduitCommerceDto p)
     {
         if (!await _confirm.DemanderAsync(
-                $"« {p.Designation} » n'apparaîtra plus en caisse ni dans les listes de vente.\nL'historique des ventes et du stock est conservé.",
+                Langue.T("« {0} » n'apparaîtra plus en caisse ni dans les listes de vente.\nL'historique des ventes et du stock est conservé.", p.Designation),
                 "Désactiver cet article ?", "Désactiver", type: ConfirmationType.Danger)) return;
 
         if (!await CatalogueApi.DesactiverProduitAsync(p.Id))
         {
-            Notif.Erreur(ErreurCommerce.Derniere ?? "Opération impossible.");
+            Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Opération impossible."));
             return;
         }
         await ChargerProduits();

@@ -6,9 +6,9 @@
     <BoutonExportExcel Url="api/exports/balance?exerciceId=..." NomFichier="Balance.xlsx" Libelle="Balance" />
     AvecPdf="false" pour n'afficher que le bouton Excel.
 *@
-<div class="btn-group" role="group" aria-label="Exporter">
+<div class="btn-group" role="group" aria-label="@T["Exporter"]">
     <button type="button" class="btn @Classe d-inline-flex align-items-center gap-2" @onclick="() => Exporter(false)"
-            disabled="@(_enCours != null || Desactive)" title="Télécharger au format Excel">
+            disabled="@(_enCours != null || Desactive)" title="@T["Télécharger au format Excel"]">
         @if (_enCours == "xlsx")
         {
             <span class="spinner-border spinner-border-sm"></span>
@@ -17,12 +17,12 @@
         {
             <i class="bi bi-file-earmark-excel"></i>
         }
-        <span>@Libelle</span>
+        <span>@T[Libelle]</span>
     </button>
     @if (AvecPdf)
     {
         <button type="button" class="btn @Classe d-inline-flex align-items-center gap-1" @onclick="() => Exporter(true)"
-                disabled="@(_enCours != null || Desactive)" title="Télécharger au format PDF (prêt à imprimer ou à envoyer)">
+                disabled="@(_enCours != null || Desactive)" title="@T["Télécharger au format PDF (prêt à imprimer ou à envoyer)"]">
             @if (_enCours == "pdf")
             {
                 <span class="spinner-border spinner-border-sm"></span>
@@ -57,7 +57,7 @@
 
             var erreur = await Export.TelechargerAsync(url, nom);
             if (erreur is not null)
-                Notif.Erreur(erreur, pdf ? "Export PDF" : "Export Excel");
+                Notif.Erreur(erreur, pdf ? Langue.T("Export PDF") : Langue.T("Export Excel"));
         }
         finally
         {

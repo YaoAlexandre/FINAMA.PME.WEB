@@ -20,19 +20,19 @@
     <div class="small">
         @if (ProduitId == Guid.Empty)
         {
-            <span class="text-muted">Enregistrez d'abord l'article, puis ajoutez sa photo.</span>
+            <span class="text-muted">@T["Enregistrez d'abord l'article, puis ajoutez sa photo."]</span>
         }
         else
         {
             <label class="btn btn-sm btn-outline-primary mb-1 @(_enCours ? "disabled" : "")">
-                <i class="bi bi-camera me-1"></i>@(Images.Url(ProduitId) is null ? "Ajouter une photo" : "Changer la photo")
+                <i class="bi bi-camera me-1"></i>@(Images.Url(ProduitId) is null ? T["Ajouter une photo"] : T["Changer la photo"])
                 <InputFile OnChange="Choisir" accept="image/*" class="d-none" disabled="@_enCours" />
             </label>
             @if (Images.Url(ProduitId) is not null)
             {
-                <button type="button" class="btn btn-sm btn-link text-danger mb-1" @onclick="Retirer" disabled="@_enCours">Retirer</button>
+                <button type="button" class="btn btn-sm btn-link text-danger mb-1" @onclick="Retirer" disabled="@_enCours">@T["Retirer"]</button>
             }
-            <div class="text-muted">Facultatif. Sur téléphone : appareil photo ou galerie.</div>
+            <div class="text-muted">@T["Facultatif. Sur téléphone : appareil photo ou galerie."]</div>
         }
     </div>
 </div>

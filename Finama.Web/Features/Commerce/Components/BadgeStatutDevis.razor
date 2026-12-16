@@ -5,12 +5,12 @@
 
     private string Libelle => Statut switch
     {
-        StatutDevisVm.Brouillon => "Brouillon",
-        StatutDevisVm.Envoye => "Envoyé",
-        StatutDevisVm.Accepte => "Accepté",
-        StatutDevisVm.Refuse => "Refusé",
-        StatutDevisVm.Expire => "Expiré",
-        StatutDevisVm.Converti => "Facturé",
+        StatutDevisVm.Brouillon => Langue.T("Brouillon"),
+        StatutDevisVm.Envoye => Langue.T("Envoyé"),
+        StatutDevisVm.Accepte => Langue.T("Accepté"),
+        StatutDevisVm.Refuse => Langue.T("Refusé"),
+        StatutDevisVm.Expire => Langue.T("Expiré"),
+        StatutDevisVm.Converti => Langue.T("Facturé"),
         _ => "?"
     };
 
@@ -27,12 +27,12 @@
 
     private string Aide => Statut switch
     {
-        StatutDevisVm.Brouillon => "En préparation : modifiable",
-        StatutDevisVm.Envoye => "Envoyé au client : en attente de réponse",
-        StatutDevisVm.Accepte => "Le client a accepté : prêt à facturer",
-        StatutDevisVm.Refuse => "Le client a refusé",
-        StatutDevisVm.Expire => "Date de validité dépassée sans réponse",
-        StatutDevisVm.Converti => "Facture créée",
+        StatutDevisVm.Brouillon => Langue.T("En préparation : modifiable"),
+        StatutDevisVm.Envoye => Langue.T("Envoyé au client : en attente de réponse"),
+        StatutDevisVm.Accepte => Langue.T("Le client a accepté : prêt à facturer"),
+        StatutDevisVm.Refuse => Langue.T("Le client a refusé"),
+        StatutDevisVm.Expire => Langue.T("Date de validité dépassée sans réponse"),
+        StatutDevisVm.Converti => Langue.T("Facture créée"),
         _ => ""
     };
 }

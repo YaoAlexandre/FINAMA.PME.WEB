@@ -16,9 +16,9 @@
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />
         </Found>
         <NotFound>
-            <PageTitle>Page introuvable</PageTitle>
+            <PageTitle>@T["Page introuvable"]</PageTitle>
             <LayoutView Layout="@typeof(MainLayout)">
-                <p role="alert">Cette page n'existe pas.</p>
+                <p role="alert">@T["Cette page n'existe pas."]</p>
             </LayoutView>
         </NotFound>
     </Router>

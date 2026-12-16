@@ -9,23 +9,23 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section class="fp @(_pause ? "fp-en-pause" : "")" aria-roledescription="carrousel" aria-label="Découvrir Finama"
+<section class="fp @(_pause ? "fp-en-pause" : "")" aria-roledescription="carrousel" aria-label="@T["Découvrir Finama"]"
          @onmouseenter="() => Survoler(true)" @onmouseleave="() => Survoler(false)">
     <div class="fp-intro">
-        <span class="fp-badge"><i class="bi bi-stars"></i> Gestion des PME · Référentiel OHADA</span>
-        <h2 class="fp-titre">Toute votre entreprise,<br /><span>au même endroit.</span></h2>
-        <p class="fp-sous-titre">Comptabilité, caisse, ventes et équipe : Finama relie tout, même sans connexion.</p>
+        <span class="fp-badge"><i class="bi bi-stars"></i> @T["Gestion des PME · Référentiel OHADA"]</span>
+        <h2 class="fp-titre">@T["Toute votre entreprise,"]<br /><span>@T["au même endroit."]</span></h2>
+        <p class="fp-sous-titre">@T["Comptabilité, caisse, ventes et équipe : Finama relie tout, même sans connexion."]</p>
     </div>
 
     <div class="fp-zone" aria-live="@(_pause ? "polite" : "off")">
         @{ var d = Diapos[_index]; }
-        <article @key="_cycle" class="fp-diapo" aria-roledescription="diapositive" aria-label="@($"{_index + 1} sur {Diapos.Length} : {d.Titre}")">
+        <article @key="_cycle" class="fp-diapo" aria-roledescription="diapositive" aria-label="@T["{0} sur {1} : {2}", _index + 1, Diapos.Length, T[d.Titre]]">
             <div class="fp-scene" aria-hidden="true">@Scene(d.Code)</div>
             <div class="fp-texte">
                 <span class="fp-icone"><i class="bi @d.Icone"></i></span>
                 <div>
-                    <h3>@d.Titre</h3>
-                    <p>@d.Texte</p>
+                    <h3>@T[d.Titre]</h3>
+                    <p>@T[d.Texte]</p>
                 </div>
             </div>
         </article>
@@ -37,7 +37,7 @@
             {
                 var n = i;
                 <button type="button" class="fp-point @(n == _index ? "actif" : "")"
-                        aria-label="@($"Voir : {Diapos[n].Titre}")" aria-current="@(n == _index ? "true" : null)"
+                        aria-label="@T["Voir : {0}", T[Diapos[n].Titre]]" aria-current="@(n == _index ? "true" : null)"
                         @onclick="() => Aller(n)">
                     @if (n == _index)
                     {
@@ -47,7 +47,7 @@
             }
         </div>
         <button type="button" class="fp-pause" @onclick="BasculerPause"
-                aria-label="@(_pause ? "Reprendre la présentation" : "Mettre la présentation en pause")">
+                aria-label="@(_pause ? T["Reprendre la présentation"] : T["Mettre la présentation en pause"])">
             <i class="bi @(_pause ? "bi-play-fill" : "bi-pause-fill")"></i>
         </button>
     </div>
@@ -151,34 +151,34 @@
     private static RenderFragment Scene(string code) => code switch
     {
         "compta" => @<div class="fp-ecran">
-                        <div class="fp-ecran-titre"><i class="bi bi-journal-text"></i> Journal des ventes</div>
-                        <div class="fp-ligne fp-entete"><span>Compte</span><span>Débit</span><span>Crédit</span></div>
-                        <div class="fp-ligne fp-e1"><span>411 Client</span><span>295 000</span><span>—</span></div>
-                        <div class="fp-ligne fp-e2"><span>701 Ventes</span><span>—</span><span>250 000</span></div>
-                        <div class="fp-ligne fp-e3"><span>4431 TVA</span><span>—</span><span>45 000</span></div>
-                        <div class="fp-bilan"><span>Débit = Crédit</span><span class="fp-ok"><i class="bi bi-check-circle-fill"></i> Équilibrée</span></div>
+                        <div class="fp-ecran-titre"><i class="bi bi-journal-text"></i> @Langue.T("Journal des ventes")</div>
+                        <div class="fp-ligne fp-entete"><span>@Langue.T("Compte")</span><span>@Langue.T("Débit")</span><span>@Langue.T("Crédit")</span></div>
+                        <div class="fp-ligne fp-e1"><span>411 @Langue.T("Client")</span><span>295 000</span><span>—</span></div>
+                        <div class="fp-ligne fp-e2"><span>701 @Langue.T("Ventes")</span><span>—</span><span>250 000</span></div>
+                        <div class="fp-ligne fp-e3"><span>4431 @Langue.T("TVA")</span><span>—</span><span>45 000</span></div>
+                        <div class="fp-bilan"><span>@Langue.T("Débit = Crédit")</span><span class="fp-ok"><i class="bi bi-check-circle-fill"></i> @Langue.T("Équilibrée")</span></div>
                     </div>,
 
         "caisse" => @<div class="fp-caisse">
                         <div class="fp-scanner"><i class="bi bi-upc"></i><span class="fp-laser"></span></div>
                         <div class="fp-ticket">
-                            <div class="fp-ticket-titre">Ticket T-0128</div>
+                            <div class="fp-ticket-titre">@Langue.T("Ticket") T-0128</div>
                             <div class="fp-ticket-ligne fp-e1"><span>Coca Cola × 2</span><span>1 200</span></div>
-                            <div class="fp-ticket-ligne fp-e2"><span>Pain × 1</span><span>300</span></div>
-                            <div class="fp-ticket-ligne fp-e3"><span>Savon × 1</span><span>500</span></div>
-                            <div class="fp-ticket-total"><span>Total</span><span>2 000 F</span></div>
-                            <div class="fp-modes"><span>Espèces</span><span>Mobile Money</span></div>
+                            <div class="fp-ticket-ligne fp-e2"><span>@Langue.T("Pain") × 1</span><span>300</span></div>
+                            <div class="fp-ticket-ligne fp-e3"><span>@Langue.T("Savon") × 1</span><span>500</span></div>
+                            <div class="fp-ticket-total"><span>@Langue.T("Total")</span><span>2 000 F</span></div>
+                            <div class="fp-modes"><span>@Langue.T("Espèces")</span><span>Mobile Money</span></div>
                         </div>
                     </div>,
 
         "ventes" => @<div class="fp-pipeline">
-                        <div class="fp-colonne"><span>Prospect</span></div>
-                        <div class="fp-colonne"><span>Devis envoyé</span></div>
-                        <div class="fp-colonne fp-gagne"><span>Gagné</span></div>
+                        <div class="fp-colonne"><span>@Langue.T("Prospect")</span></div>
+                        <div class="fp-colonne"><span>@Langue.T("Devis envoyé")</span></div>
+                        <div class="fp-colonne fp-gagne"><span>@Langue.T("Gagné")</span></div>
                         <div class="fp-affaire">
-                            <b>Devis D-0042</b>
+                            <b>@Langue.T("Devis") D-0042</b>
                             <small>850 000 F</small>
-                            <span class="fp-affaire-ok"><i class="bi bi-check2-circle"></i> Facturé</span>
+                            <span class="fp-affaire-ok"><i class="bi bi-check2-circle"></i> @Langue.T("Facturé")</span>
                         </div>
                     </div>,
 
@@ -195,15 +195,15 @@
                            </div>
                            <div class="fp-nuage">
                                <i class="bi bi-cloud-check-fill"></i>
-                               <small>3 ventes envoyées</small>
+                               <small>@Langue.T("3 ventes envoyées")</small>
                            </div>
                        </div>,
 
         _ => @<div class="fp-equipe">
                  <div class="fp-membres">
-                     <div class="fp-membre fp-e1"><span class="fp-avatar">AK</span><span class="fp-role">Gérant</span></div>
-                     <div class="fp-membre fp-e2"><span class="fp-avatar">FS</span><span class="fp-role">Caisse</span></div>
-                     <div class="fp-membre fp-e3"><span class="fp-avatar">YB</span><span class="fp-role">Comptable</span></div>
+                     <div class="fp-membre fp-e1"><span class="fp-avatar">AK</span><span class="fp-role">@Langue.T("Gérant")</span></div>
+                     <div class="fp-membre fp-e2"><span class="fp-avatar">FS</span><span class="fp-role">@Langue.T("Caisse")</span></div>
+                     <div class="fp-membre fp-e3"><span class="fp-avatar">YB</span><span class="fp-role">@Langue.T("Comptable")</span></div>
                  </div>
                  <div class="fp-otp">
                      <i class="bi bi-shield-lock-fill"></i>

@@ -3,12 +3,12 @@
 @inject IExercicesService ExercicesApi
 @inject NavigationManager Nav
 
-<PageTitle>Balance des Comptes — Finama</PageTitle>
+<PageTitle>@T["Balance des Comptes — Finama"]</PageTitle>
 
 <div class="page-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-3">
     <div>
-        <h1 class="page-title mb-1"><i class="bi bi-journal-check me-2 text-primary"></i>Balance des Comptes</h1>
-        <p class="text-muted small mb-0">Exercice @_anneeSelectionnee — @LibellePeriode</p>
+        <h1 class="page-title mb-1"><i class="bi bi-journal-check me-2 text-primary"></i>@T["Balance des Comptes"]</h1>
+        <p class="text-muted small mb-0">@T["Exercice {0} — {1}", _anneeSelectionnee, LibellePeriode]</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if (_loading == false && _estEquilibree == true && !FiltreActif)
@@ -49,12 +49,12 @@
                 </button>
             </div>
             <div class="col-12 col-md-6 d-flex flex-wrap gap-1 justify-content-md-end">
-                <span class="small text-muted align-self-center me-1">Balance au :</span>
+                <span class="small text-muted align-self-center me-1">@T["Balance au :"]</span>
                 @foreach (var (libelle, fin) in RaccourcisFinPeriode)
                 {
                     <button class="btn btn-sm @(_dateDebut is null && _dateFin == fin ? "btn-primary" : "btn-outline-secondary")"
                             @onclick="() => AuDate(fin)" disabled="@_loading">
-                        @libelle
+                        @T[libelle]
                     </button>
                 }
                 <button class="btn btn-sm @(!FiltreActif ? "btn-primary" : "btn-outline-secondary")" @onclick="ToutExercice" disabled="@_loading">
@@ -64,7 +64,7 @@
         </div>
         @if (!string.IsNullOrEmpty(_erreurPeriode))
         {
-            <div class="small text-danger mt-2"><i class="bi bi-exclamation-circle me-1"></i>@_erreurPeriode</div>
+            <div class="small text-danger mt-2"><i class="bi bi-exclamation-circle me-1"></i>@Langue.T(_erreurPeriode)</div>
         }
     </div>
 </div>
@@ -77,8 +77,8 @@
                 <i class="bi bi-exclamation-triangle-fill fs-5"></i>
             </div>
             <div class="flex-grow-1">
-                <h6 class="fw-bold mb-1" style="color: #842029;">Attention : Écart détecté (Balance déséquilibrée) !</h6>
-                <p class="mb-0 small opacity-90">@_avertissement</p>
+                <h6 class="fw-bold mb-1" style="color: #842029;">@T["Attention : Écart détecté (Balance déséquilibrée) !"]</h6>
+                <p class="mb-0 small opacity-90">@Langue.T(_avertissement)</p>
             </div>
         </div>
     </div>
@@ -91,8 +91,8 @@ else if (_estEquilibree == true)
                 <i class="bi bi-check-circle-fill fs-5"></i>
             </div>
             <div class="flex-grow-1">
-                <h6 class="fw-bold mb-1" style="color: #0f5132;">Balance parfaitement équilibrée</h6>
-                <p class="mb-0 small opacity-90">Le total des mouvements et des soldes respecte le principe de la partie double.</p>
+                <h6 class="fw-bold mb-1" style="color: #0f5132;">@T["Balance parfaitement équilibrée"]</h6>
+                <p class="mb-0 small opacity-90">@T["Le total des mouvements et des soldes respecte le principe de la partie double."]</p>
             </div>
         </div>
     </div>
@@ -103,16 +103,16 @@ else if (_estEquilibree == true)
         <table class="table table-hover align-middle mb-0 custom-balance-table">
             <thead>
                 <tr class="table-light font-monospace text-uppercase align-middle text-center" style="font-size: 0.725rem; letter-spacing: 0.5px;">
-                    <th rowspan="2" class="text-start ps-4 py-3" style="min-width: 110px;">N° Compte</th>
-                    <th rowspan="2" class="text-start py-3" style="min-width: 250px;">Intitulé du compte</th>
-                    <th colspan="2" class="py-2 bg-primary-subtle text-primary border-start border-end">Mouvements de la période</th>
-                    <th colspan="2" class="py-2 bg-info-subtle text-info">Soldes @(_dateFin is { } f ? $"au {f:dd/MM/yyyy}" : "de clôture")</th>
+                    <th rowspan="2" class="text-start ps-4 py-3" style="min-width: 110px;">@T["N° Compte"]</th>
+                    <th rowspan="2" class="text-start py-3" style="min-width: 250px;">@T["Intitulé du compte"]</th>
+                    <th colspan="2" class="py-2 bg-primary-subtle text-primary border-start border-end">@T["Mouvements de la période"]</th>
+                    <th colspan="2" class="py-2 bg-info-subtle text-info">Soldes @(_dateFin is { } f ? $"au {f:dd/MM/yyyy}" : Langue.T("de clôture"))</th>
                 </tr>
                 <tr class="table-light font-monospace text-uppercase text-end small border-bottom" style="font-size: 0.725rem;">
-                    <th class="border-start border-light-subtle py-2 pe-3" style="width: 15%; min-width: 120px;">Débit</th>
-                    <th class="py-2 pe-3" style="width: 15%; min-width: 120px;">Crédit</th>
-                    <th class="border-start border-light-subtle py-2 pe-3" style="width: 15%; min-width: 120px;">Débiteur</th>
-                    <th class="py-2 pe-3" style="width: 15%; min-width: 120px;">Créditeur</th>
+                    <th class="border-start border-light-subtle py-2 pe-3" style="width: 15%; min-width: 120px;">@T["Débit"]</th>
+                    <th class="py-2 pe-3" style="width: 15%; min-width: 120px;">@T["Crédit"]</th>
+                    <th class="border-start border-light-subtle py-2 pe-3" style="width: 15%; min-width: 120px;">@T["Débiteur"]</th>
+                    <th class="py-2 pe-3" style="width: 15%; min-width: 120px;">@T["Créditeur"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -121,7 +121,7 @@ else if (_estEquilibree == true)
                     <tr>
                         <td colspan="6" class="text-center py-5">
                             <div class="spinner-border text-primary" role="status"></div>
-                            <div class="mt-2 text-muted small font-monospace">Calcul mathématique des journaux en cours...</div>
+                            <div class="mt-2 text-muted small font-monospace">@T["Calcul mathématique des journaux en cours..."]</div>
                         </td>
                     </tr>
                 }
@@ -130,7 +130,7 @@ else if (_estEquilibree == true)
                     <tr>
                         <td colspan="6" class="text-center py-5 text-muted">
                             <i class="bi bi-clipboard-x fs-1 d-block mb-2 opacity-50"></i>
-                            <span class="small d-block">Aucune écriture comptable validée @(FiltreActif ? "sur cette période" : $"pour l'exercice {_anneeSelectionnee}").</span>
+                            <span class="small d-block">@(FiltreActif ? T["Aucune écriture comptable validée sur cette période."] : T["Aucune écriture comptable validée pour l'exercice {0}.", _anneeSelectionnee])</span>
                         </td>
                     </tr>
                 }
@@ -174,7 +174,7 @@ else if (_estEquilibree == true)
                     @if (_totaux != null)
                     {
                         <tr class="table-secondary fw-bold text-dark border-top border-dark border-2 text-end font-monospace align-middle" style="font-size: 0.9rem;">
-                            <td colspan="2" class="ps-4 text-start text-uppercase font-monospace small py-3">Total Général</td>
+                            <td colspan="2" class="ps-4 text-start text-uppercase font-monospace small py-3">@T["Total Général"]</td>
                             <td class="pe-3 py-3">@_totaux.TotalMouvementsDebit.ToString("N0")</td>
                             <td class="pe-3 py-3">@_totaux.TotalMouvementsCredit.ToString("N0")</td>
                             <td class="pe-3 py-3 text-danger">@_totaux.TotalSoldeFinalDebit.ToString("N0")</td>
@@ -198,8 +198,8 @@ else if (_estEquilibree == true)
                             <i class="bi bi-shield-lock-fill fs-5"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0 text-danger">Clôture Annuelle de l'Exercice</h5>
-                            <span class="text-muted small">Action réglementée et irréversible</span>
+                            <h5 class="modal-title fw-bold mb-0 text-danger">@T["Clôture Annuelle de l'Exercice"]</h5>
+                            <span class="text-muted small">@T["Action réglementée et irréversible"]</span>
                         </div>
                     </div>
                     <button type="button" class="btn-close shadow-none" @onclick="() => _showClotureModal = false" disabled="@_isSubmittingCloture"></button>
@@ -210,36 +210,36 @@ else if (_estEquilibree == true)
                     {
                         <div class="alert alert-danger d-flex align-items-center py-2.5 border-0 shadow-sm mb-3 rounded-2 small" role="alert">
                             <i class="bi bi-exclamation-triangle-fill me-2 fs-6"></i>
-                            <div>@_erreurCloture</div>
+                            <div>@Langue.T(_erreurCloture)</div>
                         </div>
                     }
 
-                    <p class="mb-3">Vous allez clôturer définitivement les livres comptables de l'année <strong>@_anneeSelectionnee</strong>.</p>
+                    <p class="mb-3">@T["Vous allez clôturer définitivement les livres comptables de l'année"] <strong>@_anneeSelectionnee</strong>.</p>
 
                     <div class="bg-light p-3 rounded-3 border border-light-subtle mb-3 small text-muted">
-                        <h6 class="fw-bold text-dark small mb-2"><i class="bi bi-gear-fill me-1.5 text-secondary"></i>Traitements exécutés automatiquement :</h6>
+                        <h6 class="fw-bold text-dark small mb-2"><i class="bi bi-gear-fill me-1.5 text-secondary"></i>@T["Traitements exécutés automatiquement :"]</h6>
                         <ul class="mb-0 ps-3 d-flex flex-column gap-1">
-                            <li>Remise à zéro et solde complet des comptes de charges et produits (Classes 6 et 7).</li>
-                            <li>Calcul du résultat net d'exercice et affectation au compte d'attente (131 ou 139).</li>
-                            <li>Génération automatique de la nouvelle période fiscale <strong>@(_anneeSelectionnee + 1)</strong>.</li>
-                            <li>Génération du journal d'ouverture et des écritures de <strong>Report à Nouveau (RAN)</strong>.</li>
+                            <li>@T["Remise à zéro et solde complet des comptes de charges et produits (Classes 6 et 7)."]</li>
+                            <li>@T["Calcul du résultat net d'exercice et affectation au compte d'attente (131 ou 139)."]</li>
+                            <li>@T["Génération automatique de la nouvelle période fiscale"] <strong>@(_anneeSelectionnee + 1)</strong>.</li>
+                            <li>@T["Génération du journal d'ouverture et des écritures de"] <strong>@T["Report à Nouveau (RAN)"]</strong>.</li>
                         </ul>
                     </div>
 
-                    <span class="text-danger small fw-semibold d-block"><i class="bi bi-exclamation-circle me-1.5"></i>Attention : Ce traitement va verrouiller intégralement l'année @_anneeSelectionnee. Aucun ajustement futur ne sera possible.</span>
+                    <span class="text-danger small fw-semibold d-block"><i class="bi bi-exclamation-circle me-1.5"></i>@T["Attention : Ce traitement va verrouiller intégralement l'année {0}. Aucun ajustement futur ne sera possible.", _anneeSelectionnee]</span>
                 </div>
 
                 <div class="modal-footer border-top border-light px-4 py-3">
-                    <button class="btn btn-light px-3.5 border" @onclick="() => _showClotureModal = false" disabled="@_isSubmittingCloture">Annuler</button>
+                    <button class="btn btn-light px-3.5 border" @onclick="() => _showClotureModal = false" disabled="@_isSubmittingCloture">@T["Annuler"]</button>
                     <button class="btn btn-danger px-4 fw-bold" @onclick="ExecuterCloture" disabled="@_isSubmittingCloture">
                         @if (_isSubmittingCloture)
                         {
                             <span class="spinner-border spinner-border-sm me-2"></span>
-                            <span>Traitement...</span>
+                            <span>@T["Traitement..."]</span>
                         }
                         else
                         {
-                            <span><i class="bi bi-lock-fill me-1"></i>Verrouiller définitivement</span>
+                            <span><i class="bi bi-lock-fill me-1"></i>@T["Verrouiller définitivement"]</span>
                         }
                     </button>
                 </div>
@@ -340,10 +340,10 @@ else if (_estEquilibree == true)
 
     private string LibellePeriode => (_dateDebut, _dateFin) switch
     {
-        (null, null) => "toutes les écritures de l'exercice.",
-        (null, { } f) => $"balance au {f:dd/MM/yyyy}.",
-        ({ } d, null) => $"écritures à partir du {d:dd/MM/yyyy}.",
-        ({ } d, { } f) => $"écritures du {d:dd/MM/yyyy} au {f:dd/MM/yyyy}."
+        (null, null) => Langue.T("toutes les écritures de l'exercice."),
+        (null, { } f) => Langue.T("balance au {0:dd/MM/yyyy}.", f),
+        ({ } d, null) => Langue.T("écritures à partir du {0:dd/MM/yyyy}.", d),
+        ({ } d, { } f) => Langue.T("écritures du {0:dd/MM/yyyy} au {1:dd/MM/yyyy}.", d, f)
     };
 
     private string SuffixeFichier => _dateFin is { } f ? $"_au_{f:yyyy-MM-dd}" : "";
@@ -440,7 +440,7 @@ else if (_estEquilibree == true)
         if ((_dateDebut is { } d2 && (d2 < _exerciceDebut || d2 > _exerciceFin))
             || (_dateFin is { } f2 && (f2 < _exerciceDebut || f2 > _exerciceFin)))
         {
-            _erreurPeriode = $"Choisissez des dates dans l'exercice ({_exerciceDebut:dd/MM/yyyy} – {_exerciceFin:dd/MM/yyyy}).";
+            _erreurPeriode = Langue.T("Choisissez des dates dans l'exercice ({0:dd/MM/yyyy} – {1:dd/MM/yyyy}).", _exerciceDebut, _exerciceFin);
             return;
         }
         await Rafraichir();

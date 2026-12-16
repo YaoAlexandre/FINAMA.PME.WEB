@@ -2,13 +2,13 @@
 @layout MainLayout
 @inject IPlanComptableService PlanComptableApi
 
-<PageTitle>Configuration des Classes — Finama</PageTitle>
+<PageTitle>@T["Configuration des Classes — Finama"]</PageTitle>
 
 <div class="page-wrapper">
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="page-title"><i class="bi bi-gear-fill me-2 text-primary"></i>Structure du Plan Comptable</h2>
-            <p class="page-subtitle text-muted">Personnalisez les grandes masses du référentiel SYSCOHADA de votre établissement</p>
+            <h2 class="page-title"><i class="bi bi-gear-fill me-2 text-primary"></i>@T["Structure du Plan Comptable"]</h2>
+            <p class="page-subtitle text-muted">@T["Personnalisez les grandes masses du référentiel SYSCOHADA de votre établissement"]</p>
         </div>
         <button class="btn btn-primary shadow-sm px-4" @onclick="OuvrirCreation">
             <i class="bi bi-plus-circle-fill me-2"></i>Nouvelle Classe
@@ -19,7 +19,7 @@
     {
         <div class="alert alert-danger border-0 shadow-sm mb-4 d-flex align-items-center" role="alert">
             <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
-            <div>@_erreurGlobale</div>
+            <div>@Langue.T(_erreurGlobale)</div>
         </div>
     }
 
@@ -29,7 +29,7 @@
             {
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <div class="mt-2 text-muted">Chargement de la structure comptable...</div>
+                    <div class="mt-2 text-muted">@T["Chargement de la structure comptable..."]</div>
                 </div>
             }
             else
@@ -38,9 +38,9 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-4" style="width: 20%"><i class="bi bi-tag-fill me-2"></i>Masse / Code</th>
-                                <th style="width: 65%"><i class="bi bi-bookmark-fill me-2"></i>Intitulé de la classe comptable</th>
-                                <th class="text-end pe-4" style="width: 15%">Actions</th>
+                                <th class="ps-4" style="width: 20%"><i class="bi bi-tag-fill me-2"></i>@T["Masse / Code"]</th>
+                                <th style="width: 65%"><i class="bi bi-bookmark-fill me-2"></i>@T["Intitulé de la classe comptable"]</th>
+                                <th class="text-end pe-4" style="width: 15%">@T["Actions"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -68,7 +68,7 @@
                                         </td>
                                         <td class="text-end pe-4">
                                             <div class="btn-group shadow-sm">
-                                                <button class="btn btn-sm btn-outline-secondary px-3" title="Modifier l'intitulé" @onclick="() => OuvrirModification(c)">
+                                                <button class="btn btn-sm btn-outline-secondary px-3" title="@T["Modifier l'intitulé"]" @onclick="() => OuvrirModification(c)">
                                                     <i class="bi bi-pencil-fill me-1"></i> Modifier
                                                 </button>
                                             </div>
@@ -92,7 +92,7 @@
                 <div class="modal-header bg-light border-bottom-0 p-4">
                     <h5 class="modal-title fw-bold">
                         <i class="bi @(_estModeEdition ? "bi-pencil-square text-warning" : "bi-plus-circle text-primary") me-2 fs-4"></i>
-                        @(_estModeEdition ? $"Modifier la Classe {_numeroInput}" : "Ajouter une classe comptable")
+                        @(_estModeEdition ? Langue.T("Modifier la Classe {0}", _numeroInput) : Langue.T("Ajouter une classe comptable"))
                     </h5>
                     <button type="button" class="btn-close" @onclick="FermerModal"></button>
                 </div>
@@ -101,30 +101,30 @@
                     {
                         <div class="alert alert-danger d-flex align-items-center py-2 small mb-3 border-0 shadow-sm" role="alert">
                             <i class="bi bi-x-circle-fill me-2"></i>
-                            <div>@_erreurModal</div>
+                            <div>@Langue.T(_erreurModal)</div>
                         </div>
                     }
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-secondary">Numéro de Masse *</label>
+                        <label class="form-label small fw-bold text-secondary">@T["Numéro de Masse *"]</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light font-monospace fw-bold"><i class="bi bi-hash"></i></span>
                             <input type="number" class="form-control font-monospace fw-bold"
                                    @bind="_numeroInput" disabled="@_estModeEdition" min="1" max="9" placeholder="Ex: 8" />
                         </div>
-                        <div class="form-text text-muted small">Chiffre unique entre 1 et 9 définissant la classe de comptes.</div>
+                        <div class="form-text text-muted small">@T["Chiffre unique entre 1 et 9 définissant la classe de comptes."]</div>
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label small fw-bold text-secondary">Intitulé / Libellé officiel *</label>
+                        <label class="form-label small fw-bold text-secondary">@T["Intitulé / Libellé officiel *"]</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light"><i class="bi bi-fonts"></i></span>
-                            <input type="text" class="form-control fw-semibold" @bind="_libelleInput" placeholder="Ex: Comptes de charges" />
+                            <input type="text" class="form-control fw-semibold" @bind="_libelleInput" placeholder="@T["Ex: Comptes de charges"]" />
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top-0 p-3 px-4">
-                    <button class="btn btn-light px-3 fw-semibold" @onclick="FermerModal">Annuler</button>
+                    <button class="btn btn-light px-3 fw-semibold" @onclick="FermerModal">@T["Annuler"]</button>
                     <button class="btn btn-primary px-4 fw-bold shadow-sm" @onclick="SauvegarderAsync" disabled="@_isSubmitting">
                         @if (_isSubmitting)
                         {

@@ -19,9 +19,9 @@ public partial class Caisse
         // Ce qui est réservé par des commandes n'est plus vendable : on affiche le disponible (la réserve s'affiche à part)
         var dispo = Disponible(a);
         var q = dispo.ToString("0.###");
-        if (dispo <= 0) return ("stock-rupture", a.StockReserve > 0 && a.StockActuel > 0 ? "Tout réservé" : "Rupture");
-        if (a.StockAlerte > 0 && dispo <= a.StockAlerte) return ("stock-bas", $"Stock bas : {q}");
-        return ("stock-ok", $"Stock : {q}");
+        if (dispo <= 0) return ("stock-rupture", a.StockReserve > 0 && a.StockActuel > 0 ? Langue.T("Tout réservé") : Langue.T("Rupture"));
+        if (a.StockAlerte > 0 && dispo <= a.StockAlerte) return ("stock-bas", Langue.T("Stock bas : {0}", q));
+        return ("stock-ok", Langue.T("Stock : {0}", q));
     }
 
     private static string UniteSuffixe(ProduitCommerceDto a) => (a.Unite ?? 0) switch
@@ -36,11 +36,11 @@ public partial class Caisse
 
     private static string LibelleMode(ModePaiementPos m) => m switch
     {
-        ModePaiementPos.Especes => "Espèces",
-        ModePaiementPos.Carte => "Carte",
-        ModePaiementPos.MobileMoney => "Mobile Money",
-        ModePaiementPos.Credit => "Crédit client",
-        ModePaiementPos.Points => "Points",
+        ModePaiementPos.Especes => Langue.T("Espèces"),
+        ModePaiementPos.Carte => Langue.T("Carte"),
+        ModePaiementPos.MobileMoney => Langue.T("Mobile Money"),
+        ModePaiementPos.Credit => Langue.T("Crédit client"),
+        ModePaiementPos.Points => Langue.T("Points"),
         _ => m.ToString()
     };
 

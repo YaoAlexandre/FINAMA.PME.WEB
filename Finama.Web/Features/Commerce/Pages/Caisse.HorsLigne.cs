@@ -84,7 +84,7 @@ public partial class Caisse
             _caisses = new() { new CaissePosDto { Id = c.Session.CaisseId, Code = c.CaisseCode, Libelle = c.CaisseLibelle, SessionOuverte = true } };
             _articles = c.Articles;
             FiltrerArticles();
-            Notif.Avertir($"Pas de réseau : la caisse fonctionne avec le catalogue du {c.EnregistreLe.ToLocalTime():dd/MM à HH:mm}. Les ventes seront envoyées au retour du réseau.", "Hors connexion");
+            Notif.Avertir(Langue.T("Pas de réseau : la caisse fonctionne avec le catalogue du {0:dd/MM HH:mm}. Les ventes seront envoyées au retour du réseau.", c.EnregistreLe.ToLocalTime()), "Hors connexion");
         }
         catch { }
     }
@@ -102,7 +102,7 @@ public partial class Caisse
         var code = new string((_caisses.FirstOrDefault(c => c.Id == _session.CaisseId)?.Code ?? "C").ToUpperInvariant().Where(char.IsLetterOrDigit).Take(10).ToArray());
         if (code.Length == 0) code = "C";
         var jour = maintenant.ToLocalTime().ToString("yyMMdd");
-        var n = await _jsHorsLigne.InvokeAsync<int>("prochainNumero", $"compteur:{_session.CaisseId}:{jour}");
+        var n = await _jsHorsLigne.InvokeAsync<int>("prochainNumero", Langue.T("compteur:{0}:{1}", _session.CaisseId, jour));
         var numero = $"HL-{code}-{jour}-{n:D4}";
 
         var vente = new VenteEnFile
@@ -118,7 +118,7 @@ public partial class Caisse
         await EnregistrerContexteLocalAsync();
         await RafraichirFileAsync();
 
-        Notif.Avertir($"Vente enregistrée sur l'appareil (ticket {numero}). Elle sera envoyée automatiquement au retour du réseau.", "Hors connexion");
+        Notif.Avertir(Langue.T("Vente enregistrée sur l'appareil (ticket {0}). Elle sera envoyée automatiquement au retour du réseau.", numero), "Hors connexion");
         return new TicketPosDto
         {
             Id = requete.ClientRequestId, NumeroTicket = numero, DateVente = maintenant,
@@ -200,7 +200,7 @@ public partial class Caisse
                 else
                 {
                     await _jsHorsLigne.InvokeVoidAsync("fileMarquerErreur", v.Id,
-                        string.IsNullOrEmpty(reponse.Message) ? $"Refusée par le serveur (erreur {(int)statut})." : reponse.Message);
+                        string.IsNullOrEmpty(reponse.Message) ? Langue.T("Refusée par le serveur (erreur {0}).", (int)statut) : reponse.Message);
                 }
             }
 
@@ -219,11 +219,11 @@ public partial class Caisse
             _synchronisation = false;
             await RafraichirFileAsync();
             if (envoyees > 0)
-                Notif.Succes($"{envoyees} vente(s) faite(s) hors connexion envoyée(s) au serveur.", "Synchronisation");
+                Notif.Succes(Langue.T("{0} vente(s) faite(s) hors connexion envoyée(s) au serveur.", envoyees), "Synchronisation");
             else if (manuel && !reseauOk)
                 Notif.Avertir("Toujours pas de réseau : nouvel essai automatique dans quelques secondes.", "Synchronisation");
             if (_ventesEnErreur > 0 && envoyees > 0)
-                Notif.Erreur($"{_ventesEnErreur} vente(s) refusée(s) par le serveur : ouvrez « à envoyer » pour le détail.", "Synchronisation");
+                Notif.Erreur(Langue.T("{0} vente(s) refusée(s) par le serveur : ouvrez « à envoyer » pour le détail.", _ventesEnErreur), "Synchronisation");
         }
     }
 

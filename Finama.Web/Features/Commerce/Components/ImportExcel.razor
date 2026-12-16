@@ -19,24 +19,24 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable @(_lignes.Count > 0 ? "modal-xl" : "modal-lg")">
             <div class="modal-content border-0 shadow rounded-4">
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-arrow-up me-2" style="color:#3c8a5a;"></i>@Titre</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="Fermer" disabled="@_enCours"></button>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-arrow-up me-2" style="color:#3c8a5a;"></i>@T[Titre]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="Fermer" disabled="@_enCours"></button>
                 </div>
                 <div class="modal-body">
                     @if (_final is not null)
                     {
                         @* ───── Import enregistré ───── *@
                         <div class="rounded-4 p-3 mb-3" style="background:#eef7f1;border:1px solid #d3eadb;">
-                            <div class="fw-semibold" style="color:#2f6b45;"><i class="bi bi-check-circle-fill me-1"></i>Import enregistré</div>
+                            <div class="fw-semibold" style="color:#2f6b45;"><i class="bi bi-check-circle-fill me-1"></i>@T["Import enregistré"]</div>
                             <div class="small text-muted mt-1">
-                                @_final.NbEnregistrees @(Element)(s) enregistré(s).
-                                @if (_final.NbExistants > 0) { <span> @_final.NbExistants déjà présent(s). </span> }
-                                @if (_final.NbErreurs > 0) { <span style="color:#9a4a4a;"> @_final.NbErreurs ligne(s) en erreur, non importée(s). </span> }
-                                @if (_nbExclues > 0) { <span> @_nbExclues ligne(s) exclue(s). </span> }
-                                <span>L'import est noté dans l'historique.</span>
+                                @T["{0} {1}(s) enregistré(s).", _final.NbEnregistrees, T[Element]]
+                                @if (_final.NbExistants > 0) { <span> @T["{0} déjà présent(s).", _final.NbExistants] </span> }
+                                @if (_final.NbErreurs > 0) { <span style="color:#9a4a4a;"> @T["{0} ligne(s) en erreur, non importée(s).", _final.NbErreurs] </span> }
+                                @if (_nbExclues > 0) { <span> @T["{0} ligne(s) exclue(s).", _nbExclues] </span> }
+                                <span>@T["L'import est noté dans l'historique."]</span>
                             </div>
                         </div>
-                        <TableauResultatImport Lignes="_final.Lignes" Element="@Element" />
+                        <TableauResultatImport Lignes="_final.Lignes" Element="@Element" Feuilles="_feuilles" />
                     }
                     else if (_lignes.Count == 0)
                     {
@@ -44,11 +44,11 @@
                         <ol class="small text-muted ps-3 mb-3">
                             <li>
                                 Téléchargez le
-                                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @onclick="TelechargerModele" disabled="@_modeleEnCours">modèle Excel</button>
+                                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @onclick="TelechargerModele" disabled="@_modeleEnCours">@T["modèle Excel"]</button>
                                 et remplissez-le, ou utilisez votre propre fichier si ses colonnes portent des noms proches.
                             </li>
-                            <li>Choisissez le fichier (.xlsx) : ses lignes s'affichent, rien n'est encore enregistré.</li>
-                            <li>Vérifiez-les : corrigez une valeur ou décochez une ligne si besoin, puis enregistrez.</li>
+                            <li>@T["Choisissez le fichier (.xlsx) : ses lignes s'affichent, rien n'est encore enregistré."]</li>
+                            <li>@T["Vérifiez-les : corrigez une valeur ou décochez une ligne si besoin, puis enregistrez."]</li>
                         </ol>
 
                         @ChildContent
@@ -57,8 +57,8 @@
                                style="border-style:dashed !important;background:#fafcfb;">
                             <i class="bi bi-file-earmark-excel fs-3" style="color:#3c8a5a;"></i>
                             <div class="flex-grow-1 min-w-0">
-                                <div class="fw-semibold">Choisir un fichier Excel</div>
-                                <div class="small text-muted">Format .xlsx, 5 Mo au maximum</div>
+                                <div class="fw-semibold">@T["Choisir un fichier Excel"]</div>
+                                <div class="small text-muted">@T["Format .xlsx, 5 Mo au maximum"]</div>
                             </div>
                             @if (_enCours) { <span class="spinner-border spinner-border-sm text-success"></span> }
                             <InputFile OnChange="Choisir" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="d-none" disabled="@_enCours" />
@@ -66,7 +66,7 @@
 
                         @if (_historique.Count > 0)
                         {
-                            <div class="small fw-semibold text-muted mb-1"><i class="bi bi-clock-history me-1"></i>Derniers imports</div>
+                            <div class="small fw-semibold text-muted mb-1"><i class="bi bi-clock-history me-1"></i>@T["Derniers imports"]</div>
                             <div class="border rounded-3 small">
                                 @foreach (var h in _historique)
                                 {
@@ -74,7 +74,7 @@
                                         <span class="fw-semibold">@h.DateImport.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
                                         <span class="text-muted"> · @(h.Par ?? "—")@(string.IsNullOrEmpty(h.NomFichier) ? "" : $" · {h.NomFichier}")</span>
                                         <div class="text-muted">
-                                            @h.NbEnregistrees enregistré(s) sur @h.NbLignes ligne(s)@(h.NbIgnorees > 0 ? $", {h.NbIgnorees} déjà présent(s)" : "")@(h.NbErreurs > 0 ? $", {h.NbErreurs} erreur(s)" : "")
+                                            @T["{0} enregistré(s) sur {1} ligne(s)", h.NbEnregistrees, h.NbLignes]@(h.NbIgnorees > 0 ? ", " + T["{0} déjà présent(s)", h.NbIgnorees] : "")@(h.NbErreurs > 0 ? ", " + T["{0} erreur(s)", h.NbErreurs] : "")
                                             @if (!string.IsNullOrEmpty(h.Details)) { <span> · @h.Details</span> }
                                         </div>
                                     </div>
@@ -89,13 +89,13 @@
 
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <span class="small text-muted me-1"><i class="bi bi-file-earmark-excel me-1"></i>@_nomFichier</span>
-                            <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("ok")">@NbACreer à créer</span>
-                            @if (NbExistants > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("existant")">@NbExistants déjà présent(s)</span> }
-                            @if (NbErreurs > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("erreur")">@NbErreurs erreur(s)</span> }
-                            @if (_nbExcluesCourantes > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("exclue")">@_nbExcluesCourantes exclue(s)</span> }
-                            <button type="button" class="btn btn-link btn-sm ms-auto p-0" @onclick="ChangerFichier" disabled="@_enCours">Choisir un autre fichier</button>
+                            <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("ok")">@T["{0} à créer", NbACreer]</span>
+                            @if (NbExistants > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("existant")">@T["{0} déjà présent(s)", NbExistants]</span> }
+                            @if (NbErreurs > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("erreur")">@T["{0} erreur(s)", NbErreurs]</span> }
+                            @if (_nbExcluesCourantes > 0) { <span class="badge rounded-pill px-3 py-2 fw-normal" style="@StyleStatut("exclue")">@T["{0} exclue(s)", _nbExcluesCourantes]</span> }
+                            <button type="button" class="btn btn-link btn-sm ms-auto p-0" @onclick="ChangerFichier" disabled="@_enCours">@T["Choisir un autre fichier"]</button>
                         </div>
-                        @if (!string.IsNullOrEmpty(_avertissement)) { <div class="small text-muted mb-2">@_avertissement</div> }
+                        @if (!string.IsNullOrEmpty(_avertissement)) { <div class="small text-muted mb-2">@Langue.T(_avertissement)</div> }
 
                         @if (_modifie)
                         {
@@ -106,13 +106,13 @@
 
                         <div class="d-flex flex-wrap gap-2 mb-2">
                             <div class="btn-group btn-group-sm">
-                                <button class="btn @(_filtre == null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">Toutes (@_lignes.Count)</button>
-                                @if (NbErreurs > 0) { <button class="btn @(_filtre == "erreur" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("erreur"))">Erreurs</button> }
-                                @if (NbExistants > 0) { <button class="btn @(_filtre == "existant" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("existant"))">Déjà présents</button> }
+                                <button class="btn @(_filtre == null ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => Filtrer(null)">@T["Toutes ({0})", _lignes.Count]</button>
+                                @if (NbErreurs > 0) { <button class="btn @(_filtre == "erreur" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("erreur"))">@T["Erreurs"]</button> }
+                                @if (NbExistants > 0) { <button class="btn @(_filtre == "existant" ? "btn-secondary" : "btn-outline-secondary")" @onclick="@(() => Filtrer("existant"))">@T["Déjà présents"]</button> }
                             </div>
                             @if (NbErreurs > 0)
                             {
-                                <button class="btn btn-sm btn-outline-secondary" @onclick="ExclureErreurs" title="Décoche toutes les lignes en erreur">
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="ExclureErreurs" title="@T["Décoche toutes les lignes en erreur"]">
                                     <i class="bi bi-x-square me-1"></i>Exclure les lignes en erreur
                                 </button>
                             }
@@ -123,10 +123,10 @@
                                 <thead class="table-light" style="position:sticky;top:0;z-index:1;">
                                     <tr>
                                         <th class="ps-2" style="width:34px;">
-                                            <input type="checkbox" class="form-check-input" checked="@ToutesCochees" @onchange="e => CocherTout((bool)(e.Value ?? false))" title="Tout cocher ou décocher" />
+                                            <input type="checkbox" class="form-check-input" checked="@ToutesCochees" @onchange="e => CocherTout((bool)(e.Value ?? false))" title="@T["Tout cocher ou décocher"]" />
                                         </th>
-                                        <th style="width:48px;">Ligne</th>
-                                        <th style="min-width:180px;">Contrôle</th>
+                                        <th style="min-width:48px;">@T["Ligne"]</th>
+                                        <th style="min-width:180px;">@T["Contrôle"]</th>
                                         @foreach (var c in Champs)
                                         {
                                             <th>@c.Libelle@(c.Obligatoire ? " *" : "")</th>
@@ -138,11 +138,11 @@
                                     {
                                         <tr @key="l.Ligne" style="@(l.Inclure ? "" : "opacity:.45;")">
                                             <td class="ps-2"><input type="checkbox" class="form-check-input" checked="@l.Inclure" @onchange="e => Basculer(l, (bool)(e.Value ?? false))" /></td>
-                                            <td class="text-muted font-monospace">@l.Ligne</td>
+                                            <td class="text-muted font-monospace text-nowrap">@LibelleLigne(l.Ligne, _feuilles)</td>
                                             <td style="max-width:240px;">
                                                 @if (!l.Inclure)
                                                 {
-                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("exclue")">Exclue</span>
+                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("exclue")">@T["Exclue"]</span>
                                                 }
                                                 else if (l.Verifiee)
                                                 {
@@ -151,7 +151,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("modifie")">À revérifier</span>
+                                                    <span class="badge rounded-pill fw-normal" style="@StyleStatut("modifie")">@T["À revérifier"]</span>
                                                 }
                                             </td>
                                             @foreach (var c in Champs)
@@ -172,7 +172,7 @@
                         {
                             <div class="d-flex align-items-center justify-content-end gap-2 mt-2 small">
                                 <button class="btn btn-sm btn-outline-secondary" @onclick="() => _page--" disabled="@(_page <= 1)"><i class="bi bi-chevron-left"></i></button>
-                                <span>Page @_page / @NbPages</span>
+                                <span>@T["Page {0} / {1}", _page, NbPages]</span>
                                 <button class="btn btn-sm btn-outline-secondary" @onclick="() => _page++" disabled="@(_page >= NbPages)"><i class="bi bi-chevron-right"></i></button>
                             </div>
                         }
@@ -181,18 +181,18 @@
                     @if (_erreur is not null)
                     {
                         <div class="rounded-3 p-2 px-3 small mt-3" style="background:#fbeeee;color:#9a4a4a;border:1px solid #f1d6d6;">
-                            <i class="bi bi-exclamation-circle me-1"></i>@_erreur
+                            <i class="bi bi-exclamation-circle me-1"></i>@Langue.T(_erreur)
                         </div>
                     }
                 </div>
                 <div class="modal-footer border-0">
                     @if (_final is not null)
                     {
-                        <button class="btn btn-success px-4" @onclick="Fermer">Fermer</button>
+                        <button class="btn btn-success px-4" @onclick="Fermer">@T["Fermer"]</button>
                     }
                     else
                     {
-                        <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">Annuler</button>
+                        <button class="btn btn-light" @onclick="Fermer" disabled="@_enCours">@T["Annuler"]</button>
                         @if (_lignes.Count > 0)
                         {
                             @if (_modifie)
@@ -253,6 +253,16 @@
     private ResultatImportDto? _final;
     private string? _nomFichier;
     private string? _avertissement;
+    private List<string>? _feuilles;   // feuilles lues : numéros de ligne « Feuille · n° »
+
+    /// <summary>« 12 » sur la 1re feuille ; « Janvier · 12 » sur les suivantes (classeur à plusieurs feuilles).</summary>
+    public static string LibelleLigne(int ligne, List<string>? feuilles)
+    {
+        if (feuilles is null || feuilles.Count <= 1) return ligne.ToString();
+        var rang = ligne / 100_000;
+        var nom = rang < feuilles.Count ? feuilles[rang] : $"F{rang + 1}";
+        return $"{(nom.Length > 12 ? nom[..12] + "…" : nom)} · {ligne % 100_000}";
+    }
     private string? _erreur;
     private bool _enCours;
     private bool _modeleEnCours;
@@ -285,8 +295,8 @@
         get
         {
             var n = NbACreer;
-            if (n == 0 && NbAjouts > 0) return $"Ajouter le stock de {NbAjouts} {Element}(s)";
-            return n > 0 ? $"Enregistrer {n} {Element}(s)" : "Enregistrer";
+            if (n == 0 && NbAjouts > 0) return Langue.T("Ajouter le stock de {0} {1}(s)", NbAjouts, Langue.T(Element));
+            return n > 0 ? Langue.T("Enregistrer {0} {1}(s)", n, Langue.T(Element)) : Langue.T("Enregistrer");
         }
     }
 
@@ -305,7 +315,7 @@
 
     private void Reinitialiser()
     {
-        _lignes = new(); Champs = new(); _final = null; _nomFichier = null; _avertissement = null; _erreur = null;
+        _lignes = new(); Champs = new(); _final = null; _nomFichier = null; _avertissement = null; _feuilles = null; _erreur = null;
         _filtre = null; _page = 1; _modifie = false; _parametresAnalyses = null; _nbExclues = 0;
     }
 
@@ -321,7 +331,7 @@
         try
         {
             var erreur = await Export.TelechargerAsync(UrlModele, NomModele);
-            if (erreur is not null) Notif.Erreur(erreur, "Modèle Excel");
+            if (erreur is not null) Notif.Erreur(erreur, Langue.TMaj("modèle Excel"));
         }
         finally { _modeleEnCours = false; }
     }
@@ -336,11 +346,11 @@
         if (!f.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
             _erreur = f.Name.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
-                ? "Ouvrez ce fichier dans Excel et enregistrez-le au format .xlsx (Fichier → Enregistrer sous)."
-                : "Choisissez un fichier Excel au format .xlsx.";
+                ? Langue.T("Ouvrez ce fichier dans Excel et enregistrez-le au format .xlsx (Fichier → Enregistrer sous).")
+                : Langue.T("Choisissez un fichier Excel au format .xlsx.");
             return;
         }
-        if (f.Size > 5 * 1024 * 1024) { _erreur = "Fichier trop lourd : 5 Mo au maximum."; return; }
+        if (f.Size > 5 * 1024 * 1024) { _erreur = Langue.T("Fichier trop lourd : 5 Mo au maximum."); return; }
 
         _enCours = true;
         try
@@ -361,7 +371,7 @@
             if (!r.IsSuccessStatusCode) { _erreur = await MessageErreurAsync(r); return; }
 
             var resultat = await r.Content.ReadFromJsonAsync<ResultatImportDto>();
-            if (resultat is null) { _erreur = "Réponse illisible."; return; }
+            if (resultat is null) { _erreur = Langue.T("Réponse illisible."); return; }
             _nomFichier = f.Name;
             Champs = resultat.Champs;
             _lignes = resultat.Lignes.Select(l => new LigneEdition
@@ -372,12 +382,13 @@
                 Message = l.Message
             }).ToList();
             _avertissement = resultat.Avertissement;
+            _feuilles = resultat.Feuilles;
             _parametresAnalyses = parametres;
             _modifie = false;
             _page = 1;
             _filtre = NbErreurs > 0 ? "erreur" : null;
         }
-        catch { _erreur = "Lecture ou envoi impossible : vérifiez votre connexion."; }
+        catch { _erreur = Langue.T("Lecture ou envoi impossible : vérifiez votre connexion."); }
         finally { _enCours = false; }
     }
 
@@ -408,17 +419,17 @@
     // 3. Revérification ou enregistrement des lignes cochées
     private async Task DemanderEnregistrement()
     {
-        var details = $"{NbACreer} {Element}(s) à créer"
-                      + (NbAjouts > 0 ? $", {NbAjouts} stock(s) à compléter" : "")
-                      + (NbErreurs > 0 ? $". {NbErreurs} ligne(s) en erreur ne seront pas importées" : "")
-                      + (_nbExcluesCourantes > 0 ? $". {_nbExcluesCourantes} ligne(s) exclue(s)" : "") + ".";
+        var details = Langue.T("{0} {1}(s) à créer", NbACreer, Langue.T(Element))
+                      + (NbAjouts > 0 ? Langue.T(", {0} stock(s) à compléter", NbAjouts) : "")
+                      + (NbErreurs > 0 ? Langue.T(". {0} ligne(s) en erreur ne seront pas importées", NbErreurs) : "")
+                      + (_nbExcluesCourantes > 0 ? Langue.T(". {0} ligne(s) exclue(s)", _nbExcluesCourantes) : "") + ".";
         await _confirm.ExecuterAsync(details, "Enregistrer l'import ?", "Enregistrer", ConfirmationType.Question, () => VerifierAsync(true));
     }
 
     private async Task VerifierAsync(bool confirmer)
     {
         var incluses = Incluses.ToList();
-        if (incluses.Count == 0) { _erreur = "Aucune ligne cochée."; return; }
+        if (incluses.Count == 0) { _erreur = Langue.T("Aucune ligne cochée."); return; }
 
         _enCours = true; _erreur = null;
         StateHasChanged();
@@ -435,15 +446,15 @@
             if (!r.IsSuccessStatusCode) { _erreur = await MessageErreurAsync(r); return; }
 
             var resultat = await r.Content.ReadFromJsonAsync<ResultatImportDto>();
-            if (resultat is null) { _erreur = "Réponse illisible."; return; }
+            if (resultat is null) { _erreur = Langue.T("Réponse illisible."); return; }
             _parametresAnalyses = parametres;
-            _avertissement = resultat.Avertissement;
+            _avertissement = resultat.Avertissement ?? _avertissement;   // garde la note de lecture (feuilles lues ou ignorées)
 
             if (confirmer)
             {
                 _nbExclues = _nbExcluesCourantes;
                 _final = resultat;
-                if (resultat.NbEnregistrees > 0) Notif.Succes($"{resultat.NbEnregistrees} {Element}(s) importé(s).", "Import terminé");
+                if (resultat.NbEnregistrees > 0) Notif.Succes(Langue.T("{0} {1}(s) importé(s).", resultat.NbEnregistrees, Langue.T(Element)), "Import terminé");
                 await OnTermine.InvokeAsync();
                 return;
             }
@@ -459,7 +470,7 @@
             _modifie = false;
             if (_filtre == "erreur" && NbErreurs == 0) _filtre = null;
         }
-        catch { _erreur = "Envoi impossible : vérifiez votre connexion."; }
+        catch { _erreur = Langue.T("Envoi impossible : vérifiez votre connexion."); }
         finally { _enCours = false; }
     }
 
@@ -467,7 +478,7 @@
     {
         string? message = null;
         try { message = (await r.Content.ReadFromJsonAsync<ReponseMessage>())?.Message; } catch { }
-        return message ?? ((int)r.StatusCode == 403 ? "Votre profil ne permet pas cet import." : $"Import refusé (code {(int)r.StatusCode}).");
+        return message ?? ((int)r.StatusCode == 403 ? Langue.T("Votre profil ne permet pas cet import.") : Langue.T("Import refusé (code {0}).", (int)r.StatusCode));
     }
 
     private async Task Fermer()
@@ -479,13 +490,13 @@
 
     internal static string LibelleStatut(string s) => s switch
     {
-        "ok" => "À créer",
-        "existant" => "Déjà présent",
-        "doublon" => "Doublon",
-        "cree" => "Créé",
-        "ajoute" => "Stock ajouté",
-        "ignore" => "Ignoré",
-        "erreur" => "Erreur",
+        "ok" => Langue.T("À créer"),
+        "existant" => Langue.T("Déjà présent"),
+        "doublon" => Langue.T("Doublon"),
+        "cree" => Langue.T("Créé"),
+        "ajoute" => Langue.T("Stock ajouté"),
+        "ignore" => Langue.T("Ignoré"),
+        "erreur" => Langue.T("Erreur"),
         _ => s
     };
 

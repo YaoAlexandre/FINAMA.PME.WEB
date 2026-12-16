@@ -53,6 +53,8 @@ public class ProduitCommerceDto
     }
 
     public bool SuiviLots { get; set; }
+    /// <summary>Matière première, emballage… : suivi en stock mais absent de la caisse.</summary>
+    public bool HorsCaisse { get; set; }
     public bool GereStock { get; set; } = true;
     public bool EstActif { get; set; } = true;
     public string? CodeBarres { get; set; }
@@ -154,6 +156,8 @@ public class TicketPosDto
     public decimal TotalTTC { get; set; }
     public decimal MontantPaye { get; set; }
     public decimal RenduMonnaie { get; set; }
+    /// <summary>Facture normalisée e-MECeF (Bénin), si activée.</summary>
+    public EmecefTicketDto? Emecef { get; set; }
 }
 
 public class ClotureLignePosDto
@@ -180,6 +184,7 @@ public class ClientCommerceDto
     public string Nom { get; set; } = "";
     public TypeClientCommerce Type { get; set; } = TypeClientCommerce.Particulier;
     public string? Telephone { get; set; }
+    public string? Telephone2 { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
     public string? Canal { get; set; }
@@ -200,6 +205,7 @@ public class SaveClientCommerceRequest
     public string Nom { get; set; } = "";
     public TypeClientCommerce Type { get; set; } = TypeClientCommerce.Particulier;
     public string? Telephone { get; set; }
+    public string? Telephone2 { get; set; }
     public string? Email { get; set; }
     public string? Adresse { get; set; }
     public string? Canal { get; set; }
@@ -485,6 +491,8 @@ public class ResultatImportDto
     public string? Avertissement { get; set; }
     public List<ChampImportDto> Champs { get; set; } = new();
     public string? NomFichier { get; set; }
+    /// <summary>Feuilles lues (classeur à plusieurs feuilles) : Ligne = rang de la feuille × 100 000 + n° de ligne.</summary>
+    public List<string>? Feuilles { get; set; }
 }
 
 public class ChampImportDto
@@ -518,4 +526,33 @@ public class ImportHistoriqueDto
     public int NbIgnorees { get; set; }
     public int NbErreurs { get; set; }
     public string? Details { get; set; }
+}
+
+/// <summary>Facture normalisée e-MECeF du ticket. Statut : EnAttente, Normalisee ou Erreur.</summary>
+public class EmecefTicketDto
+{
+    public string Statut { get; set; } = "";
+    public string? Ifu { get; set; }
+    public string? CodeMecef { get; set; }
+    public string? QrCode { get; set; }
+    public string? Compteurs { get; set; }
+    public string? Nim { get; set; }
+    public string? DateMecef { get; set; }
+    public bool ModeTest { get; set; }
+    public string? Erreur { get; set; }
+    public bool EstNormalisee => Statut == "Normalisee";
+}
+
+/// <summary>Versement d'un livreur : argent des livraisons rapporté au magasin.</summary>
+public class VersementLivreurCommerceDto
+{
+    public Guid Id { get; set; }
+    public Guid LivreurId { get; set; }
+    public string LivreurNom { get; set; } = "";
+    public decimal Montant { get; set; }
+    public ModePaiementPos Mode { get; set; }
+    public string? Reference { get; set; }
+    public DateTime DateReglement { get; set; }
+    public decimal SoldeApres { get; set; }
+    public string? RecuPar { get; set; }
 }

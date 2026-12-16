@@ -27,5 +27,5 @@ public static class NotificationExtensions
         => Erreur(n, "Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.", titre);
 
     private static void Afficher(NotificationService n, NotificationSeverity severite, string titre, string message, double dureeMs)
-        => n.Notify(new NotificationMessage { Severity = severite, Summary = titre, Detail = message, Duration = dureeMs });
+        => n.Notify(new NotificationMessage { Severity = severite, Summary = Langue.T(titre), Detail = Langue.T(message), Duration = dureeMs });
 }

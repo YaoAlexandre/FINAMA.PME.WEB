@@ -6,13 +6,13 @@
 @inject ApiClient Api
 @inject SupportService Support
 
-<PageTitle>Entreprises | Administration Finama</PageTitle>
+<PageTitle>@T["Entreprises | Administration Finama"]</PageTitle>
 
 <div class="container-fluid py-4 px-2 px-md-4">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold text-dark mb-1">Entreprises</h3>
-            <p class="text-muted small mb-0">Abonnements, accès, utilisateurs et comptabilité de chaque entreprise.</p>
+            <h3 class="fw-bold text-dark mb-1">@T["Entreprises"]</h3>
+            <p class="text-muted small mb-0">@T["Abonnements, accès, utilisateurs et comptabilité de chaque entreprise."]</p>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary btn-sm px-3" href="/superadmin/demandes-acces">
@@ -34,7 +34,7 @@
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-            <p class="text-muted mb-0">Chargement des entreprises...</p>
+            <p class="text-muted mb-0">@T["Chargement des entreprises..."]</p>
         </div>
     }
     else
@@ -43,13 +43,13 @@
         {
             <div class="row g-3 mb-4">
                 <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 h-100">
-                    <span class="text-muted small">Entreprises</span><h2 class="fw-bold m-0 mt-1">@stats.TotalTenants</h2></div></div>
+                    <span class="text-muted small">@T["Entreprises"]</span><h2 class="fw-bold m-0 mt-1">@stats.TotalTenants</h2></div></div>
                 <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 h-100 border-start border-success border-4">
-                    <span class="text-muted small">Actives</span><h2 class="fw-bold text-success m-0 mt-1">@stats.TenantsActifs</h2></div></div>
+                    <span class="text-muted small">@T["Actives"]</span><h2 class="fw-bold text-success m-0 mt-1">@stats.TenantsActifs</h2></div></div>
                 <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 h-100 border-start border-danger border-4">
-                    <span class="text-muted small">Suspendues</span><h2 class="fw-bold text-danger m-0 mt-1">@stats.TenantsSuspendus</h2></div></div>
+                    <span class="text-muted small">@T["Suspendues"]</span><h2 class="fw-bold text-danger m-0 mt-1">@stats.TenantsSuspendus</h2></div></div>
                 <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 h-100 border-start border-info border-4">
-                    <span class="text-muted small">Utilisateurs</span><h2 class="fw-bold text-info m-0 mt-1">@stats.TotalUtilisateurs</h2></div></div>
+                    <span class="text-muted small">@T["Utilisateurs"]</span><h2 class="fw-bold text-info m-0 mt-1">@stats.TotalUtilisateurs</h2></div></div>
             </div>
         }
 
@@ -61,7 +61,7 @@
                         {
                             <button class="btn btn-sm rounded-pill @(filtre == f ? "btn-dark" : "btn-outline-secondary")"
                                     @onclick="() => { filtre = f; _page = 1; }">
-                                @libelle <span class="opacity-75 ms-1">@n</span>
+                                @T[libelle] <span class="opacity-75 ms-1">@n</span>
                             </button>
                         }
                     </div>
@@ -69,7 +69,7 @@
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
                             <input type="text" class="form-control bg-light border-start-0"
-                                   placeholder="Rechercher par nom, email ou pays"
+                                   placeholder="@T["Rechercher par nom, email ou pays"]"
                                    @bind="rechercheTerme" @bind:event="oninput" />
                         </div>
                     </div>
@@ -80,8 +80,8 @@
             {
                 <div class="p-5 text-center text-muted">
                     <i class="bi bi-search fs-2 d-block mb-2"></i>
-                    <p class="mb-2">Aucune entreprise ne correspond à ces critères.</p>
-                    <button class="btn btn-sm btn-outline-secondary" @onclick="ReinitialiserFiltres">Réinitialiser les filtres</button>
+                    <p class="mb-2">@T["Aucune entreprise ne correspond à ces critères."]</p>
+                    <button class="btn btn-sm btn-outline-secondary" @onclick="ReinitialiserFiltres">@T["Réinitialiser les filtres"]</button>
                 </div>
             }
             else
@@ -90,11 +90,11 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light border-bottom">
                             <tr class="text-secondary small">
-                                <th>Entreprise</th>
-                                <th>Abonnement</th>
-                                <th>Utilisateurs</th>
-                                <th>Statut</th>
-                                <th class="text-end">Actions</th>
+                                <th>@T["Entreprise"]</th>
+                                <th>@T["Abonnement"]</th>
+                                <th>@T["Utilisateurs"]</th>
+                                <th>@T["Statut"]</th>
+                                <th class="text-end">@T["Actions"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -104,11 +104,19 @@
                                 <tr>
                                     <td>
                                         <div class="fw-bold text-dark">@t.Nom</div>
+                                        @if (t.NbStructures > 1)
+                                        {
+                                            <div class="small text-muted" title="@T["Avec : {0}", string.Join(", ", t.AutresStructures ?? new())]"><i class="bi bi-buildings me-1"></i>@T["Groupe de {0} structures", t.NbStructures]</div>
+                                        }
                                         <div class="small text-muted">@t.Email@(string.IsNullOrEmpty(t.Pays) ? "" : $" — {t.Pays}")</div>
                                     </td>
                                     <td>
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@PlansAbonnement.Libelle(t.Plan)</span>
-                                        <div class="small @classe mt-1">@texte</div>
+                                        <div class="small @classe mt-1">@T[texte]</div>
+                                        @if (t.EssaiProJusquau is { } ep && ep > DateTime.UtcNow)
+                                        {
+                                            <div class="small text-success"><i class="bi bi-unlock me-1"></i>@T["Fonctions payantes jusqu'au {0:dd/MM/yyyy}", ep.ToLocalTime()]</div>
+                                        }
                                     </td>
                                     <td><span class="badge bg-secondary-subtle text-secondary border"><i class="bi bi-person me-1"></i>@t.NbUtilisateurs</span></td>
                                     <td>@BadgeStatut(t.EstActif)</td>
@@ -127,12 +135,13 @@
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
                                     <h6 class="fw-bold text-dark mb-0">@t.Nom</h6>
+                                    @if (t.NbStructures > 1) { <div class="small text-muted"><i class="bi bi-buildings me-1"></i>@T["Groupe de {0} structures", t.NbStructures]</div> }
                                     <span class="small text-muted">@t.Email</span>
                                 </div>
                                 @BadgeStatut(t.EstActif)
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
-                                <span><span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1">@PlansAbonnement.Libelle(t.Plan)</span><span class="@classe">@texte</span></span>
+                                <span><span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1">@T[PlansAbonnement.Libelle(t.Plan)]</span><span class="@classe">@T[texte]</span></span>
                                 <span class="text-muted"><i class="bi bi-person me-1"></i>@t.NbUtilisateurs</span>
                             </div>
                             <div class="mt-3 d-flex justify-content-end">@BoutonsActions(t)</div>
@@ -158,30 +167,41 @@
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <h5 class="modal-title fw-bold">Abonnement</h5>
-                        <div class="text-muted small">@tenantAbo.Nom · actuellement <strong>@PlansAbonnement.Libelle(tenantAbo.Plan)</strong></div>
+                        <h5 class="modal-title fw-bold">@T["Abonnement"]</h5>
+                        <div class="text-muted small">@T["{0} · actuellement", tenantAbo.Nom] <strong>@PlansAbonnement.Libelle(tenantAbo.Plan)</strong></div>
                     </div>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantAbo = null" disabled="@abonnementBusy"></button>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantAbo = null" disabled="@abonnementBusy"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label small fw-medium">Formule</label>
+                    <label class="form-label small fw-medium">@T["Formule"]</label>
                     <select class="form-select mb-1" @bind="planChoisi">
                         @foreach (var p in PlansAbonnement.AvecEssai.Where(p => _estSuperAdmin || p.Valeur == PlansAbonnement.Essai))
                         {
-                            <option value="@p.Valeur">@p.Libelle</option>
+                            <option value="@p.Valeur">@T[p.Libelle]</option>
                         }
                     </select>
                     <div class="form-text mb-3">
                         @(planChoisi == PlansAbonnement.Essai
-                            ? "Essai : l'entreprise garde l'accès, les fonctions payantes restent verrouillées."
-                            : "Formule payante : toutes les fonctions réservées sont débloquées.")
+                            ? Langue.T("Essai : l'entreprise garde l'accès, les fonctions payantes restent verrouillées.")
+                            : Langue.T("Formule payante : toutes les fonctions réservées sont débloquées."))
                     </div>
+
+                    @if (tenantAbo.NbStructures > 1)
+                    {
+                        <div class="border rounded p-2 mb-3 small">
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" id="aboGroupe" @bind="appliquerAuGroupe" />
+                                <label class="form-check-label fw-medium" for="aboGroupe">@T["Appliquer aux {0} structures du groupe", tenantAbo.NbStructures]</label>
+                            </div>
+                            <div class="text-muted">Même formule et même échéance pour : @tenantAbo.Nom, @string.Join(", ", tenantAbo.AutresStructures ?? new()). Un seul paiement.</div>
+                        </div>
+                    }
 
                     @if (_estSuperAdmin)
                     {
-                        <div class="btn-group w-100 mb-3" role="group" aria-label="Comment fixer l'échéance">
-                            <button type="button" class="btn btn-sm @(!modeDateFin ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => modeDateFin = false">Ajouter une durée</button>
-                            <button type="button" class="btn btn-sm @(modeDateFin ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => modeDateFin = true">Choisir la date de fin</button>
+                        <div class="btn-group w-100 mb-3" role="group" aria-label="@T["Comment fixer l'échéance"]">
+                            <button type="button" class="btn btn-sm @(!modeDateFin ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => modeDateFin = false">@T["Ajouter une durée"]</button>
+                            <button type="button" class="btn btn-sm @(modeDateFin ? "btn-secondary" : "btn-outline-secondary")" @onclick="() => modeDateFin = true">@T["Choisir la date de fin"]</button>
                         </div>
                     }
                     else
@@ -193,14 +213,14 @@
 
                     @if (modeDateFin)
                     {
-                        <label class="form-label small fw-medium">Date de fin</label>
+                        <label class="form-label small fw-medium">@T["Date de fin"]</label>
                         <input type="date" class="form-control mb-1" value="@dateFinChoisie.ToString("yyyy-MM-dd")"
                                @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) dateFinChoisie = d; }" />
-                        <div class="form-text mb-3">Correction directe, sans paiement : erreur de saisie, geste commercial ou fin anticipée (une date passée coupe l'accès).</div>
+                        <div class="form-text mb-3">@T["Correction directe, sans paiement : erreur de saisie, geste commercial ou fin anticipée (une date passée coupe l'accès)."]</div>
                     }
                     else
                     {
-                    <label class="form-label small fw-medium">Durée à ajouter</label>
+                    <label class="form-label small fw-medium">@T["Durée à ajouter"]</label>
                     <div class="btn-group w-100 mb-2" role="group">
                         @foreach (var d in _estSuperAdmin ? new[] { 30, 90, 180, 365 } : new[] { 7, 15, 30, 90 })
                         {
@@ -210,7 +230,7 @@
                     </div>
                     <div class="input-group input-group-sm mb-3">
                         <input type="number" min="1" class="form-control" @bind="dureeJours" @bind:event="oninput" />
-                        <span class="input-group-text">jours</span>
+                        <span class="input-group-text">@T["jours"]</span>
                     </div>
 
                     @if (planChoisi != PlansAbonnement.Essai)
@@ -218,40 +238,60 @@
                     <div class="border rounded p-3 mb-3">
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" id="paiementRecu" @bind="paiementRecu" />
-                            <label class="form-check-label small fw-medium" for="paiementRecu">Paiement reçu (enregistrer et envoyer un reçu)</label>
+                            <label class="form-check-label small fw-medium" for="paiementRecu">@T["Paiement reçu (enregistrer et envoyer un reçu)"]</label>
                         </div>
                         @if (paiementRecu)
                         {
                             <div class="row g-2">
+                                @if (appliquerAuGroupe && tenantAbo.NbStructures > 1)
+                                {
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">@T["Prix pour 1 structure"]</label>
+                                        <input type="number" min="0" step="500" class="form-control form-control-sm" @bind="prixStructure" @bind:event="oninput" @bind:after="CalculerMontantGroupe" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">@T["Remise structures en plus"]</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" min="0" max="100" step="5" class="form-control" @bind="remiseSupplementaires" @bind:event="oninput" @bind:after="CalculerMontantGroupe" />
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    @if (prixStructure > 0)
+                                    {
+                                        <div class="col-12 small text-muted">
+                                            @prixStructure.Value.ToString("N0") + @(tenantAbo.NbStructures - 1) × @PrixSupplementaire.ToString("N0") = <strong class="text-dark">@MontantGroupe.ToString("N0") FCFA</strong> (montant repris ci-dessous)
+                                        </div>
+                                    }
+                                }
                                 <div class="col-7">
-                                    <label class="form-label small mb-1">Montant</label>
+                                    <label class="form-label small mb-1">@T["Montant"]</label>
                                     <div class="input-group input-group-sm">
                                         <input type="number" min="0" step="500" class="form-control" @bind="montantPaiement" @bind:event="oninput" placeholder="Ex : 15000" />
-                                        <span class="input-group-text">FCFA</span>
+                                        <span class="input-group-text">@T["FCFA"]</span>
                                     </div>
                                 </div>
                                 <div class="col-5">
-                                    <label class="form-label small mb-1">Mode</label>
+                                    <label class="form-label small mb-1">@T["Mode"]</label>
                                     <select class="form-select form-select-sm" @bind="modePaiement">
                                         @foreach (var m in ModesPaiement.Liste)
                                         {
-                                            <option value="@m.Valeur">@m.Libelle</option>
+                                            <option value="@m.Valeur">@T[m.Libelle]</option>
                                         }
                                     </select>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label small mb-1">Référence de la transaction <span class="text-muted">(facultatif)</span></label>
-                                    <input class="form-control form-control-sm" @bind="referencePaiement" maxlength="100" placeholder="Ex : ID Flooz / T-Money" />
+                                    <label class="form-label small mb-1">@T["Référence de la transaction"] <span class="text-muted">@T["(facultatif)"]</span></label>
+                                    <input class="form-control form-control-sm" @bind="referencePaiement" maxlength="100" placeholder="@T["Ex : ID Flooz / T-Money"]" />
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label small mb-1">Note <span class="text-muted">(facultatif)</span></label>
+                                    <label class="form-label small mb-1">@T["Note"] <span class="text-muted">@T["(facultatif)"]</span></label>
                                     <input class="form-control form-control-sm" @bind="notePaiement" maxlength="500" />
                                 </div>
                             </div>
                         }
                         else
                         {
-                            <div class="text-muted small">Sans paiement : prolongation offerte (geste commercial, test…).</div>
+                            <div class="text-muted small">@T["Sans paiement : prolongation offerte (geste commercial, test…)."]</div>
                         }
                     </div>
                     }
@@ -262,12 +302,12 @@
                         Nouvelle échéance : <strong class="text-success">@((modeDateFin ? dateFinChoisie : NouvelleEcheance.ToLocalTime()).ToString("dd/MM/yyyy"))</strong>
                         @if (!modeDateFin)
                         {
-                            <div class="text-muted mt-1">La durée est ajoutée à l'échéance en cours si elle n'est pas dépassée.</div>
+                            <div class="text-muted mt-1">@T["La durée est ajoutée à l'échéance en cours si elle n'est pas dépassée."]</div>
                         }
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => tenantAbo = null" disabled="@abonnementBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => tenantAbo = null" disabled="@abonnementBusy">@T["Annuler"]</button>
                     <button class="btn btn-primary" @onclick="EnregistrerAbonnement"
                             disabled="@(abonnementBusy || (!modeDateFin && (dureeJours <= 0 || (planChoisi != PlansAbonnement.Essai && paiementRecu && !(montantPaiement > 0)))))">
                         @if (abonnementBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
@@ -288,30 +328,30 @@
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <h5 class="modal-title fw-bold"><i class="bi bi-headset text-warning me-2"></i>Accéder en mode support</h5>
+                        <h5 class="modal-title fw-bold"><i class="bi bi-headset text-warning me-2"></i>@T["Accéder en mode support"]</h5>
                         <div class="text-muted small">@tenantSupport.Nom</div>
                     </div>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantSupport = null" disabled="@supportBusy"></button>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantSupport = null" disabled="@supportBusy"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label small fw-bold">Motif de l'accès *</label>
+                    <label class="form-label small fw-bold">@T["Motif de l'accès *"]</label>
                     <textarea class="form-control mb-1" rows="2" @bind="supportMotif" @bind:event="oninput"
-                              placeholder="Ex. : Demande du client par WhatsApp — balance déséquilibrée"></textarea>
-                    <div class="form-text mb-3">Le motif est visible par l'administrateur de l'entreprise dans « Mon entreprise ».</div>
+                              placeholder="@T["Ex. : Demande du client par WhatsApp — balance déséquilibrée"]"></textarea>
+                    <div class="form-text mb-3">@T["Le motif est visible par l'administrateur de l'entreprise dans « Mon entreprise »."]</div>
 
-                    <label class="form-label small fw-bold">Durée</label>
+                    <label class="form-label small fw-bold">@T["Durée"]</label>
                     <div class="btn-group w-100 mb-3" role="group">
                         @foreach (var d in new[] { 30, 60, 120 })
                         {
                             <button type="button" class="btn btn-sm @(supportDuree == d ? "btn-warning" : "btn-outline-warning")" @onclick="() => supportDuree = d">
-                                @(d < 60 ? $"{d} min" : $"{d / 60} h")
+                                @(d < 60 ? Langue.T("{0} min", d) : $"{d / 60} h")
                             </button>
                         }
                     </div>
 
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" role="switch" id="support-ro" @bind="supportLectureSeule" />
-                        <label class="form-check-label" for="support-ro"><strong>Lecture seule</strong> (recommandé)</label>
+                        <label class="form-check-label" for="support-ro"><strong>@T["Lecture seule"]</strong> @T["(recommandé)"]</label>
                     </div>
                     @if (!supportLectureSeule)
                     {
@@ -321,7 +361,7 @@
                     }
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => tenantSupport = null" disabled="@supportBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => tenantSupport = null" disabled="@supportBusy">@T["Annuler"]</button>
                     <button class="btn btn-warning fw-bold" @onclick="DemarrerSupport" disabled="@(supportBusy || (supportMotif?.Trim().Length ?? 0) < 5)">
                         @if (supportBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Accéder à l'entreprise
@@ -340,24 +380,24 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-trash3 me-2"></i>Supprimer l'entreprise</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy"></button>
+                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-trash3 me-2"></i>@T["Supprimer l'entreprise"]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-2">Réservé aux comptes d'essai, aux doublons et aux tests. Pour <b>@tenantSupprimer.Nom</b> :</p>
+                    <p class="mb-2">@T["Réservé aux comptes d'essai, aux doublons et aux tests. Pour"] <b>@tenantSupprimer.Nom</b> :</p>
                     <ul class="small mb-3">
-                        <li>ses @tenantSupprimer.NbUtilisateurs utilisateur(s) sont déconnectés et ne pourront plus se connecter ;</li>
-                        <li>l'entreprise disparaît des listes et des statistiques ;</li>
-                        <li>les adresses e-mail sont libérées : la personne pourra se réinscrire.</li>
+                        <li>@T["ses {0} utilisateur(s) sont déconnectés et ne pourront plus se connecter ;", tenantSupprimer.NbUtilisateurs]</li>
+                        <li>@T["l'entreprise disparaît des listes et des statistiques ;"]</li>
+                        <li>@T["les adresses e-mail sont libérées : la personne pourra se réinscrire."]</li>
                     </ul>
                     <div class="alert alert-warning small py-2 mb-3">
                         Un client qui a déjà payé ne peut pas être supprimé : suspendez-le plutôt.
                     </div>
-                    <label class="form-label small fw-bold">Pour confirmer, tapez le nom de l'entreprise</label>
+                    <label class="form-label small fw-bold">@T["Pour confirmer, tapez le nom de l'entreprise"]</label>
                     <input class="form-control" @bind="confirmationNom" @bind:event="oninput" placeholder="@tenantSupprimer.Nom" autocomplete="off" />
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => tenantSupprimer = null" disabled="@supprimerBusy">@T["Annuler"]</button>
                     <button class="btn btn-danger" @onclick="Supprimer" disabled="@(supprimerBusy || !NomConfirme)">
                         @if (supprimerBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Supprimer définitivement
@@ -376,16 +416,16 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Renommer l'entreprise</h5>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantRenommer = null" disabled="@renommerBusy"></button>
+                    <h5 class="modal-title fw-bold">@T["Renommer l'entreprise"]</h5>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantRenommer = null" disabled="@renommerBusy"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label small fw-bold">Nouveau nom (raison sociale)</label>
+                    <label class="form-label small fw-bold">@T["Nouveau nom (raison sociale)"]</label>
                     <input class="form-control fw-bold" maxlength="150" @bind="nouveauNom" @bind:event="oninput" />
-                    <div class="form-text">Actuel : @tenantRenommer.Nom. Le nom apparaît sur les factures, devis et tickets du client.</div>
+                    <div class="form-text">@T["Actuel : {0}. Le nom apparaît sur les factures, devis et tickets du client.", tenantRenommer.Nom]</div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => tenantRenommer = null" disabled="@renommerBusy">Annuler</button>
+                    <button class="btn btn-light" @onclick="() => tenantRenommer = null" disabled="@renommerBusy">@T["Annuler"]</button>
                     <button class="btn btn-primary" @onclick="Renommer"
                             disabled="@(renommerBusy || string.IsNullOrWhiteSpace(nouveauNom) || nouveauNom.Trim().Length < 2 || nouveauNom.Trim() == tenantRenommer.Nom)">
                         @if (renommerBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
@@ -406,10 +446,10 @@
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <h5 class="modal-title fw-bold">Modules accessibles</h5>
+                        <h5 class="modal-title fw-bold">@T["Modules accessibles"]</h5>
                         <div class="text-muted small">@tenantModules.Nom</div>
                     </div>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="() => tenantModules = null" disabled="@modulesBusy"></button>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantModules = null" disabled="@modulesBusy"></button>
                 </div>
                 <div class="modal-body">
                     @if (modulesChargement)
@@ -425,12 +465,26 @@
                                  @onclick="() => BasculerModule(m.Valeur)">
                                 <i class="bi @m.Icone fs-4 @(actif ? "text-success" : "text-muted")"></i>
                                 <div class="flex-grow-1">
-                                    <div class="fw-bold">@m.Libelle</div>
-                                    <div class="small text-muted">@m.Description</div>
+                                    <div class="fw-bold">@T[m.Libelle]</div>
+                                    <div class="small text-muted">@T[m.Description]</div>
                                 </div>
                                 <div class="form-check form-switch m-0">
                                     <input class="form-check-input" type="checkbox" role="switch" checked="@actif" @onclick:stopPropagation="true"
                                            @onchange="() => BasculerModule(m.Valeur)" />
+                                </div>
+                            </div>
+                        }
+                        @* Modules annoncés : visibles mais pas encore activables *@
+                        @foreach (var m in ModulesAVenir)
+                        {
+                            <div class="d-flex align-items-start gap-3 p-3 mb-2 rounded border bg-body-tertiary opacity-75" style="border-style: dashed !important;" title="@T["Pas encore disponible"]">
+                                <i class="bi @m.Icone fs-4 text-muted"></i>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-muted">@m.Libelle <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">@T["Bientôt disponible · option payante"]</span></div>
+                                    <div class="small text-muted">@T[m.Description]</div>
+                                </div>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" disabled aria-label="@T["Pas encore disponible"]" />
                                 </div>
                             </div>
                         }
@@ -441,10 +495,90 @@
                     }
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button class="btn btn-light" @onclick="() => tenantModules = null" disabled="@modulesBusy">Annuler</button>
-                    <button class="btn btn-success" @onclick="EnregistrerModules" disabled="@(modulesBusy || modulesChargement || modulesChoisis == 0)">
+                    <button class="btn btn-light" @onclick="() => tenantModules = null" disabled="@modulesBusy">@T["Annuler"]</button>
+                    <button class="btn btn-success" @onclick="EnregistrerModules" disabled="@(modulesBusy || modulesChargement || (modulesChoisis & 7) == 0)">
                         @if (modulesBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                         Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ===== Fenêtre : essai des fonctions payantes et délai de grâce ===== *@
+@if (tenantAcces is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold">@T["Essai Pro et délai de grâce"]</h5>
+                        <div class="text-muted small">@tenantAcces.Nom · <strong>@PlansAbonnement.Libelle(tenantAcces.Plan)</strong></div>
+                    </div>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="() => tenantAcces = null" disabled="@accesBusy"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="border rounded p-3 mb-3">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="essaiPro" @bind="essaiProActif" />
+                            <label class="form-check-label fw-medium" for="essaiPro">@T["Ouvrir les fonctions payantes pendant l'essai"]</label>
+                        </div>
+                        @if (essaiProActif)
+                        {
+                            <label class="form-label small mb-1">@T["Jusqu'au (inclus)"]</label>
+                            <input type="date" class="form-control form-control-sm mb-2" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   value="@essaiProDate.ToString("yyyy-MM-dd")"
+                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) essaiProDate = d; }" />
+                            <div class="btn-group btn-group-sm mb-2" role="group">
+                                @foreach (var j in new[] { 7, 14, 30 })
+                                {
+                                    <button type="button" class="btn btn-outline-secondary" @onclick="() => essaiProDate = DateTime.Today.AddDays(j)">@T["{0} jours", j]</button>
+                                }
+                            </div>
+                        }
+                        <div class="small text-muted">
+                            @if (PlansAbonnement.Valeur(tenantAcces.Plan) != PlansAbonnement.Essai)
+                            {
+                                @T["Cette entreprise a déjà une formule payante : ce réglage ne servira que si elle repasse en essai."]
+                            }
+                            else
+                            {
+                                @T["Le client utilise les fonctions marquées d'un cadenas comme un abonné, jusqu'à cette date. Ensuite les cadenas reviennent, ses données sont gardées."]
+                            }
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-medium">@T["Délai de grâce après l'échéance"]</label>
+                    <div class="input-group input-group-sm mb-1" style="max-width: 200px;">
+                        <input type="number" min="0" max="90" class="form-control" @bind="joursGrace" @bind:event="oninput" />
+                        <span class="input-group-text">@T["jours"]</span>
+                    </div>
+                    <div class="form-text mb-3">@T["Après la fin de l'abonnement ou de l'essai, l'entreprise garde l'accès pendant ce délai, avec un bandeau rouge pour renouveler. Ensuite la connexion est bloquée. 0 = blocage le jour même."]</div>
+
+                    @if (tenantAcces.NbStructures > 1)
+                    {
+                        <div class="form-check form-switch small mb-3">
+                            <input class="form-check-input" type="checkbox" id="accesGroupe" @bind="accesAuGroupe" />
+                            <label class="form-check-label" for="accesGroupe">@T["Appliquer aux {0} structures du groupe", tenantAcces.NbStructures]</label>
+                        </div>
+                    }
+
+                    @if (tenantAcces.AbonnementExpireAt is { } fin)
+                    {
+                        <div class="rounded bg-light p-3 small">
+                            @T["Échéance :"] <strong>@fin.ToLocalTime().ToString("dd/MM/yyyy")</strong><br />
+                            @T["Blocage :"] <strong>@fin.AddDays(Math.Clamp(joursGrace, 0, 90)).ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button class="btn btn-light" @onclick="() => tenantAcces = null" disabled="@accesBusy">@T["Annuler"]</button>
+                    <button class="btn btn-primary" @onclick="EnregistrerAcces" disabled="@(accesBusy || joursGrace < 0 || joursGrace > 90)">
+                        @if (accesBusy) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+                        @T["Enregistrer"]
                     </button>
                 </div>
             </div>
@@ -461,10 +595,10 @@
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-0 pb-0">
                     <div>
-                        <h5 class="modal-title fw-bold">Utilisateurs</h5>
+                        <h5 class="modal-title fw-bold">@T["Utilisateurs"]</h5>
                         <div class="text-muted small">@tenantUsers.Nom</div>
                     </div>
-                    <button type="button" class="btn-close" aria-label="Fermer" @onclick="FermerUtilisateurs"></button>
+                    <button type="button" class="btn-close" aria-label="@T["Fermer"]" @onclick="FermerUtilisateurs"></button>
                 </div>
                 <div class="modal-body">
                     @if (utilisateurs is null)
@@ -473,7 +607,7 @@
                     }
                     else if (!utilisateurs.Any())
                     {
-                        <p class="text-center text-muted py-4 mb-0">Cette entreprise n'a aucun utilisateur.</p>
+                        <p class="text-center text-muted py-4 mb-0">@T["Cette entreprise n'a aucun utilisateur."]</p>
                     }
                     else
                     {
@@ -486,24 +620,24 @@
                                         <div class="small text-muted">@u.Email</div>
                                         <div class="small text-muted">
                                             <span class="badge bg-light text-dark border me-1">@u.Role</span>
-                                            @(u.DerniereConnexionAt.HasValue ? $"Dernière connexion le {u.DerniereConnexionAt.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "Jamais connecté")
+                                            @(u.DerniereConnexionAt.HasValue ? Langue.T("Dernière connexion le {0:dd/MM/yyyy HH:mm}", u.DerniereConnexionAt.Value.ToLocalTime()) : Langue.T("Jamais connecté"))
                                         </div>
                                     </div>
                                     <div class="btn-group btn-group-sm">
                                         @if (_estSuperAdmin)
                                         {
-                                            <button class="btn btn-outline-secondary" title="@(u.EstActif ? "Désactiver" : "Réactiver")"
+                                            <button class="btn btn-outline-secondary" title="@(u.EstActif ? Langue.T("Désactiver") : Langue.T("Réactiver"))"
                                                     @onclick="() => BasculerUtilisateur(u)">
                                                 <i class="bi @(u.EstActif ? "bi-pause-circle" : "bi-play-circle")"></i>
                                             </button>
                                         }
-                                        <button class="btn btn-outline-secondary" title="Réinitialiser le mot de passe"
+                                        <button class="btn btn-outline-secondary" title="@T["Réinitialiser le mot de passe"]"
                                                 @onclick="() => DemanderReinitialisation(u)">
                                             <i class="bi bi-key"></i>
                                         </button>
                                         @if (_estSuperAdmin)
                                         {
-                                            <button class="btn btn-outline-danger" title="Supprimer"
+                                            <button class="btn btn-outline-danger" title="@T["Supprimer"]"
                                                     @onclick="() => DemanderSuppression(u)">
                                                 <i class="bi bi-trash"></i>
                                             </button>
@@ -540,6 +674,12 @@
     private int dureeJours = 30;
     private bool abonnementBusy;
     private bool paiementRecu = true;
+    private bool appliquerAuGroupe = true;
+    private decimal? prixStructure;
+    private decimal remiseSupplementaires = 30;
+    private decimal PrixSupplementaire => Math.Round((prixStructure ?? 0) * (100 - Math.Clamp(remiseSupplementaires, 0, 100)) / 100, 0);
+    private decimal MontantGroupe => (prixStructure ?? 0) + (tenantAbo is null ? 0 : (tenantAbo.NbStructures - 1) * PrixSupplementaire);
+    private void CalculerMontantGroupe() { if (prixStructure > 0) montantPaiement = MontantGroupe; }
     private decimal? montantPaiement;
     private int modePaiement;
     private string? referencePaiement;
@@ -584,6 +724,13 @@
         (1, "Finance & Compta", "Écritures, factures, tiers, balance, grand livre, états SYSCOHADA", "bi-wallet2"),
         (2, "Ventes & Devis", "Devis, pipeline, clients, factures de vente", "bi-file-earmark-check"),
         (4, "Commerce & Ventes", "Caisse, articles, stocks, inventaires, fidélité", "bi-cart3"),
+        (8, "Dépenses & Budgets (option payante)", "Demandes de dépense, accord de la direction, paiements, budgets, dépenses récurrentes", "bi-receipt-cutoff"),
+    ];
+
+    /// <summary>Modules en préparation : affichés grisés, non activables.</summary>
+    private static readonly (string Libelle, string Description, string Icone)[] ModulesAVenir =
+    [
+        ("Gestion de la production", "Recettes et composants, ordres de fabrication, transformation des matières premières en produits finis, coût de revient", "bi-gear-wide-connected"),
     ];
 
     // ─── Supprimer ───
@@ -662,12 +809,12 @@
 
     private async Task EnregistrerModules()
     {
-        if (tenantModules is null || modulesChoisis == 0) return;
+        if (tenantModules is null || (modulesChoisis & 7) == 0) return;
         modulesBusy = true;
         try
         {
             var r = await Api.PutAsync($"api/superadmin/tenants/{tenantModules.Id}/modules", new { Modules = modulesChoisis },
-                succes: "Modules mis à jour.");
+                succes: Langue.T("Modules mis à jour."));
             if (!r.Succes)
             {
                 Notif.Erreur(r.Message);
@@ -683,6 +830,40 @@
     }
 
     private sealed record ModulesTenant(int Modules);
+
+    // ---- Essai des fonctions payantes et délai de grâce ----
+    private TenantAdminDto? tenantAcces;
+    private bool essaiProActif, accesAuGroupe, accesBusy;
+    private DateTime essaiProDate = DateTime.Today.AddDays(14);
+    private int joursGrace = 7;
+
+    private void OuvrirAcces(TenantAdminDto t)
+    {
+        tenantAcces = t;
+        essaiProActif = t.EssaiProJusquau > DateTime.UtcNow;
+        essaiProDate = essaiProActif ? t.EssaiProJusquau!.Value.ToLocalTime().Date : DateTime.Today.AddDays(14);
+        joursGrace = t.JoursGrace;
+        accesAuGroupe = false;
+    }
+
+    private async Task EnregistrerAcces()
+    {
+        if (tenantAcces is null) return;
+        accesBusy = true;
+        try
+        {
+            var ok = await Executer(() => TenantService.ModifierAccesAbonnementAsync(tenantAcces.Id, new ModifierAccesAbonnementRequest
+            {
+                EssaiProJusquau = essaiProActif ? DateTime.SpecifyKind(essaiProDate.Date, DateTimeKind.Utc) : null,
+                JoursGrace = joursGrace,
+                AppliquerAuGroupe = accesAuGroupe && tenantAcces.NbStructures > 1
+            }));
+            if (!ok) return;
+            tenantAcces = null;
+            await ChargerDonnees();
+        }
+        finally { accesBusy = false; }
+    }
 
     private TenantAdminDto? tenantUsers;
     private List<UtilisateurAdminDto>? utilisateurs;
@@ -704,7 +885,10 @@
     {
         get
         {
-            var actuelle = tenantAbo?.AbonnementExpireAt;
+            // Groupe : on part de l'échéance la plus lointaine du groupe, comme l'API
+            var actuelle = appliquerAuGroupe && tenantAbo?.GroupeCle is { } cle
+                ? tenants.Where(x => x.GroupeCle == cle).Max(x => x.AbonnementExpireAt)
+                : tenantAbo?.AbonnementExpireAt;
             var depart = actuelle.HasValue && actuelle.Value > DateTime.UtcNow ? actuelle.Value : DateTime.UtcNow;
             return depart.AddDays(Math.Max(dureeJours, 0));
         }
@@ -737,7 +921,7 @@
         }
         catch (Exception ex)
         {
-            Notifier($"Erreur de chargement : {ex.Message}", "danger");
+            Notifier(Langue.T("Erreur de chargement : {0}", ex.Message), "danger");
         }
         finally
         {
@@ -755,7 +939,7 @@
 
     // ---- Fragments partagés tableau / cartes ----
     private RenderFragment BadgeStatut(bool actif) => @<span class="badge border px-2 py-1 @(actif ? "bg-success-subtle text-success border-success-subtle" : "bg-danger-subtle text-danger border-danger-subtle")">
-        <i class="bi @(actif ? "bi-check-circle-fill" : "bi-slash-circle-fill") me-1"></i>@(actif ? "Actif" : "Suspendu")</span>;
+        <i class="bi @(actif ? "bi-check-circle-fill" : "bi-slash-circle-fill") me-1"></i>@(actif ? Langue.T("Actif") : Langue.T("Suspendu"))</span>;
 
     private RenderFragment BoutonsActions(TenantAdminDto t) => @<div class="btn-group btn-group-sm">
         @if (_estSuperAdmin || PlansAbonnement.Valeur(t.Plan) == PlansAbonnement.Essai)
@@ -775,6 +959,9 @@
             <button class="btn btn-outline-success" title="Modules accessibles" @onclick="() => OuvrirModules(t)">
                 <i class="bi bi-grid-3x3-gap"></i>
             </button>
+            <button class="btn @(t.EssaiProJusquau > DateTime.UtcNow ? "btn-success" : "btn-outline-secondary")" title="@T["Essai Pro et délai de grâce"]" @onclick="() => OuvrirAcces(t)">
+                <i class="bi bi-unlock"></i>
+            </button>
         }
         <button class="btn btn-outline-secondary" title="Voir les utilisateurs" @onclick="() => OuvrirUtilisateurs(t)">
             <i class="bi bi-people"></i>
@@ -785,7 +972,7 @@
         @if (_estSuperAdmin)
         {
             <button class="btn @(t.EstActif ? "btn-outline-danger" : "btn-outline-success")"
-                    title="@(t.EstActif ? "Suspendre l'accès" : "Réactiver l'accès")" @onclick="() => DemanderBascule(t)">
+                    title="@(t.EstActif ? Langue.T("Suspendre l'accès") : Langue.T("Réactiver l'accès"))" @onclick="() => DemanderBascule(t)">
                 <i class="bi @(t.EstActif ? "bi-pause-circle" : "bi-play-circle")"></i>
             </button>
             <button class="btn btn-outline-danger" title="Supprimer (essai, doublon, test)" @onclick="() => OuvrirSuppression(t)">
@@ -796,18 +983,18 @@
 
     private static (string Texte, string Classe) Echeance(TenantAdminDto t)
     {
-        if (t.JoursRestants is null) return ("Sans échéance", "text-muted");
+        if (t.JoursRestants is null) return (Langue.TMaj("sans échéance"), "text-muted");
         var j = t.JoursRestants.Value;
-        return j < 0 ? ($"Expiré depuis {-j} j", "text-danger fw-semibold")
+        return j < 0 ? (Langue.T("Expiré depuis {0} j", -j), "text-danger fw-semibold")
              : j == 0 ? ("Expire aujourd'hui", "text-danger fw-semibold")
-             : j <= 7 ? ($"Expire dans {j} j", "text-warning-emphasis fw-semibold")
-             : ($"Jusqu'au {t.AbonnementExpireAt!.Value.ToLocalTime():dd/MM/yyyy}", "text-muted");
+             : j <= 7 ? (Langue.T("Expire dans {0} j", j), "text-warning-emphasis fw-semibold")
+             : (Langue.TMaj("jusqu'au {0:dd/MM/yyyy}", t.AbonnementExpireAt!.Value.ToLocalTime()), "text-muted");
     }
 
     private const string TitreAbonnement = "Abonnement : activer, prolonger, essai ou date de fin";
     private const string TitreProlongerEssai = "Prolonger l'essai";
 
-    private static string LibelleDuree(int jours) => jours switch { 30 => "1 mois", 90 => "3 mois", 180 => "6 mois", 365 => "1 an", _ => $"{jours} j" };
+    private static string LibelleDuree(int jours) => jours switch { 30 => Langue.T("1 mois"), 90 => Langue.T("3 mois"), 180 => Langue.T("6 mois"), 365 => Langue.T("1 an"), _ => $"{jours} j" };
 
     // ---- Confirmation générique ----
     // Style "danger" = action destructrice (focus sur « Annuler ») ; le reste est une simple question.
@@ -825,7 +1012,7 @@
         }
         catch (Exception ex)
         {
-            Notifier($"Erreur de communication : {ex.Message}", "danger");
+            Notifier(Langue.T("Erreur de communication : {0}", ex.Message), "danger");
             return false;
         }
     }
@@ -835,11 +1022,11 @@
     {
         var suspendre = t.EstActif;
         return Confirmer(
-            suspendre ? "Suspendre l'accès ?" : "Réactiver l'accès ?",
+            suspendre ? Langue.T("Suspendre l'accès ?") : Langue.T("Réactiver l'accès ?"),
             suspendre
-                ? $"Les {t.NbUtilisateurs} utilisateur(s) de « {t.Nom} » seront déconnectés et ne pourront plus se connecter."
-                : $"Les utilisateurs de « {t.Nom} » pourront de nouveau se connecter.",
-            suspendre ? "Suspendre" : "Réactiver",
+                ? Langue.T("Les {0} utilisateur(s) de « {1} » seront déconnectés et ne pourront plus se connecter.", t.NbUtilisateurs, t.Nom)
+                : Langue.T("Les utilisateurs de « {0} » pourront de nouveau se connecter.", t.Nom),
+            suspendre ? Langue.T("Suspendre") : Langue.T("Réactiver"),
             suspendre ? "danger" : "success",
             async () =>
             {
@@ -852,7 +1039,7 @@
     {
         return Confirmer(
             "Initialiser la comptabilité ?",
-            $"Crée les classes, le plan de comptes OHADA et l'exercice de l'année pour « {t.Nom} ». Ce qui existe déjà n'est pas modifié.",
+            Langue.T("Crée les classes, le plan de comptes OHADA et l'exercice de l'année pour « {0} ». Ce qui existe déjà n'est pas modifié.", t.Nom),
             "Initialiser", "primary",
             async () => await Executer(() => TenantService.InitialiserComptabiliteAsync(t.Id)));
     }
@@ -864,6 +1051,9 @@
         dureeJours = 30;
         paiementRecu = true;
         montantPaiement = null;
+        appliquerAuGroupe = t.NbStructures > 1;
+        prixStructure = null;
+        remiseSupplementaires = 30;
         modePaiement = ModesPaiement.Liste[0].Valeur;
         referencePaiement = null;
         notePaiement = null;
@@ -882,7 +1072,7 @@
             var avecPaiement = paiementRecu && planChoisi != PlansAbonnement.Essai;
             var ok = modeDateFin
                 ? await Executer(() => TenantService.ModifierEcheanceAsync(
-                    tenantAbo.Id, new ModifierEcheanceRequest { Plan = planChoisi, DateFin = DateTime.SpecifyKind(dateFinChoisie.Date, DateTimeKind.Utc) }))
+                    tenantAbo.Id, new ModifierEcheanceRequest { Plan = planChoisi, DateFin = DateTime.SpecifyKind(dateFinChoisie.Date, DateTimeKind.Utc), AppliquerAuGroupe = appliquerAuGroupe && tenantAbo.NbStructures > 1 }))
                 : await Executer(() => TenantService.ActiverAbonnementAsync(
                 tenantAbo.Id, new ActiverAbonnementRequest
                 {
@@ -891,7 +1081,8 @@
                     Montant = avecPaiement ? montantPaiement : null,
                     Mode = avecPaiement ? modePaiement : null,
                     Reference = avecPaiement ? referencePaiement : null,
-                    Note = avecPaiement ? notePaiement : null
+                    Note = avecPaiement ? notePaiement : null,
+                    AppliquerAuGroupe = appliquerAuGroupe && tenantAbo.NbStructures > 1
                 }));
             if (ok) { tenantAbo = null; await ChargerDonnees(); }
         }
@@ -904,7 +1095,7 @@
         tenantUsers = t;
         utilisateurs = null;
         try { utilisateurs = await TenantService.ObtenirUtilisateursAsync(t.Id); }
-        catch (Exception ex) { Notifier($"Impossible de charger les utilisateurs : {ex.Message}", "danger"); tenantUsers = null; }
+        catch (Exception ex) { Notifier(Langue.T("Impossible de charger les utilisateurs : {0}", ex.Message), "danger"); tenantUsers = null; }
     }
 
     private async Task FermerUtilisateurs()
@@ -924,7 +1115,7 @@
     {
         return Confirmer(
             "Réinitialiser le mot de passe ?",
-            $"Un mot de passe temporaire sera envoyé à {u.Email}. Ses sessions ouvertes seront fermées.",
+            Langue.T("Un mot de passe temporaire sera envoyé à {0}. Ses sessions ouvertes seront fermées.", u.Email),
             "Réinitialiser", "primary",
             async () => await Executer(() => TenantService.ReinitialiserMotDePasseAsync(u.Id)));
     }
@@ -933,7 +1124,7 @@
     {
         return Confirmer(
             "Supprimer l'utilisateur ?",
-            $"{u.Prenom} {u.Nom} ne pourra plus se connecter. L'adresse {u.Email} ne pourra pas être réutilisée.",
+            Langue.T("{0} {1} ne pourra plus se connecter. L'adresse {2} ne pourra pas être réutilisée.", u.Prenom, u.Nom, u.Email),
             "Supprimer", "danger",
             async () =>
             {

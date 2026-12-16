@@ -10,26 +10,26 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-boxes text-success me-2"></i>Logistique & Stocks (FEFO)</h3>
-        <p class="text-muted small mb-0">Niveaux de stock, traçabilité des lots et rotation par date de péremption</p>
+        <h3 class="fw-bold text-dark mb-1"><i class="bi bi-boxes text-success me-2"></i>@T["Logistique & Stocks (FEFO)"]</h3>
+        <p class="text-muted small mb-0">@T["Niveaux de stock, traçabilité des lots et rotation par date de péremption"]</p>
     </div>
     <div class="d-flex gap-2">
         <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirModalEntreeStock">
             <i class="bi bi-plus-circle fs-6"></i>
-            <span>Entrée de stock</span>
+            <span>@T["Entrée de stock"]</span>
         </button>
         @if (_peutImporter)
         {
-        <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirImport" title="Importer vos articles et leur stock depuis Excel">
+        <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="OuvrirImport" title="@T["Importer vos articles et leur stock depuis Excel"]">
             <i class="bi bi-file-earmark-arrow-up fs-6"></i>
-            <span>Importer</span>
+            <span>@T["Importer"]</span>
         </button>
         }
         <BoutonExportExcel Url="api/exports/stocks" NomFichier="@($"Stock_{DateTime.Today:yyyy-MM-dd}.xlsx")"
                            Classe="btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm" Desactive="@(_chargement || !_stocks.Any())" />
         <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="ChargerStocks" disabled="@_chargement">
             <i class="bi bi-arrow-clockwise fs-6"></i>
-            <span>Actualiser</span>
+            <span>@T["Actualiser"]</span>
         </button>
     </div>
 </div>
@@ -41,16 +41,16 @@
             <div class="col-md-6">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" class="form-control bg-light border-start-0" placeholder="Filtrer par article ou numéro de lot..."
+                    <input type="text" class="form-control bg-light border-start-0" placeholder="@T["Filtrer par article ou numéro de lot..."]"
                            @bind="_recherche" @bind:event="oninput" @onkeyup="SurFiltre" />
                 </div>
             </div>
             <div class="col-md-3">
                 <select class="form-select bg-light" @bind="_filtreStatut" @bind:after="SurFiltre">
-                    <option value="TOUS">Tous les états de stock</option>
-                    <option value="VALIDE">Lots valides</option>
-                    <option value="PROCHE">Proche expiration (&lt; 30 jours)</option>
-                    <option value="PERIME">Lots périmés</option>
+                    <option value="TOUS">@T["Tous les états de stock"]</option>
+                    <option value="VALIDE">@T["Lots valides"]</option>
+                    <option value="PROCHE">@T["Proche expiration (< 30 jours)"]</option>
+                    <option value="PERIME">@T["Lots périmés"]</option>
                 </select>
             </div>
             <div class="col-md-3 text-end d-flex align-items-center justify-content-end gap-2">
@@ -69,11 +69,11 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light font-monospace small text-uppercase">
                     <tr>
-                        <th class="ps-4">Article</th>
-                        <th>Numéro de lot</th>
-                        <th class="text-center">Date d'expiration (FEFO)</th>
-                        <th class="text-end">Quantité disponible</th>
-                        <th class="text-end pe-4">Actions</th>
+                        <th class="ps-4">@T["Article"]</th>
+                        <th>@T["Numéro de lot"]</th>
+                        <th class="text-center">@T["Date d'expiration (FEFO)"]</th>
+                        <th class="text-end">@T["Quantité disponible"]</th>
+                        <th class="text-end pe-4">@T["Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,7 +82,7 @@
                         <tr>
                             <td colspan="5" class="text-center py-5">
                                 <div class="spinner-border text-success mb-2" role="status"></div>
-                                <div class="text-muted small">Chargement des stocks...</div>
+                                <div class="text-muted small">@T["Chargement des stocks..."]</div>
                             </td>
                         </tr>
                     }
@@ -91,7 +91,7 @@
                         <tr>
                             <td colspan="5" class="text-center py-5 text-muted">
                                 <i class="bi bi-box-seam fs-1 d-block mb-2 opacity-50"></i>
-                                @(_stocks.Any() ? "Aucune ligne de stock ne correspond aux critères." : "Aucun stock enregistré. Commencez par une entrée de stock.")
+                                @(_stocks.Any() ? Langue.T("Aucune ligne de stock ne correspond aux critères.") : Langue.T("Aucun stock enregistré. Commencez par une entrée de stock."))
                             </td>
                         </tr>
                     }
@@ -106,7 +106,7 @@
                                 <td class="font-monospace">
                                     @if (string.IsNullOrWhiteSpace(s.NumeroLot))
                                     {
-                                        <span class="text-muted small">Sans lot</span>
+                                        <span class="text-muted small">@T["Sans lot"]</span>
                                     }
                                     else
                                     {
@@ -120,7 +120,7 @@
                                             @s.DateExpiration.Value.ToString("dd/MM/yyyy")
                                             @if (estPerime)
                                             {
-                                                <text> (Périmé)</text>
+                                                <text> @T["(Périmé)"]</text>
                                             }
                                             else if (bientotExpire)
                                             {
@@ -130,14 +130,14 @@
                                     }
                                     else
                                     {
-                                        <span class="text-muted small">Non périssable</span>
+                                        <span class="text-muted small">@T["Non périssable"]</span>
                                     }
                                 </td>
                                 <td class="text-end font-monospace fw-bold fs-6 text-nowrap @(s.QuantiteDisponible <= 0 ? "text-danger" : "text-success")">
                                     @Quantite(s.QuantiteDisponible, ProduitDe(s))
                                 </td>
                                 <td class="text-end pe-4">
-                                    <button class="btn btn-sm btn-outline-secondary" title="Ajuster le stock" @onclick="() => OuvrirModalAjustement(s)">
+                                    <button class="btn btn-sm btn-outline-secondary" title="@T["Ajuster le stock"]" @onclick="() => OuvrirModalAjustement(s)">
                                         <i class="bi bi-sliders"></i>
                                     </button>
                                 </td>
@@ -164,28 +164,28 @@
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title fw-bold">
-                        <i class="bi bi-box-arrow-in-down me-2"></i>@(art?.SuiviLots == true ? "Entrée de stock — nouveau lot" : "Entrée de stock")
+                        <i class="bi bi-box-arrow-in-down me-2"></i>@(art?.SuiviLots == true ? Langue.T("Entrée de stock — nouveau lot") : Langue.T("Entrée de stock"))
                     </h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerModalEntree"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Article *</label>
+                        <label class="form-label fw-bold small">@T["Article *"]</label>
                         <div class="input-group">
                         <select class="form-select" @bind="_nouvelleEntree.ProduitId" @bind:after="SurChoixArticle">
-                            <option value="@Guid.Empty">-- Sélectionner un article --</option>
+                            <option value="@Guid.Empty">@T["-- Sélectionner un article --"]</option>
                             @foreach (var p in _produitsDisponibles.OrderBy(p => p.Libelle))
                             {
-                                <option value="@p.Id">@p.Libelle (@p.Reference)@(p.SuiviLots ? " — suivi par lots" : "")</option>
+                                <option value="@p.Id">@p.Libelle (@p.Reference)@(p.SuiviLots ? Langue.T(" — suivi par lots") : "")</option>
                             }
                         </select>
-                        <button class="btn btn-outline-success" type="button" title="Scanner l'article avec la caméra" @onclick="() => _scanner.OuvrirAsync()">
+                        <button class="btn btn-outline-success" type="button" title="@T["Scanner l'article avec la caméra"]" @onclick="() => _scanner.OuvrirAsync()">
                             <i class="bi bi-camera"></i>
                         </button>
                         </div>
                         @if (!_produitsDisponibles.Any())
                         {
-                            <div class="form-text text-warning">Aucun article géré en stock. Créez d'abord vos articles dans Catalogue → Articles & services.</div>
+                            <div class="form-text text-warning">@T["Aucun article géré en stock. Créez d'abord vos articles dans Catalogue → Articles & services."]</div>
                         }
                     </div>
 
@@ -193,14 +193,14 @@
                     {
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small">Quantité entrante * <span class="text-muted fw-normal">(@UniteLibelle(art))</span></label>
+                                <label class="form-label fw-bold small">@T["Quantité entrante *"] <span class="text-muted fw-normal">(@UniteLibelle(art))</span></label>
                                 <input type="number" class="form-control font-monospace" @bind="_nouvelleEntree.Quantite"
                                        min="0" step="@(art.EstVrac ? "0.001" : "1")" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small">Coût unitaire (@Devise.Symbole)</label>
+                                <label class="form-label fw-bold small">@T["Coût unitaire ({0})", Devise.Symbole]</label>
                                 <input type="number" class="form-control font-monospace" min="0" @bind="_nouvelleEntree.CoutUnitaire" />
-                                <div class="form-text">Prix d'achat de la fiche article, modifiable.</div>
+                                <div class="form-text">@T["Prix d'achat de la fiche article, modifiable."]</div>
                             </div>
                         </div>
 
@@ -208,15 +208,15 @@
                         {
                             <div class="row g-3 mb-1">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold small">Numéro de lot *</label>
-                                    <input type="text" class="form-control font-monospace saisie-majuscule" @bind="_nouvelleEntree.NumeroLot" placeholder="Inscrit sur le produit" />
+                                    <label class="form-label fw-bold small">@T["Numéro de lot *"]</label>
+                                    <input type="text" class="form-control font-monospace saisie-majuscule" @bind="_nouvelleEntree.NumeroLot" placeholder="@T["Inscrit sur le produit"]" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold small">Date de péremption *</label>
+                                    <label class="form-label fw-bold small">@T["Date de péremption *"]</label>
                                     <input type="date" class="form-control font-monospace" @bind="_datePeremption" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
                                 </div>
                             </div>
-                            <div class="form-text mb-2"><i class="bi bi-info-circle me-1"></i>La caisse vendra d'abord le lot qui périme le plus tôt (FEFO).</div>
+                            <div class="form-text mb-2"><i class="bi bi-info-circle me-1"></i>@T["La caisse vendra d'abord le lot qui périme le plus tôt (FEFO)."]</div>
                         }
                         else
                         {
@@ -227,7 +227,7 @@
                     }
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalEntree">Annuler</button>
+                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalEntree">@T["Annuler"]</button>
                     <button type="button" class="btn btn-success px-4 fw-bold" @onclick="ValiderEntreeStock" disabled="@(_enCoursValidation || art is null)">
                         @if (_enCoursValidation)
                         {
@@ -251,49 +251,49 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-sliders me-2"></i>Ajuster le stock</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-sliders me-2"></i>@T["Ajuster le stock"]</h5>
                     <button type="button" class="btn-close btn-close-white" @onclick="FermerModalAjustement"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="p-3 bg-light rounded-3 mb-3">
                         <div class="fw-bold text-dark">@_lotAjustement.DesignationProduit</div>
                         <div class="small text-muted font-monospace">
-                            @(string.IsNullOrWhiteSpace(_lotAjustement.NumeroLot) ? "Sans lot" : $"Lot : {_lotAjustement.NumeroLot}")
+                            @(string.IsNullOrWhiteSpace(_lotAjustement.NumeroLot) ? Langue.T("Sans lot") : Langue.T("Lot : {0}", _lotAjustement.NumeroLot))
                             | Disponible : @Quantite(_lotAjustement.QuantiteDisponible, artAjust)
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Ajustement (+ ou −) * <span class="text-muted fw-normal">(@UniteLibelle(artAjust))</span></label>
+                        <label class="form-label fw-bold small">@T["Ajustement (+ ou −) *"] <span class="text-muted fw-normal">(@UniteLibelle(artAjust))</span></label>
                         <input type="number" class="form-control font-monospace" @bind="_deltaAjustement" @bind:event="oninput"
                                step="@(artAjust?.EstVrac == true ? "0.001" : "1")" placeholder="Ex : 5 ou -2" />
-                        <div class="form-text">Positif pour ajouter, négatif pour retirer (casse, perte, vol…).</div>
+                        <div class="form-text">@T["Positif pour ajouter, négatif pour retirer (casse, perte, vol…)."]</div>
                     </div>
 
                     @if (_deltaAjustement != 0)
                     {
                         <div class="small mb-3 font-monospace @(nouveauSolde < 0 ? "text-danger fw-bold" : "text-muted")">
-                            Nouveau solde : @Quantite(nouveauSolde, artAjust)@(nouveauSolde < 0 ? " — impossible" : "")
+                            Nouveau solde : @Quantite(nouveauSolde, artAjust)@(nouveauSolde < 0 ? Langue.T(" — impossible") : "")
                         </div>
                     }
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Type d'ajustement</label>
+                        <label class="form-label fw-bold small">@T["Type d'ajustement"]</label>
                         <select class="form-select" @bind="_motifAjustement">
-                            <option value="0">Correction</option>
-                            <option value="1">Casse / perte</option>
-                            <option value="2">Péremption</option>
+                            <option value="0">@T["Correction"]</option>
+                            <option value="1">@T["Casse / perte"]</option>
+                            <option value="2">@T["Péremption"]</option>
                         </select>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">Motif / commentaire *</label>
+                        <label class="form-label fw-bold small">@T["Motif / commentaire *"]</label>
                         <textarea class="form-control" rows="2" @bind="_commentaireAjustement" @bind:event="oninput"
-                                  placeholder="Ex : casse, perte, correction de saisie..."></textarea>
+                                  placeholder="@T["Ex : casse, perte, correction de saisie..."]"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalAjustement">Annuler</button>
+                    <button type="button" class="btn btn-light px-4" @onclick="FermerModalAjustement">@T["Annuler"]</button>
                     <button type="button" class="btn btn-dark px-4 fw-bold" @onclick="ValiderAjustementStock"
                             disabled="@(_enCoursValidation || _deltaAjustement == 0 || nouveauSolde < 0 || string.IsNullOrWhiteSpace(_commentaireAjustement))">
                         @if (_enCoursValidation)
@@ -322,20 +322,20 @@
         @if (_magasinsImport.Count > 1)
         {
             <div class="col-md-6">
-                <label class="form-label small fw-medium mb-1">Magasin qui reçoit le stock</label>
+                <label class="form-label small fw-medium mb-1">@T["Magasin qui reçoit le stock"]</label>
                 <select class="form-select form-select-sm" @bind="_magasinImport">
                     @foreach (var m in _magasinsImport)
                     {
-                        <option value="@m.Id">@m.Nom@(m.EstPrincipal ? " (principal)" : "")</option>
+                        <option value="@m.Id">@m.Nom@(m.EstPrincipal ? Langue.T(" (principal)") : "")</option>
                     }
                 </select>
             </div>
         }
         <div class="@(_magasinsImport.Count > 1 ? "col-md-6" : "col-12")">
-            <label class="form-label small fw-medium mb-1">Articles déjà dans Finama</label>
+            <label class="form-label small fw-medium mb-1">@T["Articles déjà dans Finama"]</label>
             <select class="form-select form-select-sm" @bind="_existantsImport">
-                <option value="ignorer">Les ignorer (ne rien changer)</option>
-                <option value="ajouter">Ajouter la quantité du fichier à leur stock</option>
+                <option value="ignorer">@T["Les ignorer (ne rien changer)"]</option>
+                <option value="ajouter">@T["Ajouter la quantité du fichier à leur stock"]</option>
             </select>
         </div>
     </div>
@@ -377,7 +377,7 @@
 
         if (article is null)
         {
-            Notif.Avertir($"Aucun article géré en stock pour le code {code}.", "Code inconnu");
+            Notif.Avertir(Langue.T("Aucun article géré en stock pour le code {0}.", code), "Code inconnu");
             return;
         }
 
@@ -548,7 +548,7 @@
 
             if (succes)
             {
-                Notif.Succes($"{Quantite(_nouvelleEntree.Quantite, art)} de « {art.Libelle} » ajouté(s) au stock.");
+                Notif.Succes(Langue.T("{0} de « {1} » ajouté(s) au stock.", Quantite(_nouvelleEntree.Quantite, art), art.Libelle));
                 _afficherModalEntree = false;
                 await ChargerStocks();
             }
@@ -594,7 +594,7 @@
         }
         if (_lotAjustement.QuantiteDisponible + _deltaAjustement < 0)
         {
-            Notif.Avertir($"Impossible de retirer plus que le disponible ({Quantite(_lotAjustement.QuantiteDisponible, art)}).");
+            Notif.Avertir(Langue.T("Impossible de retirer plus que le disponible ({0}).", Quantite(_lotAjustement.QuantiteDisponible, art)));
             return;
         }
         if (string.IsNullOrWhiteSpace(_commentaireAjustement)) { Notif.Avertir("Le motif est obligatoire : il apparaît dans l'historique."); return; }
@@ -621,7 +621,7 @@
             }
             else
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Impossible d'ajuster le stock.", "Ajustement refusé");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Impossible d'ajuster le stock."), "Ajustement refusé");
             }
         }
         catch (Exception)
@@ -654,7 +654,7 @@
         3 => "L",
         4 => "m",
         5 => "h",
-        _ => "unité(s)"
+        _ => Langue.T("unité(s)")
     };
 
     private static string Quantite(decimal q, ProduitCommerceDto? p) => $"{q:0.###} {UniteLibelle(p)}";

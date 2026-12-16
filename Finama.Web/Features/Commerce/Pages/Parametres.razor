@@ -7,11 +7,12 @@
 @inject NavigationManager Nav
 @inject ModulesService Modules
 @inject ILocalStorage Stockage
+@inject ApiClient Api
 @inject DeviseEntreprise Devise
 
 <div class="mb-4">
-    <h3 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-success me-2"></i>Configuration du commerce</h3>
-    <p class="text-muted small mb-0">Adaptez Finama Commerce à votre activité. Tout reste modifiable à tout moment.</p>
+    <h3 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-success me-2"></i>@T["Configuration du commerce"]</h3>
+    <p class="text-muted small mb-0">@T["Adaptez Finama Commerce à votre activité. Tout reste modifiable à tout moment."]</p>
 </div>
 
 @if (_chargement)
@@ -23,8 +24,8 @@ else
     <!-- ÉTAPE 1 : ACTIVITÉ -->
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-header bg-transparent py-3">
-            <h5 class="fw-bold mb-0"><i class="bi bi-shop-window me-2 text-primary"></i>1. Votre activité</h5>
-            <div class="text-muted small">Choisissez le modèle le plus proche : il règle les options et crée des catégories types si votre catalogue est vide. Aucun n'est limitatif.</div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-shop-window me-2 text-primary"></i>@T["1. Votre activité"]</h5>
+            <div class="text-muted small">@T["Choisissez le modèle le plus proche : il règle les options et crée des catégories types si votre catalogue est vide. Aucun n'est limitatif."]</div>
         </div>
         <div class="card-body">
             <div class="row g-3">
@@ -35,22 +36,22 @@ else
                         <div class="card h-100 @(actif ? "border-success border-2" : "border")">
                             <div class="card-body d-flex flex-column">
                                 <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <div class="fw-bold">@p.Libelle</div>
-                                    @if (actif) { <span class="badge bg-success">Actif</span> }
+                                    <div class="fw-bold">@T[p.Libelle]</div>
+                                    @if (actif) { <span class="badge bg-success">@T["Actif"]</span> }
                                 </div>
-                                <div class="small text-muted mb-2">@p.Description</div>
+                                <div class="small text-muted mb-2">@T[p.Description]</div>
                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                    @if (p.UtiliseLots) { <span class="badge bg-light text-dark border">Lots & péremption</span> }
-                                    @if (p.UtiliseVrac) { <span class="badge bg-light text-dark border">Vente au poids</span> }
-                                    @if (p.UtiliseLivres) { <span class="badge bg-light text-dark border">Livres</span> }
+                                    @if (p.UtiliseLots) { <span class="badge bg-light text-dark border">@T["Lots & péremption"]</span> }
+                                    @if (p.UtiliseVrac) { <span class="badge bg-light text-dark border">@T["Vente au poids"]</span> }
+                                    @if (p.UtiliseLivres) { <span class="badge bg-light text-dark border">@T["Livres"]</span> }
                                 </div>
                                 @if (p.CategoriesTypes.Any())
                                 {
-                                    <div class="small text-muted mb-2">Catégories : @string.Join(", ", p.CategoriesTypes)</div>
+                                    <div class="small text-muted mb-2">@T["Catégories : {0}", string.Join(", ", p.CategoriesTypes)]</div>
                                 }
                                 <div class="mt-auto">
                                     <button class="btn btn-sm @(actif ? "btn-outline-success" : "btn-success") w-100" disabled="@_enCours" @onclick="() => Appliquer(p)">
-                                        @(actif ? "Réappliquer" : "Choisir ce modèle")
+                                        @(actif ? Langue.T("Réappliquer") : Langue.T("Choisir ce modèle"))
                                     </button>
                                 </div>
                             </div>
@@ -64,60 +65,60 @@ else
     <!-- ÉTAPE 2 : OPTIONS -->
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-header bg-transparent py-3">
-            <h5 class="fw-bold mb-0"><i class="bi bi-toggles me-2 text-primary"></i>2. Options</h5>
+            <h5 class="fw-bold mb-0"><i class="bi bi-toggles me-2 text-primary"></i>@T["2. Options"]</h5>
         </div>
         <div class="card-body">
             <div class="row g-4">
                 <div class="col-lg-6">
-                    <div class="fw-bold small text-uppercase text-muted mb-2">Catalogue & stock</div>
+                    <div class="fw-bold small text-uppercase text-muted mb-2">@T["Catalogue & stock"]</div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="optLots" @bind="_parametres.UtiliseLots" />
-                        <label class="form-check-label" for="optLots"><strong>Lots et dates de péremption</strong> <span class="text-muted small">— produits périssables, sortie du plus proche d'expirer (FEFO)</span></label>
+                        <label class="form-check-label" for="optLots"><strong>@T["Lots et dates de péremption"]</strong> <span class="text-muted small">@T["— produits périssables, sortie du plus proche d'expirer (FEFO)"]</span></label>
                     </div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="optVrac" @bind="_parametres.UtiliseVrac" />
-                        <label class="form-check-label" for="optVrac"><strong>Vente au poids / à la mesure</strong> <span class="text-muted small">— kg, litres, mètres</span></label>
+                        <label class="form-check-label" for="optVrac"><strong>@T["Vente au poids / à la mesure"]</strong> <span class="text-muted small">@T["— kg, litres, mètres"]</span></label>
                     </div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="optLivres" @bind="_parametres.UtiliseLivres" />
-                        <label class="form-check-label" for="optLivres"><strong>Livres</strong> <span class="text-muted small">— ISBN, auteur, éditeurs</span></label>
+                        <label class="form-check-label" for="optLivres"><strong>@T["Livres"]</strong> <span class="text-muted small">@T["— ISBN, auteur, éditeurs"]</span></label>
                     </div>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" id="optNeg" @bind="_parametres.AutoriserStockNegatif" />
-                        <label class="form-check-label" for="optNeg"><strong>Autoriser la vente en stock négatif</strong> <span class="text-muted small">— utile si les entrées de stock sont saisies après la vente</span></label>
+                        <label class="form-check-label" for="optNeg"><strong>@T["Autoriser la vente en stock négatif"]</strong> <span class="text-muted small">@T["— utile si les entrées de stock sont saisies après la vente"]</span></label>
                     </div>
 
-                    <label class="form-label fw-bold small">TVA proposée à la création d'un article (%)</label>
+                    <label class="form-label fw-bold small">@T["TVA proposée à la création d'un article (%)"]</label>
                     <input type="number" class="form-control font-monospace" style="max-width: 160px;" min="0" max="100" step="0.01" @bind="_parametres.TauxTvaDefaut" />
-                    <div class="form-text">0 si votre entreprise n'est pas assujettie à la TVA.</div>
+                    <div class="form-text">@T["0 si votre entreprise n'est pas assujettie à la TVA."]</div>
                 </div>
 
                 <div class="col-lg-6">
-                    <div class="fw-bold small text-uppercase text-muted mb-2">Caisse & clients</div>
+                    <div class="fw-bold small text-uppercase text-muted mb-2">@T["Caisse & clients"]</div>
 
-                    <label class="form-label fw-bold small">Préfixe des tickets</label>
+                    <label class="form-label fw-bold small">@T["Préfixe des tickets"]</label>
                     <input type="text" class="form-control font-monospace mb-3" style="max-width: 160px;" maxlength="10" @bind="_parametres.PrefixeTicket" />
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label fw-bold small">Remise sans PIN jusqu'à (%)</label>
+                            <label class="form-label fw-bold small">@T["Remise sans PIN jusqu'à (%)"]</label>
                             <input type="number" class="form-control font-monospace" min="0" max="100" step="0.5" @bind="_parametres.SeuilRemiseSansPinPourcent" />
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-bold small">Remise maximale (%)</label>
+                            <label class="form-label fw-bold small">@T["Remise maximale (%)"]</label>
                             <input type="number" class="form-control font-monospace" min="0" max="100" step="0.5" @bind="_parametres.RemiseMaxPourcent" />
                         </div>
                     </div>
 
-                    <div class="fw-bold small text-uppercase text-muted mb-2">Fidélité client</div>
+                    <div class="fw-bold small text-uppercase text-muted mb-2">@T["Fidélité client"]</div>
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label fw-bold small">1 point par tranche de (@Devise.Symbole)</label>
+                            <label class="form-label fw-bold small">@T["1 point par tranche de ({0})", Devise.Symbole]</label>
                             <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.MontantParPoint" />
-                            <div class="form-text">0 = fidélité désactivée</div>
+                            <div class="form-text">@T["0 = fidélité désactivée"]</div>
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-bold small">Valeur d'un point (@Devise.Symbole)</label>
+                            <label class="form-label fw-bold small">@T["Valeur d'un point ({0})", Devise.Symbole]</label>
                             <input type="number" class="form-control font-monospace" min="0" @bind="_parametres.ValeurPointFcfa" />
                         </div>
                     </div>
@@ -134,8 +135,8 @@ else
 
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-header bg-transparent py-3">
-            <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>3. Reçu de caisse</h5>
-            <small class="text-muted">Format du papier, taille du texte et informations imprimées sur le ticket.</small>
+            <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2 text-primary"></i>@T["3. Reçu de caisse"]</h5>
+            <small class="text-muted">@T["Format du papier, taille du texte et informations imprimées sur le ticket."]</small>
         </div>
         <div class="card-body">
             @if (!Modules.Actuels.AbonnementPayant)
@@ -147,55 +148,76 @@ else
                     <fieldset disabled="@(!Modules.Actuels.AbonnementPayant)">
                         <div class="row g-3">
                             <div class="col-sm-6">
-                                <label class="form-label small fw-semibold">Largeur du rouleau</label>
+                                <label class="form-label small fw-semibold">@T["Largeur du rouleau"]</label>
                                 <select class="form-select" @bind="_recu.LargeurMm">
-                                    <option value="80">80 mm (le plus courant)</option>
-                                    <option value="58">58 mm (petites imprimantes)</option>
+                                    <option value="80">@T["80 mm (le plus courant)"]</option>
+                                    <option value="58">@T["58 mm (petites imprimantes)"]</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small fw-semibold">Taille du texte</label>
+                                <label class="form-label small fw-semibold">@T["Taille du texte"]</label>
                                 <select class="form-select" @bind="_recu.TailleTexte">
-                                    <option value="0">Normale</option>
-                                    <option value="1">Grande</option>
-                                    <option value="2">Très grande</option>
+                                    <option value="0">@T["Normale"]</option>
+                                    <option value="1">@T["Grande"]</option>
+                                    <option value="2">@T["Très grande"]</option>
                                 </select>
                             </div>
-                            <div class="col-12">
-                                <label class="form-label small fw-semibold">Informations en haut du ticket</label>
-                                <textarea class="form-control" rows="3" maxlength="300" @bind="_recu.Entete" @bind:event="oninput"
-                                          placeholder="Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234&#10;contact@monentreprise.com"></textarea>
-                                <div class="form-text">Une information par ligne (6 lignes au plus). S'ajoute au nom, à l'adresse et au téléphone de la boutique.</div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold">@T["Taille du logo"]</label>
+                                <select class="form-select" @bind="_recu.TailleLogoMm">
+                                    <option value="20">@T["Petit"]</option>
+                                    <option value="30">@T["Moyen"]</option>
+                                    <option value="40">@T["Grand"]</option>
+                                    <option value="50">@T["Très grand"]</option>
+                                </select>
+                                @if (string.IsNullOrEmpty(_logo))
+                                {
+                                    <div class="form-text">@T["Aucun logo : ajoutez-le dans les informations de l'entreprise."]</div>
+                                }
                             </div>
                             <div class="col-12">
-                                <label class="form-label small fw-semibold">Message en bas du ticket</label>
+                                <label class="form-label small fw-semibold">@T["Informations en haut du ticket"]</label>
+                                <textarea class="form-control" rows="3" maxlength="300" @bind="_recu.Entete" @bind:event="oninput"
+                                          placeholder="@("Ex : NIF 1234567 · RCCM CI-ABJ-2024-B-1234\ncontact@monentreprise.com")"></textarea>
+                                <div class="form-text">@T["Une information par ligne (6 lignes au plus). S'ajoute au nom, à l'adresse et au téléphone de la boutique."]</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">@T["Message en bas du ticket"]</label>
                                 <textarea class="form-control" rows="2" maxlength="300" @bind="_recu.Pied" @bind:event="oninput"
-                                          placeholder="Merci de votre visite !&#10;Marchandises ni reprises ni échangées"></textarea>
-                                <div class="form-text">Laissez vide pour « Merci de votre visite ! ».</div>
+                                          placeholder="@("Merci de votre visite !\nMarchandises ni reprises ni échangées")"></textarea>
+                                <div class="form-text">@T["Laissez vide pour « Merci de votre visite ! »."]</div>
                             </div>
                             <div class="col-12">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" id="recu-client" @bind="_recu.InfosClient" />
-                                    <label class="form-check-label" for="recu-client">Imprimer l'adresse, le téléphone et le NIF du client (fiche client)</label>
+                                    <label class="form-check-label" for="recu-client">@T["Imprimer l'adresse, le téléphone et le NIF du client (fiche client)"]</label>
                                 </div>
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" id="recu-qr" @bind="_recu.AfficherQr" />
-                                    <label class="form-check-label" for="recu-qr">Imprimer le QR code du ticket</label>
+                                    <label class="form-check-label" for="recu-qr">@T["Imprimer le QR code du ticket"]</label>
                                 </div>
+                                @if (_recu.AfficherQr)
+                                {
+                                    <div class="ms-4 mb-2" style="max-width:460px">
+                                        <input type="text" class="form-control form-control-sm" maxlength="300" @bind="_recu.QrLien" @bind:event="oninput"
+                                               placeholder="@T["Lien du QR code (facultatif), ex. : www.monsite.com"]" />
+                                        <div class="form-text">@T["Vide : le QR contient le numéro, la date et le montant du ticket. Avec un lien : le client qui le scanne arrive sur votre site."]</div>
+                                    </div>
+                                }
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" id="recu-facture" @bind="_recu.MentionFacture" />
-                                    <label class="form-check-label" for="recu-facture">Mention « Ce ticket ne tient pas lieu de facture »</label>
+                                    <label class="form-check-label" for="recu-facture">@T["Mention « Ce ticket ne tient pas lieu de facture »"]</label>
                                 </div>
                             </div>
                         </div>
                     </fieldset>
                     <div class="alert alert-light border small mt-3 mb-0">
                         <i class="bi bi-printer me-1"></i>
-                        À l'impression, réglez l'échelle sur <strong>100 %</strong> (et non « Ajuster à la page ») et les marges sur <strong>Aucune</strong>.
+                        À l'impression, réglez l'échelle sur <strong>100 %</strong> @T["(et non « Ajuster à la page ») et les marges sur"] <strong>@T["Aucune"]</strong>.
                     </div>
                 </div>
                 <div class="col-lg-5">
-                    <div class="small fw-semibold text-muted mb-2 text-center">Aperçu</div>
+                    <div class="small fw-semibold text-muted mb-2 text-center">@T["Aperçu"]</div>
                     <div class="apercu-ticket-fond">
                         <TicketImprimable Recu="RecuExemple" Apercu="true" />
                     </div>
@@ -213,10 +235,12 @@ else
         }
     </div>
 
+    <EmecefReglages />
+
     <div class="alert alert-light border small">
         <i class="bi bi-lightbulb me-1"></i>
-        <strong>Étape suivante :</strong> adaptez vos catégories et leurs champs (taille, marque, dosage...) dans
-        <a href="/commerce/categories" @onclick:preventDefault @onclick='() => Nav.NavigateTo("/commerce/categories")'>Catégories</a>.
+        <strong>@T["Étape suivante :"]</strong> adaptez vos catégories et leurs champs (taille, marque, dosage...) dans
+        <a href="/commerce/categories" @onclick:preventDefault @onclick='() => Nav.NavigateTo("/commerce/categories")'>@T["Catégories"]</a>.
     </div>
 }
 
@@ -237,9 +261,29 @@ else
         if (ErreurCommerce.Derniere != null) Notif.Erreur(ErreurCommerce.Derniere, "Chargement");
         await Modules.ChargerAsync();
         _recu = ReglagesRecu.Depuis(await ParametresApi.GetParametresRecuAsync() ?? ParametresRecuDto.ParDefaut);
-        _entreprise = await Stockage.LireAsync(ClesStockage.Entreprise) ?? "Mon entreprise";
+        _entreprise = await Stockage.LireAsync(ClesStockage.Entreprise) ?? Langue.T("Mon entreprise");
         _chargement = false;
+        await ChargerLogoAsync();
     }
+
+    // Logo de l'entreprise dans l'aperçu, en noir et blanc comme sur le ticket imprimé
+    private string? _logo;
+
+    private async Task ChargerLogoAsync()
+    {
+        var reponse = await Api.GetAsync<LogoReponse>("api/entreprise/logo");
+        _logo = reponse.Succes ? reponse.Donnees?.DataUrl : await Stockage.LireAsync(ClesStockage.Logo);
+        if (string.IsNullOrEmpty(_logo)) return;
+        try
+        {
+            await using var jsImage = await JS.InvokeAsync<IJSObjectReference>("import", ModulesJs.Image);
+            _logo = await jsImage.InvokeAsync<string>("noirEtBlanc", _logo);
+        }
+        catch { /* logo d'origine */ }
+        StateHasChanged();
+    }
+
+    private sealed record LogoReponse(string? DataUrl);
 
     // ── Reçu de caisse ──
     private ReglagesRecu _recu = ReglagesRecu.Depuis(ParametresRecuDto.ParDefaut);
@@ -255,14 +299,18 @@ else
         public bool AfficherQr { get; set; } = true;
         public bool MentionFacture { get; set; } = true;
         public bool InfosClient { get; set; } = true;
+        public int TailleLogoMm { get; set; } = 30;
+        public string? QrLien { get; set; }
 
         public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
         {
             LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
-            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient
+            AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient,
+            TailleLogoMm = d.TailleLogoMm is 20 or 30 or 40 or 50 ? d.TailleLogoMm : 30,
+            QrLien = d.QrLien
         };
 
-        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient);
+        public ParametresRecuDto VersDto() => new(LargeurMm, TailleTexte, Entete, Pied, AfficherQr, MentionFacture, InfosClient, TailleLogoMm, string.IsNullOrWhiteSpace(QrLien) ? null : QrLien.Trim());
     }
 
     /// <summary>Ticket d'exemple : se met à jour pendant la saisie des réglages.</summary>
@@ -274,6 +322,7 @@ else
             TotalHT = 9800, TotalTVA = 0, TotalTTC = 9800
         },
         Entreprise = _entreprise,
+        Logo = _logo,
         Magasin = "Boutique principale",
         MagasinAdresse = "Adresse de la boutique",
         MagasinTelephone = "00 00 00 00",
@@ -294,7 +343,7 @@ else
             var resultat = await ParametresApi.SauvegarderParametresRecuAsync(_recu.VersDto());
             if (resultat == null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Erreur inconnue."), "Enregistrement impossible");
                 return;
             }
             _recu = ReglagesRecu.Depuis(resultat);
@@ -307,8 +356,8 @@ else
     {
         var detail = profil.CategoriesTypes.Any()
             ? "Les options (lots, poids, livres) seront réglées.\nLes catégories types ne sont créées que si votre catalogue n'a encore aucune catégorie : rien n'est écrasé."
-            : "Les options (lots, poids, livres) seront réglées. Vos catégories ne changent pas.";
-        if (!await _confirm.DemanderAsync(detail, $"Appliquer « {profil.Libelle} » ?", "Appliquer le modèle")) return;
+            : Langue.T("Les options (lots, poids, livres) seront réglées. Vos catégories ne changent pas.");
+        if (!await _confirm.DemanderAsync(detail, Langue.T("Appliquer « {0} » ?", profil.Libelle), "Appliquer le modèle")) return;
 
         _enCours = true;
         try
@@ -316,12 +365,12 @@ else
             var resultat = await ParametresApi.AppliquerProfilAsync(profil.Code);
             if (resultat == null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Application impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Erreur inconnue."), "Application impossible");
                 return;
             }
 
             _parametres = resultat;
-            Notif.Succes($"Modèle « {profil.Libelle} » appliqué.", "Activité configurée");
+            Notif.Succes(Langue.T("Modèle « {0} » appliqué.", profil.Libelle), "Activité configurée");
         }
         finally { _enCours = false; }
     }
@@ -334,7 +383,7 @@ else
             var resultat = await ParametresApi.SauvegarderParametresAsync(_parametres);
             if (resultat == null)
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "Erreur inconnue.", "Enregistrement impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Erreur inconnue."), "Enregistrement impossible");
                 return;
             }
 

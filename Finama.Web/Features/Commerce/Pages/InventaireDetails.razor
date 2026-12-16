@@ -17,7 +17,7 @@
         @if (_inventaire?.Statut == StatutInventaire.Ouvert)
         {
             <button class="btn btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm" @onclick="() => _scanner.OuvrirAsync()"
-                    title="Chaque article scanné ajoute 1 à sa quantité comptée">
+                    title="@T["Chaque article scanné ajoute 1 à sa quantité comptée"]">
                 <i class="bi bi-camera me-1"></i> Compter au scan
             </button>
         }
@@ -30,7 +30,7 @@
         {
             <button class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-flex align-items-center gap-2" @onclick="CloturerInventaire" disabled="@_enCoursAction">
                 <i class="bi bi-check2-all fs-6"></i>
-                <span>Valider & Clôturer l'inventaire</span>
+                <span>@T["Valider & Clôturer l'inventaire"]</span>
             </button>
         }
     </div>
@@ -40,12 +40,12 @@
 {
     <div class="text-center py-5">
         <div class="spinner-border text-success mb-2" role="status"></div>
-        <div class="text-muted small">Chargement de la feuille de rapprochement...</div>
+        <div class="text-muted small">@T["Chargement de la feuille de rapprochement..."]</div>
     </div>
 }
 else if (_inventaire == null)
 {
-    <div class="alert alert-danger shadow-sm">Impossible de charger les détails de cet inventaire.</div>
+    <div class="alert alert-danger shadow-sm">@T["Impossible de charger les détails de cet inventaire."]</div>
 }
 else
 {
@@ -55,12 +55,12 @@ else
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light font-monospace small text-uppercase">
                         <tr>
-                            <th class="ps-4">Article</th>
-                            <th>Lot</th>
-                            <th class="text-center">Quantité Théorique</th>
-                            <th class="text-center" style="width: 200px;">Quantité Comptée (Physique)</th>
-                            <th class="text-center">Écart</th>
-                            <th class="text-end pe-4">Statut Ligne</th>
+                            <th class="ps-4">@T["Article"]</th>
+                            <th>@T["Lot"]</th>
+                            <th class="text-center">@T["Quantité Théorique"]</th>
+                            <th class="text-center" style="width: 200px;">@T["Quantité Comptée (Physique)"]</th>
+                            <th class="text-center">@T["Écart"]</th>
+                            <th class="text-end pe-4">@T["Statut Ligne"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -93,17 +93,17 @@ else
                                     }
                                     else
                                     {
-                                        <span class="text-muted fst-italic small">Non compté</span>
+                                        <span class="text-muted fst-italic small">@T["Non compté"]</span>
                                     }
                                 </td>
                                 <td class="text-end pe-4">
                                     @if (ligne.QuantiteComptee.HasValue)
                                     {
-                                        <span class="badge bg-success bg-opacity-10 text-success font-monospace">Saisi</span>
+                                        <span class="badge bg-success bg-opacity-10 text-success font-monospace">@T["Saisi"]</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-warning bg-opacity-10 text-dark font-monospace">En attente</span>
+                                        <span class="badge bg-warning bg-opacity-10 text-dark font-monospace">@T["En attente"]</span>
                                     }
                                 </td>
                             </tr>
@@ -159,19 +159,19 @@ else
 
         if (produit is null)
         {
-            Notif.Avertir($"Aucun article pour le code {code}.", "Code inconnu");
+            Notif.Avertir(Langue.T("Aucun article pour le code {0}.", code), "Code inconnu");
             return;
         }
 
         var lignes = _inventaire.Lignes.Where(l => l.ProduitId == produit.Id).ToList();
         if (lignes.Count == 0)
         {
-            Notif.Avertir($"« {produit.Libelle} » ne fait pas partie de cet inventaire.", "Hors inventaire");
+            Notif.Avertir(Langue.T("« {0} » ne fait pas partie de cet inventaire.", produit.Libelle), "Hors inventaire");
             return;
         }
         if (lignes.Count > 1)
         {
-            Notif.Avertir($"« {produit.Libelle} » a plusieurs lots : saisissez la quantité sur la ligne du bon lot.", "Plusieurs lots");
+            Notif.Avertir(Langue.T("« {0} » a plusieurs lots : saisissez la quantité sur la ligne du bon lot.", produit.Libelle), "Plusieurs lots");
             return;
         }
 
@@ -197,7 +197,7 @@ else
         if (!await StocksApi.CompterInventaireAsync(Id, request))
         {
             ligne.QuantiteComptee = ancienne;   // l'écran ne ment jamais : la valeur affichée est celle qui est enregistrée
-            Notif.Erreur(ErreurCommerce.Derniere ?? "Le comptage n'a pas été enregistré.", "Comptage non enregistré");
+            Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("Le comptage n'a pas été enregistré."), "Comptage non enregistré");
         }
         // Pas de notification de succès à chaque ligne : le badge « Saisi » suffit et ne gêne pas la saisie rapide.
     }
@@ -218,7 +218,7 @@ else
             traiterCommeZero = true;
         }
         else if (!await _confirm.DemanderAsync(
-                    $"{avecEcart} écart(s) seront appliqués au stock. Cette opération est définitive.",
+                    Langue.T("{0} écart(s) seront appliqués au stock. Cette opération est définitive.", avecEcart),
                     "Clôturer l'inventaire ?", "Clôturer et régulariser",
                     type: avecEcart > 0 ? ConfirmationType.Avertissement : ConfirmationType.Question)) return;
 
@@ -227,7 +227,7 @@ else
         {
             if (!await StocksApi.CloturerInventaireAsync(Id, new ClotureInventaireRequest(traiterCommeZero)))
             {
-                Notif.Erreur(ErreurCommerce.Derniere ?? "L'inventaire n'a pas pu être clôturé.", "Clôture impossible");
+                Notif.Erreur(ErreurCommerce.Derniere ?? Langue.T("L'inventaire n'a pas pu être clôturé."), "Clôture impossible");
                 return;
             }
 

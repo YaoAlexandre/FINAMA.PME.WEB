@@ -8,7 +8,7 @@
 {
     <div class="bandeau-app bandeau-hors-ligne d-flex align-items-center gap-2 px-3 py-2" role="status">
         <i class="bi bi-wifi-off fs-5"></i>
-        <div class="small"><strong>Hors connexion.</strong> Vos données s'afficheront et s'enregistreront dès le retour du réseau.</div>
+        <div class="small"><strong>@T["Hors connexion."]</strong> @T["Vos données s'afficheront et s'enregistreront dès le retour du réseau."]</div>
     </div>
 }
 
@@ -16,8 +16,8 @@
 {
     <div class="bandeau-app bandeau-maj d-flex align-items-center gap-3 px-3 py-2" role="status">
         <i class="bi bi-stars fs-5"></i>
-        <div class="flex-grow-1 small"><strong>Nouvelle version de Finama disponible.</strong></div>
-        <button class="btn btn-sm btn-light fw-bold" @onclick="AppliquerMiseAJour">Mettre à jour</button>
+        <div class="flex-grow-1 small"><strong>@T["Nouvelle version de Finama disponible."]</strong></div>
+        <button class="btn btn-sm btn-light fw-bold" @onclick="AppliquerMiseAJour">@T["Mettre à jour"]</button>
     </div>
 }
 
@@ -26,21 +26,21 @@
     <div class="bandeau-app bandeau-installer d-flex align-items-center gap-3 px-3 py-2">
         <img src="icons/icon-192.png" alt="" width="40" height="40" class="rounded-3" />
         <div class="flex-grow-1 small">
-            <div class="fw-bold">Installez Finama sur votre téléphone</div>
+            <div class="fw-bold">@T["Installez Finama sur votre téléphone"]</div>
             @if (_etat?.Ios == true)
             {
-                <div>Touchez <i class="bi bi-box-arrow-up"></i> <strong>Partager</strong>, puis <strong>« Sur l'écran d'accueil »</strong>.</div>
+                <div>@T["Touchez"] <i class="bi bi-box-arrow-up"></i> @((MarkupString)T["<strong>Partager</strong>, puis <strong>« Sur l'écran d'accueil »</strong>."].Value)</div>
             }
             else
             {
-                <div>Une icône sur l'écran d'accueil, en plein écran, comme une application.</div>
+                <div>@T["Une icône sur l'écran d'accueil, en plein écran, comme une application."]</div>
             }
         </div>
         @if (_etat?.Installable == true)
         {
-            <button class="btn btn-sm btn-light fw-bold" @onclick="Installer">Installer</button>
+            <button class="btn btn-sm btn-light fw-bold" @onclick="Installer">@T["Installer"]</button>
         }
-        <button class="btn-close btn-close-white" aria-label="Plus tard" @onclick="MasquerInstallation"></button>
+        <button class="btn-close btn-close-white" aria-label="@T["Plus tard"]" @onclick="MasquerInstallation"></button>
     </div>
 }
 

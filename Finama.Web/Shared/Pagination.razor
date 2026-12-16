@@ -5,15 +5,15 @@
 @if (TotalItems > 0)
 {
     <nav class="fn-pagination d-flex flex-column flex-md-row justify-content-between align-items-center gap-3"
-         aria-label="Pagination @Unite">
+         aria-label="@T["Pagination"] @T[Unite]">
         <div class="d-flex align-items-center flex-wrap justify-content-center gap-3 small text-muted">
-            <span>@Debut–@Fin sur <strong>@TotalItems.ToString("N0")</strong> @Unite</span>
+            <span>@T["{0}–{1} sur", Debut, Fin] <strong>@TotalItems.ToString("N0")</strong> @T[Unite]</span>
 
             @if (OnPageSizeChange.HasDelegate && PageSizes.Length > 1)
             {
                 <label class="d-flex align-items-center gap-2 mb-0">
-                    <span>Par page</span>
-                    <select class="form-select form-select-sm w-auto" value="@PageSize" @onchange="ChangerTaille" aria-label="Éléments par page">
+                    <span>@T["Par page"]</span>
+                    <select class="form-select form-select-sm w-auto" value="@PageSize" @onchange="ChangerTaille" aria-label="@T["Éléments par page"]">
                         @foreach (var s in PageSizes)
                         {
                             <option value="@s">@s</option>
@@ -27,7 +27,7 @@
         {
             <ul class="pagination pagination-sm mb-0">
                 <li class="page-item @(Page <= 1 ? "disabled" : "")">
-                    <button type="button" class="page-link" aria-label="Page précédente" disabled="@(Page <= 1)"
+                    <button type="button" class="page-link" aria-label="@T["Page précédente"]" disabled="@(Page <= 1)"
                             @onclick="() => Aller(Page - 1)">
                         <i class="bi bi-chevron-left"></i>
                     </button>
@@ -42,13 +42,13 @@
                     else
                     {
                         <li class="page-item @(p == Page ? "active" : "")" aria-current="@(p == Page ? "page" : null)">
-                            <button type="button" class="page-link" aria-label="Page @p" @onclick="() => Aller(p)">@p</button>
+                            <button type="button" class="page-link" aria-label="@T["Page {0}", p]" @onclick="() => Aller(p)">@p</button>
                         </li>
                     }
                 }
 
                 <li class="page-item @(Page >= TotalPages ? "disabled" : "")">
-                    <button type="button" class="page-link" aria-label="Page suivante" disabled="@(Page >= TotalPages)"
+                    <button type="button" class="page-link" aria-label="@T["Page suivante"]" disabled="@(Page >= TotalPages)"
                             @onclick="() => Aller(Page + 1)">
                         <i class="bi bi-chevron-right"></i>
                     </button>

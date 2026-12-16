@@ -16,18 +16,18 @@
         <div class="modal-dialog modal-dialog-centered" @onclick:stopPropagation="true">
             <div class="modal-content border-0 shadow-lg overflow-hidden">
                 <div class="modal-header bg-dark text-white py-2">
-                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-camera me-2"></i>@Titre</h6>
-                    <button type="button" class="btn-close btn-close-white" @onclick="FermerAsync" aria-label="Fermer"></button>
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-camera me-2"></i>@T[Titre]</h6>
+                    <button type="button" class="btn-close btn-close-white" @onclick="FermerAsync" aria-label="@T["Fermer"]"></button>
                 </div>
                 <div class="modal-body p-0 bg-black position-relative">
                     <div id="@_idZone" class="scanner-zone"></div>
                     @if (_demarrage)
                     {
-                        <div class="scanner-message text-white"><div class="spinner-border spinner-border-sm me-2"></div>Ouverture de la caméra…</div>
+                        <div class="scanner-message text-white"><div class="spinner-border spinner-border-sm me-2"></div>@T["Ouverture de la caméra…"]</div>
                     }
                     @if (_erreur is not null)
                     {
-                        <div class="scanner-message"><div class="alert alert-warning m-3 mb-0 small">@_erreur</div></div>
+                        <div class="scanner-message"><div class="alert alert-warning m-3 mb-0 small">@Langue.T(_erreur)</div></div>
                     }
                 </div>
                 <div class="modal-footer bg-light py-2 justify-content-between">
@@ -38,10 +38,10 @@
                         }
                         else
                         {
-                            <span>Placez le code dans le cadre</span>
+                            <span>@T["Placez le code dans le cadre"]</span>
                         }
                     </span>
-                    <button class="btn btn-sm btn-dark" @onclick="FermerAsync">@(Continu ? "Terminer" : "Annuler")</button>
+                    <button class="btn btn-sm btn-dark" @onclick="FermerAsync">@(Continu ? T["Terminer"] : T["Annuler"])</button>
                 </div>
             </div>
         </div>
@@ -59,7 +59,7 @@
     [Parameter] public bool Continu { get; set; }
     [Parameter] public string Titre { get; set; } = "Scanner un code";
 
-    private readonly string _idZone = $"scan-{Guid.NewGuid():N}";
+    private readonly string _idZone = Langue.T("scan-{0:N}", Guid.NewGuid());
     private IJSObjectReference? _module;
     private DotNetObjectReference<ScannerCamera>? _ref;
     private bool _ouvert;
@@ -103,10 +103,10 @@
         {
             _erreur = ex.Message switch
             {
-                var m when m.Contains("CAMERA_REFUSEE") => "Accès à la caméra refusé. Autorisez la caméra pour ce site (icône 🔒 dans la barre d'adresse), puis réessayez.",
-                var m when m.Contains("CAMERA_ABSENTE") => "Aucune caméra détectée sur cet appareil.",
-                var m when m.Contains("HTTPS_REQUIS") => "La caméra n'est disponible que sur une adresse sécurisée (https).",
-                _ => "La caméra n'a pas pu démarrer. Fermez les autres applications qui l'utilisent, puis réessayez."
+                var m when m.Contains("CAMERA_REFUSEE") => Langue.T("Accès à la caméra refusé. Autorisez la caméra pour ce site (icône 🔒 dans la barre d'adresse), puis réessayez."),
+                var m when m.Contains("CAMERA_ABSENTE") => Langue.T("Aucune caméra détectée sur cet appareil."),
+                var m when m.Contains("HTTPS_REQUIS") => Langue.T("La caméra n'est disponible que sur une adresse sécurisée (https)."),
+                _ => Langue.T("La caméra n'a pas pu démarrer. Fermez les autres applications qui l'utilisent, puis réessayez.")
             };
         }
         finally

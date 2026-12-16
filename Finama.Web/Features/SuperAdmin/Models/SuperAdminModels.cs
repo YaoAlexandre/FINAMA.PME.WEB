@@ -11,6 +11,15 @@ public class TenantAdminDto
     public bool EstActif { get; set; }
     public int NbUtilisateurs { get; set; }
 
+    // Groupe : structures du même gérant (comptes reliés), facturées ensemble avec une échéance commune
+    public Guid? GroupeCle { get; set; }
+    public int NbStructures { get; set; } = 1;
+    public List<string>? AutresStructures { get; set; }
+
+    // Essai des fonctions payantes (date de fin) et délai de grâce après l'échéance
+    public DateTime? EssaiProJusquau { get; set; }
+    public int JoursGrace { get; set; } = 7;
+
     public int? JoursRestants => AbonnementExpireAt.HasValue
         ? (int)Math.Ceiling((AbonnementExpireAt.Value - DateTime.UtcNow).TotalDays)
         : null;
@@ -44,6 +53,9 @@ public class ActiverAbonnementRequest
     public int? Mode { get; set; }
     public string? Reference { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>Même formule et même échéance pour toutes les structures du groupe (un seul paiement).</summary>
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 public record ModePaiementOption(int Valeur, string Libelle);
@@ -99,7 +111,15 @@ public static class PlansAbonnement
         : Liste.FirstOrDefault(p => p.Libelle.Equals(plan, StringComparison.OrdinalIgnoreCase))?.Valeur ?? Liste[0].Valeur;
 
     /// <summary>Libellé affiché : « Trial » devient « Essai ».</summary>
-    public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? "Essai" : plan ?? "";
+    public static string Libelle(string? plan) => string.Equals(plan, "Trial", StringComparison.OrdinalIgnoreCase) ? Langue.T("Essai") : plan ?? "";
+}
+
+/// <summary>Essai des fonctions payantes jusqu'à une date (null = verrouillées) et délai de grâce après l'échéance.</summary>
+public class ModifierAccesAbonnementRequest
+{
+    public DateTime? EssaiProJusquau { get; set; }
+    public int JoursGrace { get; set; }
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 /// <summary>Correction directe de la formule et de la date de fin (aucun paiement).</summary>
@@ -107,6 +127,7 @@ public class ModifierEcheanceRequest
 {
     public int Plan { get; set; }
     public DateTime DateFin { get; set; }
+    public bool AppliquerAuGroupe { get; set; }
 }
 
 public class DashboardStatsDto
@@ -192,5 +213,5 @@ public static class RolesEquipe
     public const int Support = 98;
     public const int SuperAdmin = 99;
     public static int Valeur(string role) => role == "SuperAdmin" ? SuperAdmin : Support;
-    public static string Libelle(string role) => role == "SuperAdmin" ? "Super-administrateur" : "Support";
+    public static string Libelle(string role) => role == "SuperAdmin" ? "Super-administrateur" : Langue.T("Support");
 }

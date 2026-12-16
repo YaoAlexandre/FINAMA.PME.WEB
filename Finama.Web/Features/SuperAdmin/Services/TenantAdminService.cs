@@ -10,6 +10,7 @@ public interface ITenantAdminService
     Task<ResultatApi> ChangerStatutTenantAsync(Guid tenantId, bool actif);
     Task<ResultatApi> ActiverAbonnementAsync(Guid tenantId, ActiverAbonnementRequest request);
     Task<ResultatApi> ModifierEcheanceAsync(Guid tenantId, ModifierEcheanceRequest request);
+    Task<ResultatApi> ModifierAccesAbonnementAsync(Guid tenantId, ModifierAccesAbonnementRequest request);
     Task<ResultatApi> InitialiserComptabiliteAsync(Guid tenantId);
 
     // Utilisateurs
@@ -79,6 +80,10 @@ public class TenantAdminService : ITenantAdminService
     public async Task<ResultatApi> ModifierEcheanceAsync(Guid tenantId, ModifierEcheanceRequest request)
         => await LireAsync(await _http.PutAsJsonAsync($"{Base}/tenants/{tenantId}/echeance", request),
             "Formule et date de fin mises à jour.");
+
+    public async Task<ResultatApi> ModifierAccesAbonnementAsync(Guid tenantId, ModifierAccesAbonnementRequest request)
+        => await LireAsync(await _http.PutAsJsonAsync($"{Base}/tenants/{tenantId}/acces-abonnement", request),
+            "Essai des fonctions payantes et délai de grâce mis à jour.");
 
     public async Task<ResultatApi> InitialiserComptabiliteAsync(Guid tenantId)
         => await LireAsync(await _http.PostAsync($"{Base}/tenants/{tenantId}/initialiser-comptabilite", null),

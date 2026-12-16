@@ -4,14 +4,14 @@
 @inject NavigationManager Nav
 @inject DeviseEntreprise Devise
 
-<PageTitle>Pipeline — Finama</PageTitle>
+<PageTitle>@T["Pipeline — Finama"]</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h3 class="fw-bold mb-1"><i class="bi bi-kanban text-info me-2"></i>Pipeline des devis</h3>
-        <p class="text-muted small mb-0">Où en est chaque affaire. Cliquez sur une carte pour la faire avancer.</p>
+        <h3 class="fw-bold mb-1"><i class="bi bi-kanban text-info me-2"></i>@T["Pipeline des devis"]</h3>
+        <p class="text-muted small mb-0">@T["Où en est chaque affaire. Cliquez sur une carte pour la faire avancer."]</p>
     </div>
-    <button class="btn btn-info text-white fw-bold" @onclick='() => Nav.NavigateTo("/ventes/devis/nouveau")'><i class="bi bi-plus-circle me-1"></i>Nouveau devis</button>
+    <button class="btn btn-info text-white fw-bold" @onclick='() => Nav.NavigateTo("/ventes/devis/nouveau")'><i class="bi bi-plus-circle me-1"></i>@T["Nouveau devis"]</button>
 </div>
 
 @if (_devis is null)
@@ -26,7 +26,7 @@ else
             var cartes = _devis.Where(d => col.Statuts.Contains(d.Statut)).OrderByDescending(d => d.DateCreation).ToList();
             <div class="pipeline-col">
                 <div class="pipeline-entete @col.Classe">
-                    <span class="fw-bold">@col.Titre</span>
+                    <span class="fw-bold">@T[col.Titre]</span>
                     <span class="badge bg-white text-dark">@cartes.Count</span>
                 </div>
                 <div class="small text-muted px-2 mb-2 font-monospace">@cartes.Sum(d => d.TotalTTC).ToString("N0") @Devise.Court TTC</div>
@@ -42,7 +42,7 @@ else
                             <span class="font-monospace text-muted">@d.Numero</span>
                             @if (d.Statut == StatutDevisVm.Expire)
                             {
-                                <span class="text-warning fw-bold">Expiré</span>
+                                <span class="text-warning fw-bold">@T["Expiré"]</span>
                             }
                             else if (d.Statut == StatutDevisVm.Envoye && d.DateExpiration is { } e && e.Date <= DateTime.Today.AddDays(7))
                             {
@@ -57,7 +57,7 @@ else
                 }
                 @if (cartes.Count > 30)
                 {
-                    <a class="small px-2" href="/ventes/devis?statut=@((int)col.Statuts[0])">+ @(cartes.Count - 30) autres</a>
+                    <a class="small px-2" href="/ventes/devis?statut=@((int)col.Statuts[0])">@T["+ {0} autres", cartes.Count - 30]</a>
                 }
             </div>
         }

@@ -3,23 +3,23 @@
 @inject ApiClient Api
 @inject NotificationService Notif
 
-<PageTitle>Rapprochement bancaire — Finama</PageTitle>
+<PageTitle>@T["Rapprochement bancaire — Finama"]</PageTitle>
 
 <div class="page-header mb-3">
-    <h1 class="page-title mb-1"><i class="bi bi-bank me-2 text-primary"></i>Rapprochement bancaire</h1>
-    <p class="text-muted small mb-0">Cochez les opérations qui figurent sur votre relevé : Finama vérifie que la banque et la comptabilité concordent.</p>
+    <h1 class="page-title mb-1"><i class="bi bi-bank me-2 text-primary"></i>@T["Rapprochement bancaire"]</h1>
+    <p class="text-muted small mb-0">@T["Cochez les opérations qui figurent sur votre relevé : Finama vérifie que la banque et la comptabilité concordent."]</p>
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body row g-2 align-items-end">
-        <div class="col-md-4"><label class="form-label small fw-bold mb-1">Compte</label>
+        <div class="col-md-4"><label class="form-label small fw-bold mb-1">@T["Compte"]</label>
             <select class="form-select form-select-sm" @bind="_compteId" @bind:after="Charger">
-                <option value="@Guid.Empty">— Choisir —</option>
+                <option value="@Guid.Empty">@T["— Choisir —"]</option>
                 @foreach (var c in _comptes) { <option value="@c.CompteId">@c.Numero @c.Libelle</option> }
             </select></div>
-        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">Date du relevé</label>
+        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">@T["Date du relevé"]</label>
             <input type="date" class="form-control form-control-sm" @bind="_dateReleve" @bind:after="Charger" /></div>
-        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">Solde du relevé</label>
+        <div class="col-6 col-md-3"><label class="form-label small fw-bold mb-1">@T["Solde du relevé"]</label>
             <input type="number" class="form-control form-control-sm" @bind="_soldeReleve" @bind:event="oninput" /></div>
         <div class="col-md-2">
             <BoutonExportExcel Url="@($"api/exports/rapprochement?compteId={_compteId}&dateReleve={_dateReleve:yyyy-MM-dd}")"
@@ -31,7 +31,7 @@
 
 @if (_comptes.Count == 0 && _charge)
 {
-    <div class="card border-0 shadow-sm p-5 text-center text-muted">Aucun mouvement sur un compte de banque (52, 53, 55) pour le moment.</div>
+    <div class="card border-0 shadow-sm p-5 text-center text-muted">@T["Aucun mouvement sur un compte de banque (52, 53, 55) pour le moment."]</div>
 }
 else if (_etat is not null)
 {
@@ -41,18 +41,18 @@ else if (_etat is not null)
     var ecart = _soldeReleve is { } sr ? sr - theorique : (decimal?)null;
 
     <div class="row g-3 mb-3">
-        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Solde comptable</span><span class="fs-5 fw-bold">@M(_etat.SoldeComptable)</span></div></div>
-        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Non pointé</span><span class="small">+ @M(nonPointees.Sum(l => l.Credit)) / − @M(nonPointees.Sum(l => l.Debit))</span></div></div>
-        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">Solde attendu sur le relevé</span><span class="fs-5 fw-bold">@M(theorique)</span></div></div>
-        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100 @(ecart == 0 ? "border-success" : "")"><span class="text-muted small">Écart</span>
-            <span class="fs-5 fw-bold @(ecart == 0 ? "text-success" : ecart is null ? "text-muted" : "text-danger")">@(ecart is null ? "Saisissez le solde" : ecart == 0 ? "0 ✓" : M(ecart.Value))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">@T["Solde comptable"]</span><span class="fs-5 fw-bold">@M(_etat.SoldeComptable)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">@T["Non pointé"]</span><span class="small">+ @M(nonPointees.Sum(l => l.Credit)) / − @M(nonPointees.Sum(l => l.Debit))</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100"><span class="text-muted small">@T["Solde attendu sur le relevé"]</span><span class="fs-5 fw-bold">@M(theorique)</span></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3 h-100 @(ecart == 0 ? "border-success" : "")"><span class="text-muted small">@T["Écart"]</span>
+            <span class="fs-5 fw-bold @(ecart == 0 ? "text-success" : ecart is null ? "text-muted" : "text-danger")">@(ecart is null ? Langue.T("Saisissez le solde") : ecart == 0 ? "0 ✓" : M(ecart.Value))</span></div></div>
     </div>
 
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0 small">
                 <thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" checked="@(_coches.Count == _etat.Lignes.Count && _etat.Lignes.Count > 0)" @onchange="ToutCocher" /></th>
-                    <th>Date</th><th>Pièce</th><th>Libellé</th><th class="text-end">Encaissement</th><th class="text-end">Décaissement</th></tr></thead>
+                    <th>@T["Date"]</th><th>@T["Pièce"]</th><th>@T["Libellé"]</th><th class="text-end">@T["Encaissement"]</th><th class="text-end">@T["Décaissement"]</th></tr></thead>
                 <tbody>
                     @foreach (var l in _etat.Lignes)
                     {
@@ -62,28 +62,28 @@ else if (_etat is not null)
                             <td class="text-end">@M(l.Debit)</td><td class="text-end">@M(l.Credit)</td>
                         </tr>
                     }
-                    @if (_etat.Lignes.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Aucune opération à pointer jusqu'à cette date.</td></tr> }
+                    @if (_etat.Lignes.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">@T["Aucune opération à pointer jusqu'à cette date."]</td></tr> }
                 </tbody>
             </table>
         </div>
         <div class="card-footer bg-transparent d-flex flex-wrap gap-2 align-items-center small">
-            <span>@pointees.Count opération(s) pointée(s)</span>
-            <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="() => Enregistrer(false)" disabled="@(_enCours || _soldeReleve is null)">Enregistrer le pointage</button>
-            <button class="btn btn-sm btn-success" @onclick="() => Enregistrer(true)" disabled="@(_enCours || ecart != 0)" title="@(ecart != 0 ? "L'écart doit être nul" : "")">Valider le rapprochement</button>
+            <span>@T["{0} opération(s) pointée(s)", pointees.Count]</span>
+            <button class="btn btn-sm btn-outline-primary ms-auto" @onclick="() => Enregistrer(false)" disabled="@(_enCours || _soldeReleve is null)">@T["Enregistrer le pointage"]</button>
+            <button class="btn btn-sm btn-success" @onclick="() => Enregistrer(true)" disabled="@(_enCours || ecart != 0)" title="@(ecart != 0 ? Langue.T("L'écart doit être nul") : "")">@T["Valider le rapprochement"]</button>
         </div>
     </div>
 
     @if (_etat.Historique.Count > 0)
     {
         <div class="card border-0 shadow-sm mt-3">
-            <div class="card-header bg-transparent fw-semibold small">Relevés rapprochés</div>
+            <div class="card-header bg-transparent fw-semibold small">@T["Relevés rapprochés"]</div>
             <ul class="list-group list-group-flush small">
                 @foreach (var h in _etat.Historique)
                 {
                     <li class="list-group-item d-flex align-items-center gap-2">
-                        <span>@h.DateReleve.ToString("dd/MM/yyyy")</span><span class="text-muted">· solde @M(h.SoldeReleve) · @h.NbLignes opération(s)</span>
-                        <span class="badge @(h.EstValide ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">@(h.EstValide ? "Validé" : "Brouillon")</span>
-                        <button class="btn btn-link btn-sm text-danger ms-auto p-0" @onclick="() => Annuler(h.Id)">Annuler</button>
+                        <span>@h.DateReleve.ToString("dd/MM/yyyy")</span><span class="text-muted">@T["· solde {0} · {1} opération(s)", M(h.SoldeReleve), h.NbLignes]</span>
+                        <span class="badge @(h.EstValide ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">@(h.EstValide ? Langue.T("Validé") : Langue.T("Brouillon"))</span>
+                        <button class="btn btn-link btn-sm text-danger ms-auto p-0" @onclick="() => Annuler(h.Id)">@T["Annuler"]</button>
                     </li>
                 }
             </ul>
@@ -92,7 +92,7 @@ else if (_etat is not null)
 }
 
 @code {
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static CultureInfo Fr => CultureInfo.CurrentCulture;
     private List<CompteLettrableDto> _comptes = new();
     private Guid _compteId;
     private DateTime _dateReleve = DateTime.Today;

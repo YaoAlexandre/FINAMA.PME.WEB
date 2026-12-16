@@ -8,17 +8,17 @@
 @inject NotificationService Notif
 @inject DeviseEntreprise Devise
 
-<PageTitle>Étiquettes — Finama</PageTitle>
+<PageTitle>@T["Étiquettes — Finama"]</PageTitle>
 
 <div class="no-print">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <div>
-            <h3 class="fw-bold text-dark mb-1"><i class="bi bi-upc-scan text-success me-2"></i>Étiquettes & codes-barres</h3>
-            <p class="text-muted small mb-0">Générez un code pour les articles qui n'en ont pas, puis imprimez les étiquettes à coller en rayon</p>
+            <h3 class="fw-bold text-dark mb-1"><i class="bi bi-upc-scan text-success me-2"></i>@T["Étiquettes & codes-barres"]</h3>
+            <p class="text-muted small mb-0">@T["Générez un code pour les articles qui n'en ont pas, puis imprimez les étiquettes à coller en rayon"]</p>
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <button class="btn btn-outline-success fw-bold" @onclick="GenererCodesManquants" disabled="@(_enCours || NbSelectionSansCode == 0)"
-                    title="Attribue un code-barres interne (EAN-13 commençant par 20) aux articles sélectionnés qui n'en ont pas">
+                    title="@T["Attribue un code-barres interne (EAN-13 commençant par 20) aux articles sélectionnés qui n'en ont pas"]">
                 @if (_enCours) { <span class="spinner-border spinner-border-sm me-1"></span> } else { <i class="bi bi-magic me-1"></i> }
                 Générer les codes manquants (@NbSelectionSansCode)
             </button>
@@ -32,32 +32,32 @@
     <div class="card border-0 shadow-sm rounded-3 mb-3">
         <div class="card-body row g-3 align-items-end">
             <div class="col-md-4">
-                <label class="form-label small fw-bold">Rechercher</label>
-                <input type="text" class="form-control" placeholder="Nom, référence, code…" @bind="_recherche" @bind:event="oninput" />
+                <label class="form-label small fw-bold">@T["Rechercher"]</label>
+                <input type="text" class="form-control" placeholder="@T["Nom, référence, code…"]" @bind="_recherche" @bind:event="oninput" />
             </div>
             <div class="col-md-3">
-                <label class="form-label small fw-bold">Format</label>
+                <label class="form-label small fw-bold">@T["Format"]</label>
                 <select class="form-select" @bind="_format">
-                    <option value="A4">A4 — 21 étiquettes (63,5 × 38,1 mm)</option>
-                    <option value="R5030">Rouleau 50 × 30 mm</option>
-                    <option value="R4025">Rouleau 40 × 25 mm</option>
+                    <option value="A4">@T["A4 — 21 étiquettes (63,5 × 38,1 mm)"]</option>
+                    <option value="R5030">@T["Rouleau 50 × 30 mm"]</option>
+                    <option value="R4025">@T["Rouleau 40 × 25 mm"]</option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-bold">Code imprimé</label>
+                <label class="form-label small fw-bold">@T["Code imprimé"]</label>
                 <select class="form-select" @bind="_typeCode">
-                    <option value="AUTO">Automatique</option>
-                    <option value="QR">QR code</option>
+                    <option value="AUTO">@T["Automatique"]</option>
+                    <option value="QR">@T["QR code"]</option>
                 </select>
             </div>
             <div class="col-md-3 d-flex flex-wrap gap-3">
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="aff-prix" @bind="_afficherPrix" /><label class="form-check-label small" for="aff-prix">Prix</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="sans-code" @bind="_seulementSansCode" /><label class="form-check-label small" for="sans-code">Sans code uniquement</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="aff-prix" @bind="_afficherPrix" /><label class="form-check-label small" for="aff-prix">@T["Prix"]</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="sans-code" @bind="_seulementSansCode" /><label class="form-check-label small" for="sans-code">@T["Sans code uniquement"]</label></div>
             </div>
         </div>
         <div class="card-footer bg-transparent small text-muted">
             <i class="bi bi-info-circle me-1"></i>
-            <strong>Automatique</strong> : code-barres classique si l'article a un EAN-13, sinon QR code (référence de l'article).
+            <strong>@T["Automatique"]</strong> : code-barres classique si l'article a un EAN-13, sinon QR code (référence de l'article).
             Les deux se lisent en caisse, à la douchette 2D comme à la caméra.
         </div>
     </div>
@@ -69,12 +69,12 @@
                 <thead class="bg-light small text-uppercase">
                     <tr>
                         <th class="ps-3" style="width:40px;">
-                            <input class="form-check-input" type="checkbox" checked="@ToutSelectionne" @onchange="BasculerTout" title="Tout sélectionner" />
+                            <input class="form-check-input" type="checkbox" checked="@ToutSelectionne" @onchange="BasculerTout" title="@T["Tout sélectionner"]" />
                         </th>
-                        <th>Article</th>
-                        <th>Code</th>
-                        <th class="text-end">Prix TTC</th>
-                        <th class="text-center" style="width:130px;">Nb étiquettes</th>
+                        <th>@T["Article"]</th>
+                        <th>@T["Code"]</th>
+                        <th class="text-end">@T["Prix TTC"]</th>
+                        <th class="text-center" style="width:130px;">@T["Nb étiquettes"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -84,7 +84,7 @@
                     }
                     else if (!Filtres.Any())
                     {
-                        <tr><td colspan="5" class="text-center py-5 text-muted">Aucun article.</td></tr>
+                        <tr><td colspan="5" class="text-center py-5 text-muted">@T["Aucun article."]</td></tr>
                     }
                     else
                     {
@@ -101,11 +101,11 @@
                                     @if (!string.IsNullOrWhiteSpace(a.CodeBarres))
                                     {
                                         <span>@a.CodeBarres</span>
-                                        @if (CodeBarresSvg.EstEan13(a.CodeBarres)) { <span class="badge bg-success bg-opacity-10 text-success ms-1">EAN-13</span> }
+                                        @if (CodeBarresSvg.EstEan13(a.CodeBarres)) { <span class="badge bg-success bg-opacity-10 text-success ms-1">@T["EAN-13"]</span> }
                                     }
                                     else
                                     {
-                                        <span class="text-warning"><i class="bi bi-exclamation-circle me-1"></i>aucun</span>
+                                        <span class="text-warning"><i class="bi bi-exclamation-circle me-1"></i>@T["aucun"]</span>
                                         <span class="text-muted d-block">QR : @codeArticle</span>
                                     }
                                 </td>

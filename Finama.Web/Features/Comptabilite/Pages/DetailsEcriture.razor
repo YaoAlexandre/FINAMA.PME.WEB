@@ -13,7 +13,7 @@
             <h2 class="page-title mb-0">
                 <i class="bi bi-file-earmark-text text-primary me-2"></i>Détails de l'Écriture
             </h2>
-            <p class="text-muted small mb-0">Consultation des pièces et lignes comptables</p>
+            <p class="text-muted small mb-0">@T["Consultation des pièces et lignes comptables"]</p>
         </div>
         @if (_ecriture?.Statut == "Brouillon")
         {
@@ -38,7 +38,7 @@
     {
         <div class="card border-0 shadow-sm p-5 text-center">
             <div class="spinner-border text-primary" role="status"></div>
-            <div class="mt-2 text-muted">Chargement de la pièce comptable...</div>
+            <div class="mt-2 text-muted">@T["Chargement de la pièce comptable..."]</div>
         </div>
     }
     else if (_ecriture == null)
@@ -56,7 +56,7 @@
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
-                                <span class="text-muted small d-block">Référence de la pièce</span>
+                                <span class="text-muted small d-block">@T["Référence de la pièce"]</span>
                                 <h3 class="fw-bold text-primary mb-0">@_ecriture.Reference</h3>
                             </div>
                             <div>
@@ -77,15 +77,15 @@
 
                         <div class="row g-3 pt-2 border-top">
                             <div class="col-6 col-sm-4">
-                                <span class="text-muted small d-block">Date d'opération</span>
+                                <span class="text-muted small d-block">@T["Date d'opération"]</span>
                                 <span class="fw-semibold">@_ecriture.DateEcriture.ToString("dd MMMM yyyy")</span>
                             </div>
                             <div class="col-6 col-sm-4">
-                                <span class="text-muted small d-block">Code Journal</span>
+                                <span class="text-muted small d-block">@T["Code Journal"]</span>
                                 <span class="badge bg-light text-dark border">@_ecriture.Journal</span>
                             </div>
                             <div class="col-12 col-sm-4">
-                                <span class="text-muted small d-block">Libellé principal</span>
+                                <span class="text-muted small d-block">@T["Libellé principal"]</span>
                                 <span class="text-truncate d-block fw-semibold" title="@_ecriture.Libelle">@_ecriture.Libelle</span>
                             </div>
                         </div>
@@ -97,8 +97,8 @@
                 <div class="card border-0 shadow-sm text-white h-100" style="background-color: var(--bs-primary) !important;">
                     <div class="card-body p-4 d-flex flex-column justify-content-center text-center">
                         <i class="bi bi-calculator fs-1 opacity-50 mb-2"></i>
-                        <h6 class="text-uppercase tracking-wider small opacity-75 text-white">Montant de la Pièce</h6>
-                        <h2 class="fw-extrabold mb-0 text-white">@_ecriture.TotalDebit.ToString("N0") <span class="fs-6 fw-normal text-white">FCFA</span></h2>
+                        <h6 class="text-uppercase tracking-wider small opacity-75 text-white">@T["Montant de la Pièce"]</h6>
+                        <h2 class="fw-extrabold mb-0 text-white">@_ecriture.TotalDebit.ToString("N0") <span class="fs-6 fw-normal text-white">@T["FCFA"]</span></h2>
                         <div class="small opacity-75 mt-2 border-top border-white border-opacity-25 pt-2 text-white">
                             <i class="bi bi-info-circle me-1"></i>Parties Débit/Crédit équilibrées.
                         </div>
@@ -109,17 +109,17 @@
 
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-                <h5 class="fw-bold"><i class="bi bi-list-nested me-2 text-secondary"></i>Imputations Comptables</h5>
+                <h5 class="fw-bold"><i class="bi bi-list-nested me-2 text-secondary"></i>@T["Imputations Comptables"]</h5>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table align-middle mb-0 mt-3">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-4" style="width: 15%;">N° Compte</th>
-                                <th style="width: 45%;">Intitulé / Libellé de ligne</th>
-                                <th class="text-end" style="width: 20%;">Débit</th>
-                                <th class="text-end pe-4" style="width: 20%;">Crédit</th>
+                                <th class="ps-4" style="width: 15%;">@T["N° Compte"]</th>
+                                <th style="width: 45%;">@T["Intitulé / Libellé de ligne"]</th>
+                                <th class="text-end" style="width: 20%;">@T["Débit"]</th>
+                                <th class="text-end pe-4" style="width: 20%;">@T["Crédit"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -150,7 +150,7 @@
                         </tbody>
                         <tfoot class="table-light fw-bold border-top-2">
                             <tr>
-                                <td colspan="2" class="ps-4 text-uppercase">Total Équilibre</td>
+                                <td colspan="2" class="ps-4 text-uppercase">@T["Total Équilibre"]</td>
                                 <td class="text-end text-danger">@_ecriture.TotalDebit.ToString("N0")</td>
                                 <td class="text-end text-success pe-4">@_ecriture.TotalCredit.ToString("N0")</td>
                             </tr>
@@ -169,13 +169,13 @@
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-body p-4 text-center">
                     <i class="bi bi-shield-check text-success display-4 d-block mb-3"></i>
-                    <h5 class="fw-bold mb-2">Validation définitive</h5>
+                    <h5 class="fw-bold mb-2">@T["Validation définitive"]</h5>
                     <p class="text-muted mb-4">
                         Voulez-vous valider définitivement l'écriture @_ecriture.Reference ?
                         Cette action verrouille les lignes comptables au Grand Livre.
                     </p>
                     <div class="d-flex justify-content-center gap-2">
-                        <button type="button" class="btn btn-light px-4 fw-semibold border" @onclick="() => _confirmerValidation = false" disabled="@_validationEnCours">Annuler</button>
+                        <button type="button" class="btn btn-light px-4 fw-semibold border" @onclick="() => _confirmerValidation = false" disabled="@_validationEnCours">@T["Annuler"]</button>
                         <button type="button" class="btn btn-success px-4" @onclick="Valider" disabled="@_validationEnCours">
                             @if (_validationEnCours) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
                             else { <i class="bi bi-check2-circle me-1"></i> }
@@ -248,13 +248,13 @@
         {
             if (await EcrituresApi.ValiderEcritureAsync(Id))
             {
-                Notif.Succes($"L'écriture {_ecriture.Reference} est validée et verrouillée.", "Écriture validée");
+                Notif.Succes(Langue.T("L'écriture {0} est validée et verrouillée.", _ecriture.Reference), "Écriture validée");
                 _confirmerValidation = false;
                 await ChargerDetails();   // la page passe en « Validée définitivement », boutons masqués
             }
             else
             {
-                Notif.Erreur($"{_ecriture.Reference} n'a pas pu être validée. Vérifiez qu'elle est équilibrée et que l'exercice est ouvert.");
+                Notif.Erreur(Langue.T("{0} n'a pas pu être validée. Vérifiez qu'elle est équilibrée et que l'exercice est ouvert.", _ecriture.Reference));
             }
         }
         catch (Exception)

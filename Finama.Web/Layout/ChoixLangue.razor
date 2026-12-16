@@ -1,0 +1,50 @@
+@* Choix de la langue de l'interface (FR / EN). Le choix est gardé dans le navigateur ;
+   l'application est rechargée pour l'appliquer partout (textes, montants, dates).
+   Lien="true" : simple lien vers l'autre langue (pages de connexion). *@
+@inject ILocalStorage Stockage
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (Lien)
+{
+    <div class="choix-langue-auth" role="group" aria-label="@T["Langue de l'interface"]">
+        <i class="bi bi-globe2" aria-hidden="true"></i>
+        @foreach (var (cle, _, nom) in Langues)
+        {
+            <button type="button" class="@(Langue.Code == cle ? "actif" : null)" lang="@cle"
+                    aria-pressed="@(Langue.Code == cle ? "true" : "false")" @onclick="() => ChoisirAsync(cle)">@nom</button>
+        }
+    </div>
+}
+else
+{
+    <div class="btn-group border rounded shadow-sm bg-card p-1" style="height: 32px; align-items: center;" role="group" aria-label="@T["Langue de l'interface"]">
+        @foreach (var (cle, libelle, nom) in Langues)
+        {
+            <button type="button" class="btn btn-sm border-0 rounded-1 px-2 py-0 d-flex align-items-center h-100 fw-semibold @(Langue.Code == cle ? "bg-primary text-white" : "text-secondary")"
+                    style="font-size: .75rem;" title="@nom" lang="@cle" aria-pressed="@(Langue.Code == cle ? "true" : "false")" @onclick="() => ChoisirAsync(cle)">
+                @libelle
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool Lien { get; set; }
+
+    // Chaque langue est nommée dans sa propre langue
+    private static readonly (string Code, string Libelle, string Nom)[] Langues =
+    {
+        (Langue.Francais, "FR", "Français"),
+        (Langue.Anglais, "EN", "English")
+    };
+
+    private async Task ChoisirAsync(string code)
+    {
+        if (code == Langue.Code) return;
+        await Stockage.EcrireAsync(ClesStockage.Langue, code);
+        // Rechargement par index.html : installe d'abord la nouvelle version en attente dans le cache hors ligne
+        try { await JS.InvokeVoidAsync("finamaRecharger"); }
+        catch { Nav.NavigateTo(Nav.Uri, forceLoad: true); }
+    }
+}
