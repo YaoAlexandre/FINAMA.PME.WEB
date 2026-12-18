@@ -881,6 +881,17 @@
         .ticket-impression * { visibility: visible !important; }
 
         .ticket-impression { display: block !important; position: static; }
+
+        /* Tout ce qui n'est ni le ticket ni l'un de ses parents sort de la page : un élément seulement
+           masqué garde sa place, ce qui laissait un grand blanc en haut du reçu et réduisait le ticket
+           (le navigateur rétrécit la page pour faire tenir les éléments larges, même invisibles). */
+        body *:not(:has(#ticket-impression)):not(#ticket-impression):not(#ticket-impression *) { display: none !important; }
+        html, body, body :has(#ticket-impression) {
+            display: block !important; position: static !important; transform: none !important;
+            margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
+            width: auto !important; max-width: none !important; min-width: 0 !important;
+            height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important;
+        }
     }
     /* Fenêtre de paiement : tons neutres, une seule couleur d'action */
     .pay-modale .pay-total { color: #1e8a5a; }

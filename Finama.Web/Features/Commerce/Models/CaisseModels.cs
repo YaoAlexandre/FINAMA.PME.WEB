@@ -36,7 +36,7 @@ public record ParametresRecuDto(
     int LargeurMm, int TailleTexte, string? Entete, string? Pied,
     bool AfficherQr, bool MentionFacture, bool InfosClient, int TailleLogoMm = 30, string? QrLien = null)
 {
-    public static readonly ParametresRecuDto ParDefaut = new(80, 0, null, null, true, true, true);
+    public static readonly ParametresRecuDto ParDefaut = new(80, 100, null, null, true, true, true);
 }
 
 public record LigneRecu(string Designation, decimal Quantite, decimal PrixUnitaire, decimal Total, string Unite, decimal RemisePourcent = 0, decimal RemiseFixe = 0);

@@ -157,9 +157,10 @@ else
                             <div class="col-sm-6">
                                 <label class="form-label small fw-semibold">@T["Taille du texte"]</label>
                                 <select class="form-select" @bind="_recu.TailleTexte">
-                                    <option value="0">@T["Normale"]</option>
-                                    <option value="1">@T["Grande"]</option>
-                                    <option value="2">@T["Très grande"]</option>
+                                    @for (var pct = 70; pct <= 200; pct += 10)
+                                    {
+                                        <option value="@pct">@(pct == 100 ? T["{0} % (normale)", pct] : T["{0} %", pct])</option>
+                                    }
                                 </select>
                             </div>
                             <div class="col-sm-6">
@@ -293,7 +294,7 @@ else
     private sealed class ReglagesRecu
     {
         public int LargeurMm { get; set; } = 80;
-        public int TailleTexte { get; set; }
+        public int TailleTexte { get; set; } = 100;   // % de la taille normale
         public string? Entete { get; set; }
         public string? Pied { get; set; }
         public bool AfficherQr { get; set; } = true;
@@ -304,7 +305,8 @@ else
 
         public static ReglagesRecu Depuis(ParametresRecuDto d) => new()
         {
-            LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte, Entete = d.Entete, Pied = d.Pied,
+            LargeurMm = d.LargeurMm, TailleTexte = d.TailleTexte switch { <= 0 => 100, 1 => 110, 2 => 130, var p => Math.Clamp(p, 70, 200) },
+            Entete = d.Entete, Pied = d.Pied,
             AfficherQr = d.AfficherQr, MentionFacture = d.MentionFacture, InfosClient = d.InfosClient,
             TailleLogoMm = d.TailleLogoMm is 20 or 30 or 40 or 50 ? d.TailleLogoMm : 30,
             QrLien = d.QrLien

@@ -4499,6 +4499,12 @@ Natural and local products</value>
   <data name="Très grande" xml:space="preserve">
     <value>Very large</value>
   </data>
+  <data name="{0} % (normale)" xml:space="preserve">
+    <value>{0}% (normal)</value>
+  </data>
+  <data name="{0} %" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
   <data name="Taille du logo" xml:space="preserve">
     <value>Logo size</value>
   </data>
