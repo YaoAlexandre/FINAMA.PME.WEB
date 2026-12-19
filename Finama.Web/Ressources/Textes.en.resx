@@ -4505,6 +4505,39 @@ Natural and local products</value>
   <data name="{0} %" xml:space="preserve">
     <value>{0}%</value>
   </data>
+  <data name="Offert" xml:space="preserve">
+    <value>Free of charge</value>
+  </data>
+  <data name="Offerts" xml:space="preserve">
+    <value>Free items</value>
+  </data>
+  <data name="Aucune vente offerte ce jour-là." xml:space="preserve">
+    <value>No free sales that day.</value>
+  </data>
+  <data name="Ventes offertes" xml:space="preserve">
+    <value>Free sales</value>
+  </data>
+  <data name="Valeur au prix normal" xml:space="preserve">
+    <value>Value at normal price</value>
+  </data>
+  <data name="Coût des articles" xml:space="preserve">
+    <value>Cost of items</value>
+  </data>
+  <data name="Validé par" xml:space="preserve">
+    <value>Approved by</value>
+  </data>
+  <data name="Valeur" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Sans validation" xml:space="preserve">
+    <value>No approval</value>
+  </data>
+  <data name="Articles donnés avec une remise de 100 % : le stock est sorti sans encaissement." xml:space="preserve">
+    <value>Items given away with a 100% discount: stock was deducted with no payment.</value>
+  </data>
+  <data name="Vente offerte : aucun paiement à saisir, le stock sort quand même." xml:space="preserve">
+    <value>Free sale: no payment to enter, stock is still deducted.</value>
+  </data>
   <data name="Taille du logo" xml:space="preserve">
     <value>Logo size</value>
   </data>

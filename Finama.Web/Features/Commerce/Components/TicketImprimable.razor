@@ -73,6 +73,11 @@
 
     <div class="t-sep"></div>
     @{ var fraisAAjouter = FraisAvecLivreur; }
+    @if (!Recu.Paiements.Any() && Recu.Ticket.TotalTTC == 0)
+    {
+        @* Remise de 100 % : rien à payer *@
+        <div class="t-ligne t-gras"><span>@T["Offert"]</span><span>0</span></div>
+    }
     @foreach (var p in Recu.Paiements)
     {
         // Le client paie au livreur les articles + ses frais : les frais s'ajoutent à la première ligne « Payé au livreur »

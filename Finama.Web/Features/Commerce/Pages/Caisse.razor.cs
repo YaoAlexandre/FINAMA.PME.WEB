@@ -64,7 +64,9 @@ public partial class Caisse
     private decimal Rendu => Math.Max(0, TotalPaye - TotalPanier);
     private decimal Especes => _paiements.Where(p => p.Mode == ModePaiementPos.Especes).Sum(p => p.Montant);
     private bool RenduPossible => Rendu <= Especes;
-    private bool PaiementValide => _paiements.Any() && TotalPanier > 0 && Reste == 0 && RenduPossible && _paiements.All(p => p.Montant > 0);
+    // Vente offerte (remise de 100 %) : rien à encaisser, la vente est validée sans paiement et le stock sort quand même
+    private bool VenteOfferte => _panier.Any() && TotalPanier == 0;
+    private bool PaiementValide => VenteOfferte || (_paiements.Any() && TotalPanier > 0 && Reste == 0 && RenduPossible && _paiements.All(p => p.Montant > 0));
 
     // ── Clôture ──
     private bool _afficherCloture;

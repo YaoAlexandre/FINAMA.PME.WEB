@@ -599,6 +599,10 @@
                     <div>
                         <div class="text-muted small">@T["Net à payer"]</div>
                         <div class="fs-3 fw-bold font-monospace pay-total">@TotalPanier.ToString("N0") <span class="fs-6 fw-normal text-muted">@Devise.Symbole</span></div>
+                        @if (VenteOfferte)
+                        {
+                            <div class="small text-muted">@T["Vente offerte : aucun paiement à saisir, le stock sort quand même."]</div>
+                        }
                     </div>
                     <button type="button" class="btn-close align-self-start" @onclick="FermerPaiement"></button>
                 </div>

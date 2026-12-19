@@ -326,6 +326,42 @@ else if (_journal is { } j)
                             <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>@T["Les espèces rendues depuis une caisse ouverte apparaissent aussi dans ses sorties de caisse."]</div>
                         }
                         break;
+
+                    case "OFF":
+                        if (j.Offerts is not { Count: > 0 } offerts)
+                        {
+                            <div class="text-muted text-center py-4">@T["Aucune vente offerte ce jour-là."]</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-4 mb-3 small">
+                                <div><span class="text-muted">@T["Ventes offertes"]</span> <span class="fw-bold font-monospace ms-1">@offerts.Count</span></div>
+                                <div><span class="text-muted">@T["Valeur au prix normal"]</span> <span class="fw-bold font-monospace ms-1">@Fcfa(offerts.Sum(o => o.Valeur))</span></div>
+                                <div><span class="text-muted">@T["Coût des articles"]</span> <span class="fw-bold font-monospace ms-1">@Fcfa(offerts.Sum(o => o.Cout))</span></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="small text-uppercase text-muted">
+                                        <tr><th>@T["Ticket"]</th><th>@T["Client"]</th><th>@T["Articles"]</th><th>@T["Caissier"]</th><th>@T["Validé par"]</th><th class="text-end">@T["Valeur"]</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var o in offerts)
+                                        {
+                                            <tr>
+                                                <td class="font-monospace small">@o.NumeroTicket<div class="text-muted">@o.Date.ToLocalTime().ToString("HH:mm") · @o.Caisse</div></td>
+                                                <td class="small">@(o.Client ?? "—")</td>
+                                                <td class="small">@string.Join(", ", o.Lignes.Select(l => $"{l.Quantite:0.###} × {l.Libelle}"))</td>
+                                                <td class="small">@(o.Caissier ?? "—")</td>
+                                                <td class="small">@(o.ValidePar ?? T["Sans validation"])</td>
+                                                <td class="text-end font-monospace fw-bold">@Fcfa(o.Valeur)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>@T["Articles donnés avec une remise de 100 % : le stock est sorti sans encaissement."]</div>
+                        }
+                        break;
                 }
             </div>
         </div>
@@ -371,7 +407,8 @@ else if (_journal is { } j)
             ("TIC", Langue.T("Tickets"), _journal.Tickets.Count),
             ("ART", Langue.T("Articles vendus"), _journal.Articles.Count),
             ("CRE", Langue.T("Crédits clients"), _journal.Credits.Count),
-            ("RET", Langue.T("Retours"), _journal.Retours?.Count ?? 0)
+            ("RET", Langue.T("Retours"), _journal.Retours?.Count ?? 0),
+            ("OFF", Langue.T("Offerts"), _journal.Offerts?.Count ?? 0)
         };
 
     protected override async Task OnInitializedAsync()
@@ -482,7 +519,11 @@ else if (_journal is { } j)
         DateOnly Date, Guid MagasinId, string Magasin, int NbTickets, int NbAnnules,
         decimal TotalTTC, decimal TotalHT, decimal TotalTVA, decimal TotalRemises, decimal CoutTotal, decimal MargeBrute,
         List<Encaissement> Encaissements, List<SessionJour> Sessions, List<TicketJour> Tickets,
-        List<ArticleVendu> Articles, List<CreditJour> Credits, List<RetourJour>? Retours = null);
+        List<ArticleVendu> Articles, List<CreditJour> Credits, List<RetourJour>? Retours = null, List<OffertJour>? Offerts = null);
+
+    /// <summary>Vente offerte (remise de 100 %) : stock sorti sans encaissement.</summary>
+    public record OffertJour(Guid VenteId, string NumeroTicket, DateTime Date, string Caisse, string? Client, decimal Valeur, decimal Cout,
+        Guid CaissierId, Guid? ValideParId, List<LigneTicket> Lignes, string? Caissier = null, string? ValidePar = null);
 
     public record RetourJour(Guid VenteId, string Numero, string NumeroTicket, DateTime Date, string? Client, decimal Montant, ModeP Mode,
         string Motif, string SaisiPar, List<LigneTicket> Lignes);
